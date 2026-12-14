@@ -17,7 +17,7 @@ export function CorrectionTask({ detail, startedRun, reload }: Props) {
   const ledger = useSyncExternalStore(subscribeReads, readContext)
   const { id, state } = detail.correction
   const scope = `${ledger}:${id}`
-   
+
   const launch = useRef({ scope, startedRun })
   if (launch.current.startedRun !== startedRun) launch.current = { scope, startedRun }
   const previewing = state === 'previewing'

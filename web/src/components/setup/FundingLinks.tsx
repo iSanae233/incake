@@ -81,12 +81,12 @@ function FundingRow({ wallet, revision, refresh, target, saving, setSaving }: Om
           onChange={e => update(identity(option), e.target.checked)}/>
         {option.name}
       </label>)}
-      {!wallet.options.length && <p className="text-sm text-ink-3">{t('请先添加可用的资金账户。', 'Add an eligible funding account first.')}</p>}
+      {!wallet.options.length && <p className="text-sm text-ink-3">{t('先添加资金账户。', 'Add a funding account first.')}</p>}
       {error && <p role="alert" className="text-sm text-neg">{error}</p>}
       {conflict ? <div className="flex flex-wrap items-center gap-2 text-sm text-warn" role="alert">
-        {t('付款账户已变化，请核对后重新选择。', 'Funding accounts changed. Review the latest links.')}
+        {t('付款账户已变更，请重选。', 'Payment account changed. Choose again.')}
         <Button size="sm" variant="outline" onClick={() => { setDraft(null); setError('') }}>
-          {t('放弃修改并载入当前关联', 'Discard edits and load current links')}
+          {t('放弃修改，载入现有关联', 'Discard changes and reload links')}
         </Button>
       </div> : <div className="flex flex-wrap gap-2">
         {!!wallet.options.length && (!draft || selected.length > 0) && <Button size="sm" disabled={!draft || saving !== null}

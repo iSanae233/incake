@@ -5,10 +5,8 @@ import { CollapseChevron } from './Collapse'
 import { ChoiceGroup } from './ChoiceGroup'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
 
- 
 export const REPORT_ITEM_WIDTH = 'w-[clamp(9rem,40cqw,20rem)]'
 
- 
 export function reportHierarchy<T extends { id: string; parent_id: string | null }>(rows: T[]) {
   const byId = new Map(rows.map(row => [row.id, row]))
   const parents = new Set(rows.flatMap(row => row.parent_id ? [row.parent_id] : []))
@@ -23,14 +21,12 @@ export function reportHierarchy<T extends { id: string; parent_id: string | null
   return { parents, ancestors }
 }
 
- 
 export function useReportOutline(initialLevel = 2, persistenceKey?: string, depths: number[] = []) {
   const { t } = useI18n()
   const [localLevel, setLocalLevel] = useState(initialLevel)
   const [localNodes, setLocalNodes] = useState<Record<string, boolean>>({})
   const [saved, setSaved] = useViewState(persistenceKey ?? 'report-outline.unused', { level: initialLevel, nodes: {} as Record<string, boolean> })
-   
-   
+
   const levels = [...new Set(depths)].sort((a, b) => a - b)
   const selectedLevel = persistenceKey ? saved.level : localLevel
   const level = levels.find(value => value >= selectedLevel) ?? levels.at(-1) ?? 0

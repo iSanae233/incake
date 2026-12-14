@@ -1,4 +1,5 @@
 """Single-period and comparative investment projections over supplied accounting facts."""
+from core.domain.accounting_policy import base_of
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -287,9 +288,9 @@ def _price_basis(row, day, prices, snapshots, unit_cost, options, today):
 
 
 def _fx_basis(paths, currency, day):
-    if currency == "CNY":
-        return None, None
     rate, legs = paths.get(currency, (None, ()))
+    if rate == 1 and not legs:
+        return None, None
     observed = min((price.date for price in legs), default=None)
     if not rate or not rate.is_finite() or rate <= 0 or observed is None:
         return observed, "missing_fx"

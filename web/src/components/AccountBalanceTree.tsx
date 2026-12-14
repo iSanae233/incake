@@ -26,7 +26,6 @@ interface AccountBalanceTreeProps {
   onUnitChange?: (unit: 'cny' | 'native') => void
 }
 
- 
 export function AccountBalanceTree({ data, scope, onJournal, onRetry, unit: controlledUnit, onUnitChange }: AccountBalanceTreeProps) {
   const { t: uiText } = useI18n()
   const viewKey = 'balance-tree:' + JSON.stringify([data.start, data.end, data.source, data.archive, scope ?? null])
@@ -70,7 +69,7 @@ export function AccountBalanceTree({ data, scope, onJournal, onRetry, unit: cont
     const query = q.trim().toLocaleLowerCase()
     for (const row of data.rows) {
       if (unsupportedScope) continue
-       
+
       const inScope = accounts?.size
         ? Boolean((row.account !== null && accounts.has(row.account)) || row.accounts.some(a => accounts.has(a)))
         : scope?.root ? row.root === scope.root : accounts === null
@@ -91,7 +90,6 @@ export function AccountBalanceTree({ data, scope, onJournal, onRetry, unit: cont
     return { byId, children, included }
   }, [data.rows, scope, q, currency, unsupportedScope, mergedCurrency])
 
-   
   const isOpen = (row: BalanceNode) => nodes[row.id] ?? (
     mode === 'all' || (mode === 'default' && (filtering || row.kind === 'category'))
   )
@@ -108,12 +106,11 @@ export function AccountBalanceTree({ data, scope, onJournal, onRetry, unit: cont
   })
   const setMode = (next: 'all' | 'none') => setOutline({ context, mode: next, nodes: {} })
 
-
   const columns = ['opening_debit','opening_credit','debit','credit','closing_debit','closing_credit'] as const
   return <section className="space-y-3 min-w-0">
     <h2 className={scope ? "m-0 text-body font-bold" : "sr-only"}>{scope ? uiText("关联科目", "Linked account") : uiText("科目余额表", "Trial balance")}</h2>
     {unsupportedScope && <Banner tone="bad">{uiText("缺少关联科目，请重新选择。", "Select a linked account again.")}</Banner>}
-    {missingDisplay && <Banner tone="bad">{uiText("余额数据不完整，请刷新后重试。", "Balances are incomplete. Refresh and try again.")}
+    {missingDisplay && <Banner tone="bad">{uiText("余额不完整，请刷新。", "Incomplete balances. Refresh.")}
       {onRetry&&<Button size="sm" variant="outline" className="text-ink-2" onClick={onRetry}>{uiText("刷新", "Refresh")}</Button>}
     </Banner>}
     <ReportCompleteness value={data.completeness} onRetry={onRetry} />
@@ -143,7 +140,7 @@ export function AccountBalanceTree({ data, scope, onJournal, onRetry, unit: cont
           <TableHead colSpan={2} className="h-8 text-center">{uiText("期初余额", "Opening balance")}</TableHead>
           <TableHead colSpan={2} className="h-8 text-center">{uiText("本期发生", "Period activity")}</TableHead>
           <TableHead colSpan={2} className="h-8 text-center">{uiText("期末余额", "Closing balance")}</TableHead>
-          {showAdjustment&&<TableHead rowSpan={2}>{uiText("折算调整（CNY）", "Translation adjustment (CNY)")}</TableHead>}
+          {showAdjustment&&<TableHead rowSpan={2}>{uiText(`折算调整（${data.currency}）`, `Translation adjustment (${data.currency})`)}</TableHead>}
           <TableHead rowSpan={2}>{uiText("明细", "Details")}</TableHead>
         </TableRow>
         <TableRow>{columns.map((key,index)=><TableHead key={key} className="h-8 min-w-26 sm:min-w-28">{index%2===0?uiText("借方", "Debit"):uiText("贷方", "Credit")}</TableHead>)}</TableRow>

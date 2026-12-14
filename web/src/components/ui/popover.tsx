@@ -4,15 +4,6 @@ import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
 
 import { cn } from "@/lib/utils"
 
-/** 气泡浮层。shadcn 的 Base UI 模板件，按本仓库 token 适配（圆角、投影、
- *  层级、进出场三档全部改用令牌，不留 vendor 原件的裸值）。
- *
- *  与下拉菜单（dropdown-menu）的分工：菜单里摆的是**一串可选的动作**，键盘
- *  上下键在项间走；气泡里摆的是**任意内容**——一段说明、一张月历、一组
- *  按钮，键盘按 Tab 在里面走。要摆的东西不是「一列选项」就用这件。
- *
- *  触发器支持 `openOnHover`：悬停展开、点击切换，两条通道并存（触屏没有
- *  悬停，点击那条就是它唯一的路）。 */
 function Popover({ ...props }: PopoverPrimitive.Root.Props) {
   return <PopoverPrimitive.Root data-slot="popover" {...props} />
 }
@@ -20,19 +11,6 @@ function Popover({ ...props }: PopoverPrimitive.Root.Props) {
 function PopoverTrigger({ ...props }: PopoverPrimitive.Trigger.Props) {
   return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 function PopoverContent({
   className,
@@ -81,7 +59,6 @@ function PopoverTitle({ className, ...props }: PopoverPrimitive.Title.Props) {
     />
   )
 }
-
 
 export {
   Popover,

@@ -151,7 +151,7 @@ def reviews(root, candidate, baselines, record, *, queries, read_verified_editio
         else:
             allocation_ledger.append(txn)
     try:
-        allocated, unassigned = _allocation(frozen, allocation_ledger, accounts, assets, schedule_for=files.asset_schedule)
+        allocated, unassigned = _allocation(frozen, allocation_ledger, accounts, assets, schedule_for=files.asset_schedule, base=accounting_policy.functional_currency(historical))
     except (InvalidOperation, KeyError, TypeError, ValueError) as error:
         raise _blocked(last, '固定资产原值或折旧无法按台账逐件核对。') from error
     extra = next(((txn, posting) for entries in unassigned.values() for txn, posting in entries

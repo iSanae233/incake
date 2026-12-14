@@ -165,13 +165,14 @@ def _effect_lines(effect, *, recorded):
 
 
 def _restatement(impact, month):
+    base = impact.get("currency", "CNY")
     lines = []
     for row in impact["months"]:
         period = period_title(row["month"])
         deltas = "; ".join(f"{label}: {row[key]}" for key, label in DELTAS.items() if key in row)
         if deltas:
             edition = f" compared with original issue {row['before_archive']}" if row.get("before_archive") else " in the reissue preview"
-            lines.append(f"{period}{edition}, change in CNY: {deltas}.")
+            lines.append(f"{period}{edition}, change in {base}: {deltas}.")
         else:
             lines.append(f"{period}: no comparable amounts are available to quantify the impact.")
         if month is not None and month != row["month"]:
@@ -193,10 +194,10 @@ def _restatement(impact, month):
             lines.append(f"All listed financial statement changes for {period} are zero. The investment register uses the cost basis shown above.")
     if cumulative := impact["cumulative"]:
         if "net_delta" in cumulative:
-            lines.append(f"Cumulative change in profit or loss: {cumulative['net_delta']} CNY.")
+            lines.append(f"Cumulative change in profit or loss: {cumulative['net_delta']} {base}.")
         closing = "; ".join(f"{label}: {cumulative[key]}" for key, label in DELTAS.items() if key != "net_delta" and key in cumulative)
         if closing:
-            lines.append(f"Closing balance changes in the last affected period, CNY: {closing}.")
+            lines.append(f"Closing balance changes in the last affected period, {base}: {closing}.")
     return lines
 
 

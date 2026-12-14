@@ -98,7 +98,7 @@ function WorkspaceAccounts() {
       formatManagement={<StatementFormats mode="manage" onChanged={refresh}/>}
       action={(cat || st.managed_accounts?.products.length) ? <AddAccount cat={cat ?? []} st={st} onAdded={refresh} /> : null}
       onInspect={inspectBalances}
-      balanceNotice={balanceBusy ? <p className="m-0 text-sm text-ink-3" role="status">{uiText("正在读取余额…", "Loading balances…")}</p> :
+      balanceNotice={balanceBusy ? <p className="m-0 text-sm text-ink-3" role="status">{uiText("正在加载余额…", "Loading balances…")}</p> :
         <ReadNotice error={balanceError} retry={() => { void readBalances() }} />}
       onChanged={refresh} />
     {!!st.wallet_funding?.length && st.revision && <FundingLinks wallets={st.wallet_funding}

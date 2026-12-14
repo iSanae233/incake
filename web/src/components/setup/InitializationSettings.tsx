@@ -1,5 +1,5 @@
 import { useI18n } from "../../i18n"
-import { Fragment, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import type { InitDraft, Initialization, InitPolicy } from '../../api/initializationTypes'
 import { Amount } from '../Amount'
 import { Collapse, CollapseChevron } from '../Collapse'
@@ -103,15 +103,23 @@ function Thresholds({ rows }: { rows: {currency: string; amount: string}[] }) {
   return <span className="inline-flex flex-wrap gap-x-4 gap-y-1">{rows.map(row =>
     <Amount key={row.currency} raw={row.amount} ccy={row.currency} weight="normal" align="none"/>)}</span>
 }
-export function PolicyFacts({ server, policy }: { server: Initialization; policy: InitPolicy }) {
+function otherThresholds(server: Initialization, currency: string) {
+  const amounts = server.limits.capitalize_min
+  if (!amounts) return server.policy_overview?.other_capitalize_min ?? []
+  return Object.entries(amounts).filter(([code]) => code !== currency).map(([currency, amount]) => ({ currency, amount }))
+}
+
+export function PolicyFacts({ server, draft }: Pick<Props, 'server' | 'draft'>) {
   const { t } = useI18n()
+  const currency = draft.functional_currency ?? server.limits.functional_currency
+  const policy = draft.policy
   const valueLabel = (field: ChoiceField) => policyChoiceLabel(policy[field],
     choices(server, field).find(row => row.value === policy[field])?.label ?? t('待核对', 'Check value'), t)
   return <dl className={factsGrid}>
     <dt className="text-ink-3">{policyItemLabel('fixed_assets.treatment', fieldLabel(server, 'fixed_assets_treatment'), t)}</dt><dd className="m-0">{valueLabel('fixed_assets_treatment')}</dd>
     {policy.fixed_assets_treatment === 'capitalize' && <>
       <dt className="text-ink-3">{policyItemLabel('fixed_assets.capitalize_min', fieldLabel(server, 'capitalize_min'), t)}</dt>
-      <dd className="m-0"><Thresholds rows={[{ currency: server.limits.functional_currency, amount: policy.capitalize_min }, ...(server.policy_overview?.other_capitalize_min ?? [])]}/></dd>
+      <dd className="m-0"><Thresholds rows={[{ currency, amount: policy.capitalize_min }, ...otherThresholds(server, currency)]}/></dd>
     </>}
     <dt className="text-ink-3">{policyItemLabel('crypto.measurement', fieldLabel(server, 'crypto_measurement'), t)}</dt><dd className="m-0">{valueLabel('crypto_measurement')}</dd>
   </dl>
@@ -162,9 +170,17 @@ export function InitializationSettings({ draft, server, issues, onChange }: Prop
   const managed = draft.managed_accounts ?? []
   const balanceError = issues.some(row => row.field.startsWith('opening_balances') || /^managed_accounts\.\d+\.opening_balance$/.test(row.field))
   const showPolicy = editing || policyError, showBalances = balances || balanceError
-  const currency = server.limits.functional_currency
+  const currency = draft.functional_currency ?? server.limits.functional_currency
+  const thresholds = useRef<Record<string, string>>({})
+  const setCurrency = (next: string | null) => {
+    if (!next || next === currency) return
+    thresholds.current[currency] = draft.policy.capitalize_min
+    const capitalize_min = thresholds.current[next] ?? server.limits.capitalize_min?.[next] ?? ''
+    if (!capitalize_min && draft.policy.fixed_assets_treatment === 'capitalize') setEditing(true)
+    onChange(old => ({ ...old, functional_currency: next, policy: { ...old.policy, capitalize_min } }))
+  }
   const asOf = openingDate(draft.start_month)
-  const other = server.policy_overview?.other_capitalize_min ?? []
+  const other = otherThresholds(server, currency)
   const defaults = server.policy_overview?.carried_settings ?? []
   const legacyOptions = server.account_options.filter(option => !managed.some(row => row.draft_id === option.draft_id))
   const hasTargets = legacyOptions.some(option => option.balance_targets.some(target => target.currencies.length))
@@ -180,15 +196,18 @@ export function InitializationSettings({ draft, server, issues, onChange }: Prop
       </Select>
     </Field>
   }
-  const name = /^[A-Z]{3}$/.test(currency)
-    ? new Intl.DisplayNames(locale, { type: 'currency', fallback: 'none' }).of(currency)
-    : undefined
-  const currencyLabel = name ? uiText(`${name}（${currency}）`, `${name} (${currency})`) : currency
+  const currencyLabel = uiText('记账本位币', 'Functional currency')
+  const names = new Intl.DisplayNames(locale, { type: 'currency', fallback: 'none' })
+  const currencies = server.limits.currencies.map(value => {
+    const name = /^[A-Z]{3}$/.test(value) && names.of(value)
+    return { value, label: name ? uiText(`${name}（${value}）`, `${name} (${value})`) : value }
+  })
   const policy = draft.policy
   const baseline = server.defaults.policy
+  const defaultThreshold = server.limits.capitalize_min ? server.limits.capitalize_min[currency] : baseline.capitalize_min
   const unchanged = policy.fixed_assets_treatment === baseline.fixed_assets_treatment
     && policy.crypto_measurement === baseline.crypto_measurement
-    && (policy.fixed_assets_treatment !== 'capitalize' || policy.capitalize_min === baseline.capitalize_min)
+    && (policy.fixed_assets_treatment !== 'capitalize' || policy.capitalize_min === defaultThreshold)
   const count = draft.opening_balances.length + managed.filter(account => account.opening_balance != null && account.opening_balance !== '').length
   const balanceLabel = uiText('期初余额', 'Opening balances')
   const balanceSummary = balanceError ? uiText('待核对', 'Check balances') : count
@@ -199,9 +218,22 @@ export function InitializationSettings({ draft, server, issues, onChange }: Prop
   return <div data-initial-settings className="@container/settings min-w-0">
     <StartMonth value={draft.start_month} max={server.defaults.start_month} error={error('start_month')}
       onChange={start_month => onChange(old => ({ ...old, start_month }))}/>
-    <div className={rowClass}>
-      <RowText label={uiText('记账本位币', 'Functional currency')} value={currencyLabel}/>
-    </div>
+    <Section>
+      <div className={rowClass}>
+        {server.limits.functional_currency_editable && currencies.length > 1 ? <>
+          <span className="text-body font-bold text-ink">{currencyLabel}</span>
+          <div className="col-start-1 row-start-2 min-w-0 @min-[28rem]/settings:col-start-2 @min-[28rem]/settings:row-start-1">
+            <Select items={currencies} value={currency} onValueChange={setCurrency} wrapLabels>
+              <SelectTrigger className="max-w-full" aria-label={currencyLabel} {...fieldInvalidProps(Boolean(error('functional_currency')) || undefined)}><SelectValue/></SelectTrigger>
+              <SelectContent align="start" className="w-max max-w-(--available-width)">
+                {currencies.map(row => <SelectItem key={row.value} value={row.value}>{row.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+        </> : <RowText label={currencyLabel} value={currencies.find(row => row.value === currency)?.label ?? currency}/>}
+      </div>
+      {error('functional_currency') && <p {...formErrorAttrs} className="m-0 text-table text-neg">{error('functional_currency')}</p>}
+    </Section>
     {(hasTargets || managed.length > 0 || count > 0 || balanceError) && <Section>
       <button type="button" className={actionClass} aria-expanded={showBalances} aria-controls="init-balances"
         aria-disabled={balanceError} onClick={() => { if (!balanceError) setBalances(!showBalances) }}>
@@ -244,7 +276,7 @@ export function InitializationSettings({ draft, server, issues, onChange }: Prop
           const issue = issues.find(issue => issue.field === field || issue.field.startsWith(field + '.') && issue.field !== field + '.amount')
           const available = legacyOptions.some(option => option.draft_id === row.draft_id && option.balance_targets.some(target => target.key === row.target_key && target.currencies.includes(row.currency)))
           if (available && !issue) return null
-          return <Banner tone="warn" key={index} {...formErrorAttrs}>{issue?.detail ?? uiText("此期初余额的账户或币种已变更。", "The account or currency for this balance changed.")}{' '}
+          return <Banner tone="warn" key={index} {...formErrorAttrs}>{issue?.detail ?? uiText("期初余额的账户或币种已变更。", "Opening account or currency changed.")}{' '}
             <Button type="button" size="sm" variant="outline" onClick={() => onChange(old => ({ ...old, opening_balances: old.opening_balances.filter((_, at) => at !== index) }))}>{uiText("移除此项", "Remove item")}</Button>
           </Banner>
         })}

@@ -136,7 +136,7 @@ export function ReviewBalances({ onWriteGuard, onWriteIssue, month, doc, onSave,
       await accountsApi.n26Statement(statement.account_id, { month, confirm_iban_digest: statement.iban_digest })
       const fresh = (await reloadAfterStatement())?.balances?.n26_statement
       if (!fresh?.iban_confirmed || fresh.account_id !== statement.account_id || fresh.iban_digest !== statement.iban_digest)
-        setConfirmationError('账户尾号的确认结果尚待核实，请重新读取本月记录。')
+        setConfirmationError('请刷新本月记录，核实账户尾号。')
     } catch (failure) {
       setConfirmationError(publicErrorMessage(failure, '未能确认账户尾号，请重新读取结单后核对。'))
     } finally {
@@ -160,13 +160,13 @@ export function ReviewBalances({ onWriteGuard, onWriteIssue, month, doc, onSave,
       if (choice.voucher_ref === null) {
         if (fresh?.saved_links && !fresh.saved_links.some(row => row.bank_row_id === bankRowId))
           setLinkWasCleared(true)
-        else setConfirmationError('撤销结果尚待核实，请重新读取本月记录。')
+        else setConfirmationError('请刷新本月记录，核实撤销结果。')
       } else {
         setLinkWasCleared(false)
         const locator = choice.voucher_ref.locator
         const chosen = fresh?.conflicts?.find(row => row.bank_row_id === bankRowId)
         if (chosen?.selected_voucher_ref?.locator !== locator && !fresh?.matches.some(row => row.voucher_ref.locator === locator))
-          setConfirmationError('已提交选择，结果尚待核实。请重新读取本月记录。')
+          setConfirmationError('已提交，刷新本月记录以核实结果。')
       }
     } catch (failure) {
       setConfirmationError(publicErrorMessage(failure, '未能核实此选择，请重新读取本月记录。'))
@@ -180,8 +180,7 @@ export function ReviewBalances({ onWriteGuard, onWriteIssue, month, doc, onSave,
     if (!confirmable.length || confirmationBlocked || confirmingNow.current || readRefreshActive()) return
     confirmingNow.current = true; setConfirming('balance'); setConfirmationError(null)
     try {
-       
-       
+
       const values = Object.fromEntries(confirmable.map(row => [row.account, Array.isArray(row.value) ? [...row.value] : row.value]))
       const saved = await saveBalances(values)
       if (!saved) setUnsaved(true)
@@ -189,10 +188,6 @@ export function ReviewBalances({ onWriteGuard, onWriteIssue, month, doc, onSave,
     finally { confirmingNow.current = false; setConfirming(null) }
   }
 
-   
-   
-   
-   
   useEffect(() => { queueApi.bookBalances(month).then(setBook).catch(() => setBook(null)) },
     [month])
   useReadRefresh(() => queueApi.bookBalances(month).then(setBook).catch(() => setBook(null)))
@@ -210,8 +205,8 @@ export function ReviewBalances({ onWriteGuard, onWriteIssue, month, doc, onSave,
           onChanged={() => { void reloadAfterStatement() }} />}
         {confirmationError && <Banner tone="warn">{confirmationError}</Banner>}
         {(readBlocked || unsaved && unsavedRows.length > 0) && <p role="status" className="m-0 mb-3 text-sm text-warn">
-          {readBlocked ? uiText("最新队列读取失败，余额输入暂不可保存。请先重试读取。", "Reload the latest review queue to save balances.")
-            : uiText("有余额输入尚未保存，请核对后重新保存。", "Some balances were not saved. Review and save them again.")}
+          {readBlocked ? uiText("核对记录读取失败，刷新后再保存余额。", "Reload review records to save balances.")
+            : uiText("余额未保存，请核对后重试。", "Balances not saved. Review and retry.")}
         </p>}
         {!readBlocked && unsaved && unsavedRows.length > 0 && <Button size="sm" variant="outline"
           onClick={() => {
@@ -240,8 +235,7 @@ export function ReviewBalances({ onWriteGuard, onWriteIssue, month, doc, onSave,
                   const cur = draft[r.account] ?? original(r)
                   const b = book?.[r.account]
                   const typed = parseAmt(cur)
-                   
-                   
+
                   const bookNum = typed && b ? (b.book[typed.ccy] ?? 0) : undefined
                   const diff = typed && bookNum !== undefined
                     ? typed.n - bookNum : null
@@ -322,7 +316,7 @@ export function ReviewBalances({ onWriteGuard, onWriteIssue, month, doc, onSave,
 
         {book && doc.manual_rows.some((r) => book[r.account]?.manual_outside_block) && (
           <p className="mt-3 mb-0 text-tiny leading-notes text-ink-3">
-            {uiText("含手工补录的账户，差额先查补录。", "Check manual entries first if balances differ.")}
+            {uiText("有补录时，先核对补录金额。", "Check manually added amounts first.")}
           </p>
         )}
         {book && doc.manual_rows.some((r) => book[r.account]?.dropped_ccys.length) && (

@@ -14,7 +14,6 @@ export function decimalText(value: unknown): string {
   return sign + digits.slice(0, pivot) + '.' + digits.slice(pivot)
 }
 
-
 export const isMonetaryPolicy = (key?: string) => key === 'fixed_assets.capitalize_min' || key === 'audit.tolerance'
 
 export function monetaryText(value: unknown): string {
@@ -41,7 +40,6 @@ function compareDecimal(before: string, after: string): number {
   return second > first ? 1 : second < first ? -1 : 0
 }
 
- 
 export function hiddenMonetaryChange(before: unknown, after: unknown): number {
   const first = monetaryText(before), second = monetaryText(after)
   return first && second && sameDisplay(first, second) ? compareDecimal(first, second) : 0
@@ -52,8 +50,6 @@ export function monetaryDisplayRounded(value: unknown): boolean {
   return Boolean(raw && compareDecimal(raw, formatSourceAmount(raw)))
 }
 
-
- 
 export function percentageText(value: unknown): string | null {
   const match = /^([+-]?)(\d+)(?:\.(\d+))?$/.exec(monetaryText(value))
   if (!match) return null
@@ -63,7 +59,6 @@ export function percentageText(value: unknown): string | null {
   return `${sign}${percent}${tail ? '.' + tail : ''}%`
 }
 
- 
 export function ratioFromPercent(input: string): string | undefined {
   const match = /^(\d{1,3})(?:\.(\d*))?$/.exec(input)
   if (!match) return

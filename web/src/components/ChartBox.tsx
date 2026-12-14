@@ -1,55 +1,27 @@
 import { useI18n } from '../i18n'
-/* h-40 */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip'
 
- 
 export const RESERVE = {
-   
+
   trend: { w: 420, h: 130 },
-   
+
   returns: { w: 460, h: 150 },
-   
+
   sankey: { w: 860, h: 300 },
-   
+
   expo: { w: 430, h: 160 },
 } as const
-
-
 
 export function ChartBox({ w, h, maxWidth, minReadableWidth, scrollLabel = '图表', className = '', children }: {
   w: number
   h: number
-   
+
   maxWidth?: number
-   
+
   minReadableWidth?: number
   scrollLabel?: string
   className?: string
@@ -57,8 +29,7 @@ export function ChartBox({ w, h, maxWidth, minReadableWidth, scrollLabel = '图�
 }) {
   if (minReadableWidth !== undefined) {
     return <div role="region" aria-label={scrollLabel} tabIndex={0}
-       
-       
+
       className={`min-w-0 max-w-full overflow-x-auto scrollbar-thin [scrollbar-gutter:auto] focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-bright ${className}`}
       style={{ width: '100%', ...(maxWidth === undefined ? {} : { maxWidth }) }}>
       <div style={{ width: '100%', minWidth: minReadableWidth, aspectRatio: `${w} / ${h}` }}>
@@ -75,15 +46,13 @@ export function ChartBox({ w, h, maxWidth, minReadableWidth, scrollLabel = '图�
   )
 }
 
-
-
 export function useChartText(canvasWidth: number, available = true) {
   const ref = useRef<SVGSVGElement>(null)
   const [width, setWidth] = useState(canvasWidth)
   useLayoutEffect(() => {
     const svg = ref.current
     if (!svg || !available) return
-    /* shrink */ 
+
     const update = (value: number) => setWidth(Math.floor(value) || canvasWidth)
     const observer = new ResizeObserver(entries => {
       for (const entry of entries) update(entry.contentRect.width)
@@ -96,24 +65,16 @@ export function useChartText(canvasWidth: number, available = true) {
   return { ref, width, scale, style: { fontSize: `calc(var(--text-min) * ${scale})` } }
 }
 
-
-
-
-
-
-
-
-
 export function ChartPoint({ label, value, children, onActivate, onHover, tabIndex = 0, readout = 'tooltip' }: {
-   
+
   label: string
-   
+
   value: string
   children: ReactNode
   onActivate?: () => void
   onHover?: () => void
   tabIndex?: number
-   
+
   readout?: 'tooltip' | 'external'
 }) {
   const { t } = useI18n()

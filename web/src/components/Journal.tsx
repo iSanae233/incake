@@ -206,8 +206,6 @@ function JournalTable({ rows, voucherMap, complete }: {
   </Table>
 }
 
-
-
 export function Journal({ months, contextKey, initialAccounts = [], id = 'stmt-journal', actions }: {
   months: JournalMonth[]; contextKey: string; initialAccounts?: string[]; id?: string; actions?: ReactNode
 }) {
@@ -229,7 +227,7 @@ export function Journal({ months, contextKey, initialAccounts = [], id = 'stmt-j
   }
   useReadRefresh(captureReading, true)
   useEffect(() => {
-     
+
     const cancel = () => { readingPoint.current = null }
     const key = (event: KeyboardEvent) => { if (['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '].includes(event.key)) cancel() }
     window.addEventListener('wheel', cancel, { passive: true })
@@ -265,7 +263,7 @@ export function Journal({ months, contextKey, initialAccounts = [], id = 'stmt-j
       const direction = filters.order === 'asc' ? 1 : -1
       const voucherOrder = a.row.date.localeCompare(b.row.date) || a.month.localeCompare(b.month)
         || a.row.voucher.localeCompare(b.row.voucher)
-       
+
       return direction * voucherOrder || a.row.line - b.row.line
     })
   const all = filters.size === PAGE_ALL

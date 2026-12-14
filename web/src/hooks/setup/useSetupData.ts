@@ -93,7 +93,7 @@ export function useSetupData() {
     const hierarchy = accountsApi.accountsTree().then(response => {
       if (current()) setTree(response)
     }).catch(() => {
-       
+
     })
     return Promise.all([setup, hierarchy]).finally(() => {
       if (current()) setLayoutReady(true)

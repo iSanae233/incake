@@ -133,6 +133,7 @@ def _subcent_change(before, after, unit):
 
 
 def _restatement_lines(impact, *, report_month):
+    base = impact.get("currency", "CNY")
     def amounts(row):
         return "、".join(f"{label} {row[key]}" for key, label in _REPORT_DELTAS.items()
                         if key in row)
@@ -142,9 +143,9 @@ def _restatement_lines(impact, *, report_month):
         month = row["month"]
         rendered = amounts(row)
         if rendered and row.get("before_archive"):
-            lines.append(f"{month} 重述差额（对照原发行版 {row['before_archive']}，CNY）：{rendered}")
+            lines.append(f"{month} 重述差额（对照原发行版 {row['before_archive']}，{base}）：{rendered}")
         elif rendered:
-            lines.append(f"{month} 重出预览差额（CNY）：{rendered}")
+            lines.append(f"{month} 重出预览差额（{base}）：{rendered}")
         else:
             lines.append(f"{month} 缺少可比数据，金额影响无法量化")
         if report_month is None or month == str(report_month):
@@ -176,9 +177,9 @@ def _restatement_lines(impact, *, report_month):
         ending = "、".join(f"{label} {cumulative[key]}" for key, label in _REPORT_DELTAS.items()
                            if key != "net_delta" and key in cumulative)
         if net is not None:
-            lines.append(f"净利润累计差额（CNY）：{net}")
+            lines.append(f"净利润累计差额（{base}）：{net}")
         if ending:
-            lines.append(f"最后一个受影响月的期末差额（CNY）：{ending}")
+            lines.append(f"最后一个受影响月的期末差额（{base}）：{ending}")
     return lines
 
 
@@ -214,7 +215,7 @@ def _item_text(item, *, formatted):
     }
 
 
-def _amendment_records(am, items, *, legacy, report_month):
+def _amendment_records(am, items, *, legacy, report_month, base):
     """Project policy items into disclosure categories, preserving legacy records."""
     recorded = not legacy and "items" in am
     categorized = recorded and am.get("change_treatment") is not None
@@ -244,6 +245,8 @@ def _amendment_records(am, items, *, legacy, report_month):
                     if message:
                         lines.append(message)
     if impact is not None:
+        if base != "CNY":
+            impact["currency"] = base
         lines += _restatement_lines(impact, report_month=report_month)
     if not lines:
         lines = ["本次决议未记录可可靠量化的金额影响"]
@@ -378,7 +381,7 @@ def _project(month, *, changes_document, asset_rows, pol, legacy=False):
             items = decision_items(am, base, pol)
             for dotted, new in settings.items():
                 policy._set_dotted(base, dotted, copy.deepcopy(new))
-        for rec in _amendment_records(am, items, legacy=legacy, report_month=month):
+        for rec in _amendment_records(am, items, legacy=legacy, report_month=month, base=policy.functional_currency(pol)):
             if month and rec["effective_from"] > str(month):
                 if not legacy and "items" in am and str(rec["decided_on"] or "")[:7] > str(month):
                     continue

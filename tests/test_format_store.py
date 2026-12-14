@@ -39,7 +39,7 @@ def resign(repo, change):
 def test_no_network_or_user_files_without_a_configured_root(monkeypatch, tmp_path):
     monkeypatch.setenv("LEDGER_DATA_HOME", str(tmp_path / "absent"))
     monkeypatch.setattr(store, "_SOURCE", None)
-    assert store.snapshot() == store.refresh() == dict(formats=[], revision="", status="unconfigured", check_due=False)
+    assert store.snapshot() == store.refresh() == dict(formats=[], revision="", status="unconfigured")
     assert store.installed() == {}
     assert store.installed_revision("name", 1) is None
     assert not store.revoked("name", 1, "a"*64)
@@ -53,11 +53,12 @@ def test_no_network_or_user_files_without_a_configured_root(monkeypatch, tmp_pat
 
 def test_browse_preview_install_update_remove_and_replay(sandbox, monkeypatch):
     repo, now = sandbox
-    assert store.snapshot()["check_due"]
+    assert store.snapshot()["status"] == "empty"
+    assert not repo.calls
     assert store.refresh()["status"] == "not_published"
     one = prepared(repo)
     first = store.snapshot()
-    assert first["status"] == "ready" and not first["check_due"]
+    assert first["status"] == "ready"
     assert first["formats"][0]["installed_revision"] is None
     raw = store.fetch(*one)
     assert not store.installed() and store.installed_revision(*one[:2]) is None
@@ -69,7 +70,8 @@ def test_browse_preview_install_update_remove_and_replay(sandbox, monkeypatch):
     assert store.installed()["csv_spruce_deposit"] == (repo.entries[one[:2]]["row"], raw)
     assert repo.calls == ["catalog.json", "catalog.json", wire.package_path(repo.entries[one[:2]])]
     now[0] += 86400
-    assert store.snapshot()["check_due"]
+    assert store.snapshot() == current
+    assert repo.calls.count("catalog.json") == 2
     repo.rotate()
     two = select(repo.publish(revision=2))
     update = store.refresh()
@@ -98,7 +100,7 @@ def test_offline_bundle_same_root_no_implicit_install(sandbox, monkeypatch):
     one = select(repo.publish())
     monkeypatch.setattr(store, "_SOURCE", store.Source(repo.source.root))
     assert store.refresh()["status"] == "not_published"
-    assert not store.snapshot()["check_due"]
+    assert store.snapshot()["status"] == "not_published"
     snap = store.import_bundle(repo.bundle())
     assert snap["formats"][0]["installed_revision"] is None
     assert not store.installed()
@@ -133,7 +135,7 @@ def test_rollback_same_sequence_fork_and_expiry_keep_last_install(sandbox):
     for op in [store.refresh, lambda:store.fetch(*two), lambda:store.install(*two)]:
         with pytest.raises(store.StoreError, match="expired"):
             op()
-    assert store.snapshot()["status"] == "expired" and store.snapshot()["check_due"]
+    assert store.snapshot()["status"] == "expired"
     assert store.installed_revision(*one[:2]) is not None
     repo.publish(revision=3)
     assert store.refresh()["status"] == "ready"

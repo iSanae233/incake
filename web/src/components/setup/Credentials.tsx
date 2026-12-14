@@ -44,8 +44,6 @@ export function Credentials({ st, onSaved, anchorReady }: {
   </Section>
 }
 
-
-
 export function CredBlock({
   cred,
   onSaved,
@@ -55,7 +53,7 @@ export function CredBlock({
 }: {
   cred: CredStatus
   onSaved: () => unknown
-   
+
   anchorReady?: boolean
   expanded?: boolean
   onExpandedChange?: (open: boolean) => void
@@ -164,7 +162,7 @@ export function CredBlock({
       )
       if (Object.keys(errors).length) {
         setFieldErrors(errors)
-        setFailure('请先填写必填项。')
+        setFailure('请补齐必填项。')
         return
       }
     }
@@ -177,7 +175,7 @@ export function CredBlock({
       void Promise.resolve()
         .then(onSaved)
         .catch(() => {
-          if (current()) setFailure((old) => old ?? '本机状态未能刷新，请重新打开账户页。')
+          if (current()) setFailure((old) => old ?? '刷新失败，请重新打开账户页。')
         })
     }
     setBusy(kind)
@@ -202,7 +200,7 @@ export function CredBlock({
         kind === 'save' &&
         (!result.configured || !['verified', 'limited'].includes(result.verification?.state))
       ) {
-        setFailure('未能确认验证及保存结果，请重新读取状态。')
+        setFailure('请刷新核对验证和保存结果。')
         refresh()
         return
       }
@@ -224,9 +222,9 @@ export function CredBlock({
       if (key && stored.fields.some((f) => f.key === key)) setFieldErrors({ [key]: message })
       setFailure(
         kind === 'save' && apiError?.status === 422
-          ? uiText(`新配置验证未通过，未保存。${message}`, 'New settings failed verification and were not saved.')
+          ? uiText(`验证失败，未保存。${message}`, `Verification failed. Changes not saved. ${message}`)
           : kind === 'save' && (!apiError || apiError.status === 0 || apiError.status >= 500)
-            ? '未能确认验证及保存结果，正在重新读取本机状态。'
+            ? '正在核实验证和保存结果…'
             : message
       )
       if (

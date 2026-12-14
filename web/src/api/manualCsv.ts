@@ -70,7 +70,7 @@ export async function readBatch(action: 'preview' | 'confirm' | 'receipt', input
     || (action !== 'preview' && (input.preview?.mode === 'correction' ? result.mode !== 'draft'
       : result.mode !== 'posted' || result.entry_ids.length !== input.decisions.filter(d => d.kind !== 'skip').length))
     || (action !== 'preview' && result.mode !== 'posted' && result.mode !== 'draft'))
-    throw new ApiError(502, '未取得完整回执，请核实本次补记。')
+    throw new ApiError(502, '补记结果未确认，请核对记录。')
   if (result.mode === 'draft' || result.mode === 'posted') invalidateReads()
   return result
 }

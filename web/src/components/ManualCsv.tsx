@@ -126,7 +126,7 @@ function BatchForm({accountId, month: givenMonth, onSaved, scope, block, close}:
       else if (action !== 'preview' && uncertain) setUnknown('receipt')
       else if (body?.code === 'batch_stale') {setUnknown(undefined);reset()}
       setFailure((body?.row ? t('第 ' + body.row + ' 行，','Row ' + body.row + ', ') : '') +
-        publicErrorMessage(e, t('暂时无法核实，请重试。','Could not verify the result. Try again.')))
+        publicErrorMessage(e, t('无法核实，请重试。','Could not verify. Retry.')))
     } finally {
       sending.current=false; setBusy(false); block(false)
     }
@@ -137,7 +137,7 @@ function BatchForm({accountId, month: givenMonth, onSaved, scope, block, close}:
       const r = await manualTemplate(locale === 'en' ? 'en' : 'zh')
       if (r === 'exists') setFailure(t('文件已存在，请另选名称。','Choose a new filename.'))
       else if (r === 'error') setFailure(t('无法保存模板。','Could not save the template.'))
-    } catch (e) { setFailure(publicErrorMessage(e,t('未能下载模板。','Could not download template.'))) }
+    } catch (e) { setFailure(publicErrorMessage(e,t('模板下载失败。','Template download failed.'))) }
   }
   const recovery = batch?.recovery
   const action = unknown === 'receipt' ? t('核实结果','Check result') : unknown ? t('重试原提交','Retry original submission')
@@ -174,13 +174,13 @@ function BatchForm({accountId, month: givenMonth, onSaved, scope, block, close}:
           <button type="button" className="text-sm font-bold text-forest" onClick={()=>void download()}>{t('下载标准表','Download template')}</button>}
       </div>
       {target && <p className="m-0 text-sm text-ink-2">{target.product==='credit_card'
-        ? t('消费填负数，退款和还款填正数。','Use negative amounts for purchases and positive amounts for refunds and repayments.')
-        : t('到账填正数，扣款填负数。','Use positive amounts for deposits and negative amounts for withdrawals.')}</p>}
+        ? t('消费填负数，退款、还款填正数。','Negative for purchases, positive for refunds and repayments.')
+        : t('到账填正数，扣款填负数。','Positive for deposits, negative for withdrawals.')}</p>}
     </div>}
     {batch && <p className="m-0 flex flex-wrap gap-x-3 text-sm text-ink-2"><bdi className="wrap-anywhere">{target && accountLabel(target)}</bdi><span>{currency}</span><time>{month}</time></p>}
     {batch && !done && <>
-      {correction && <p className="m-0 text-sm text-warn">{t('涉及已出具报表的月份，先保存更正草稿。','Save a correction draft for issued reports.')} {batch.affected_months.join('、')}</p>}
-      {recovery && <p role="status">{t(`上次已保存 ${recovery.completed_rows.length} 行，继续时只补剩余记录。`,`${recovery.completed_rows.length} rows already saved. Only remaining entries will be added.`)}</p>}
+      {correction && <p className="m-0 text-sm text-warn">{t('已出报表的月份先保存更正草稿。','Save a correction draft for issued periods.')} {batch.affected_months.join('、')}</p>}
+      {recovery && <p role="status">{t(`已保存 ${recovery.completed_rows.length} 行，仅补剩余记录。`,`${recovery.completed_rows.length} rows saved. Only remaining rows will be added.`)}</p>}
       {!recovery && !!batch.previous_batches?.length && <Field label={t('对照上次补记','Compare previous uploads')}>
         <FilterSelect className="w-full" label={t('选择对照批次','Choose previous upload')} size="default"
           placeholder={t('不对照','No comparison')} disabled={busy || !!unknown}
@@ -188,7 +188,7 @@ function BatchForm({accountId, month: givenMonth, onSaved, scope, block, close}:
           value={batch.compare_batch_id ?? ''} onChange={v=>void send(v)}/>
       </Field>}
       {!!batch.missing?.length && <details className="text-sm text-ink-2">
-        <summary className="cursor-pointer">{t(`上次有 ${batch.missing.length} 行未出现在本表，原记录保留`,`${batch.missing.length} previous rows absent here will be kept`)}</summary>
+        <summary className="cursor-pointer">{t(`本表缺少上次的 ${batch.missing.length} 行，原记录保留`,`${batch.missing.length} rows missing from this file. Previous records kept.`)}</summary>
         {batch.missing.map(r=><p key={r.row} className="my-2 flex flex-wrap items-baseline gap-x-3"><time>{r.date}</time><bdi className="wrap-anywhere">{r.description}</bdi> <Amount raw={r.amount}/></p>)}
       </details>}
       <div className="grid min-w-0 gap-6">{batch.rows.map(line =>

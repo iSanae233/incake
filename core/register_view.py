@@ -103,7 +103,7 @@ def position_register(entries, names, as_of, rates, currencies, definitions, cos
         if group.shared and account not in shared:
             # Unit-cost fair-value adjustments are booked in CNY by the ledger engine.
             shared[account] = SharedAdjustment(account, names.get(account, ("", ""))[1] or account,
-                                               "CNY", group.adjustment)
+                                               accounting_policy.base_of(currencies), group.adjustment)
     return groups, tuple(shared.values())
 
 
@@ -161,7 +161,7 @@ def registers_payload(root, entries, cn, month, rates, *, last_closed, files, cu
         from core.period_balances import _allocation
         visible=[it for it in items if str(it['date'])<=me.isoformat()]
         fixed_accounts={a:l1 for a,(l1,_) in cn.items() if l1 in ('固定资产','累计折旧')}
-        allocation,leftovers=_allocation(root,[e for e in entries if e.date<cutoff],fixed_accounts,visible,schedule_for=files.asset_schedule)
+        allocation,leftovers=_allocation(root,[e for e in entries if e.date<cutoff],fixed_accounts,visible,schedule_for=files.asset_schedule,base=accounting_policy.base_of(rates))
         if (any(any(rm.cost_ccy_num(p)[1] for _,p in values) for values in leftovers.values())
                 or any(not any(allocation[it['id']].get(a) for a,l1 in fixed_accounts.items() if l1=='固定资产') for it in visible)):
             raise RegisterUnavailable('固定资产逐件金额缺少唯一的实际入账依据')

@@ -31,8 +31,6 @@ import { categoryGroups, decisionErrorField, equalValue, newDraft, projection, r
 import type { Branch, ReviewDraft } from './reviewDraft'
 import { EvidenceRow, decisionSummary } from './DecisionEvidence'
 
-
-
 import { DurableBranch } from './DurableBranch'
 import { PrepaidBranch, prepaidReady } from './PrepaidBranch'
 import { isResidualValid } from '../MethodYears'
@@ -58,7 +56,7 @@ const ACTION_BRANCH: Record<string, Branch> = {
   refund: 'refund',
   borrowing: 'borrowing'
 }
- 
+
 function BranchPills({
   options,
   value,
@@ -151,17 +149,16 @@ interface DecisionEditorCommonProps {
   vocab: Vocab | null
   reloadAccounts: () => Promise<{ groups: AccountGroup[]; vocab: Vocab } | null>
   onReloadQueue: () => Promise<Pick<QueueDoc, 'groups'> | null>
-   
+
   cnOf: (account: string) => string
-   
+
   saveField: string | null
   saveErr: string | null
   saveTone: 'warn' | 'bad'
   readError: string | null
   pendingSave: boolean
   active?: boolean
-   
-   
+
   correctionMode?: boolean
   durableProjection?: DurablePreviewProjection
   formSubmit?: { id: string; submit: () => void; blocked: boolean }
@@ -195,7 +192,6 @@ type DecisionEditorProps = QueueDecisionCardProps | (DecisionEditorCommonProps &
   cardRef?: never
 })
 
- 
 export function QueueDecisionCard(props: QueueDecisionCardProps) {
   return <DecisionEditor {...props}/>
 }
@@ -574,14 +570,9 @@ export function DecisionEditor({
     else void saveDraft('acknowledge')
   }
 
-   
   const fieldErr = (name: string) =>
     saveField === `${g.id}.${name}` || saveField === `decisions.${g.id}.${name}` ||
     decisionErrorField(saveField, g.id, embeddedEditor) === name ? saveErr : null
-
-  
-
-
 
   const transfer = draft.transfer_account ?? ''
   const hasCategory = Boolean(draft.account)
@@ -610,10 +601,6 @@ export function DecisionEditor({
   const changingCategory = currentPurpose && dirty && !correctionMode && branch === 'category' &&
     hasCategory && categoryValue !== savedCategory && categoryIsAuthorized
 
-  
-
-
-
   const viewingLegacyDecision = g.decision_kind === 'legacy_liability_transfer' && picked === null
   const outcome = viewingLegacyDecision
     ? g.decision_label || decisionSummary(g, cnOf)
@@ -623,30 +610,30 @@ export function DecisionEditor({
         : null
       : branch === 'repayment'
         ? repayment?.mode === 'principal'
-          ? '保存确认，下次入账生效。本金减少欠款，不计费用。'
+          ? uiText('下次入账时，本金减少欠款，不计费用。', 'At next posting, principal reduces debt without an expense.')
           : repayment?.mode === 'interest'
-            ? '保存确认，下次入账生效。利息计入费用，不减少本金。'
+            ? uiText('下次入账时，利息计入费用，不减少本金。', 'At next posting, interest is expensed without reducing principal.')
             : repayment?.mode === 'mixed'
-              ? '保存确认，下次入账生效。本金减少欠款，利息计入费用。'
+              ? uiText('下次入账时，本金减少欠款，利息计入费用。', 'At next posting, principal reduces debt and interest is expensed.')
               : null
         : branch === 'refund'
           ? `${entry.refundMode === 'linked' ? '关联后按原支出退回，下次入账生效。' : '按手工说明退回支出，未核验原单额度。'}${draft.refund?.note ? `退款说明：${draft.refund.note}` : ''}`
           : branch === 'borrowing'
-            ? `保存确认，下次入账生效。记入所选欠款账户。${draft.borrowing?.note ? `用途说明：${draft.borrowing.note}` : ''}`
+            ? `下次入账记入所选欠款账户。${draft.borrowing?.note ? `用途说明：${draft.borrowing.note}` : ''}`
             : branch === 'external'
-              ? '保存确认，下次入账生效。'
+              ? uiText('下次入账生效。', 'Applies at next posting.')
               : branch === 'durable' && draft.durable === true && separateFee
-                ? '消费部分登记为固定资产，手续费仍单列。'
+                ? uiText('消费登记为固定资产，手续费单列。', 'Record the purchase as a fixed asset and fees separately.')
               : hasCategory
                 ? counterAccount
                   ? separateFee
-                    ? uiText('入账后，本金记入所选对象的往来，手续费仍单列。', 'Posting adds the principal to the selected counterparty balance. The fee remains separate.')
-                    : uiText('入账后，这笔收付记入所选对象的往来余额。', 'Posting adds this payment or receipt to the selected counterparty balance.')
+                    ? uiText('本金记入对方往来，手续费单列。', 'Post principal to the counterparty and fees separately.')
+                    : uiText('记入所选对象的往来余额。', 'Post to the selected counterparty.')
                   : changingCategory
-                    ? uiText("保存后，下次入账生效。", "Once saved, this takes effect on the next posting.")
-                    : uiText(`保存后将记为「${categoryName}」，下次入账生效。`, `After saving, the next posting will use “${categoryName}”.`)
+                    ? uiText("下次入账生效。", "Applies at next posting.")
+                    : uiText(`下次入账记为「${categoryName}」。`, `Post as “${categoryName}” next time.`)
                 : branch === 'one_time_expense' && draft.durable === false
-                  ? uiText("整笔计入当期支出，不登记固定资产。", "Expense the purchase in full without registering an asset.")
+                  ? uiText("整笔计入当期支出，不登记固定资产。", "Expense in full this period without creating an asset.")
                 : draft.confirmed && row?.counter_cn
                   ? `保存后将记为「${row.counter_cn}」，下次入账生效。`
                   : null
@@ -720,7 +707,7 @@ export function DecisionEditor({
       <div className={embeddedEditor ? 'mt-2' : 'mt-5'}>
         {g.duplicate_count > 1 && (
           <p className="mt-0 mb-2 text-tiny leading-notes text-ink-3">
-            {uiText("你的决定会同时应用到同日同商户同金额的", "Applies to all transactions with the same merchant, date and amount: ")} {g.duplicate_count} {uiText("笔。", "transactions.")}
+            {uiText("同时应用于同日、同商户、同金额的", "Applies to transactions with the same date, merchant and amount ")} {g.duplicate_count} {uiText("笔。", "transactions.")}
           </p>
         )}
 
@@ -787,7 +774,7 @@ export function DecisionEditor({
                     </div>
                   ) : !actionsReady || options.size === 0 ? (
                     <div className="flex items-center gap-2">
-                      <Banner tone="warn">{uiText("未能加载记账方式，请重试。", "No actions available. Reload this entry.")}</Banner>
+                      <Banner tone="warn">{uiText("记账方式读取失败，请重试。", "Could not load posting methods. Retry.")}</Banner>
                       <Button
                         type="button"
                         size="sm"
@@ -873,7 +860,7 @@ export function DecisionEditor({
                     {!!draft.add_rule?.length && (
                       <>
                         <p className="text-tiny text-ink-3">
-                          {uiText("原有学习决定仍保留。请明确停止学习后，再保存本次修改。", "Disable the existing keyword rule for this transaction before saving changes.")}
+                          {uiText("请先停用原关键词规则，再保存修改。", "Disable the current keyword rule before saving.")}
                         </p>
                         <Button
                           type="button"
@@ -995,20 +982,20 @@ export function DecisionEditor({
                     update({ kw: keyword, draft: { ...entry.draft, ...(ruleTarget ? { account: ruleTarget } : {}),
                       add_rule: keyword.trim() ? [keyword.trim()] : [] } })
                   }}/>}
-                { }
+
                 {outcome && !embeddedEditor && !accepted && (dirty || branch !== 'category' || !g.resolved) && (
                   <p
                     data-decision-outcome={outcome}
                     className="mt-3.5 mb-0 text-tiny leading-notes text-ink-3"
                   >
-                    {correctionMode ? uiText("将保存到更正草稿，预览后确认更新。", "Save to a correction draft and preview before confirming.") : outcome}
+                    {correctionMode ? uiText("保存为更正草稿，预览后确认。", "Save as a correction draft, then review and confirm.") : outcome}
                   </p>
                 )}
 
                 {remoteChanged && (
                   <div className="mt-3" data-draft-conflict>
                     <Banner tone="warn">
-                      {uiText("已保存的决定或规则分类有变动。最新结果：", "The saved decision or rule has changed. Latest result: ")}{decisionSummary(g, cnOf) || uiText("待确认", "Needs confirmation")}
+                      {uiText("决定或规则分类已变更，最新结果为", "Updated decision or rule category")}{decisionSummary(g, cnOf) || uiText("待确认", "Needs confirmation")}
                       {uiText("。草稿已保留，请核对。", ". Your draft is available for review.")}
                       <Button type="button" variant="outline" onClick={cancelDraft}>
                         {uiText("采用最新决定", "Use latest decision")}
@@ -1084,9 +1071,9 @@ export function DecisionEditor({
               const fresh = await onReloadQueue()
               const current = fresh?.groups.find((item) => item.id === g.id)
               const message = !fresh
-                ? '账户已创建，候选读取失败。请重试读取后明确选择账户。'
+                ? '账户已创建，刷新后请选择账户。'
                 : current?.actions.borrowing_accounts.some((c) => c.account === created.account)
-                  ? '账户已创建，请返回后明确选择账户，再保存本笔借入决定。'
+                  ? '账户已创建，返回后选中账户并保存借入。'
                   : '账户已创建，尚未出现在本笔借入候选中。请核对账户设置。'
               if (mounted.current && entry.epoch === partyDialogEpoch) setPartyFeedback(message)
               return message
@@ -1120,7 +1107,7 @@ export function DecisionEditor({
                 if (!maySelectForDraft()) return
                 const current = fresh?.groups.find((item) => item.id === cardId)
                 if (!current || (!freshAccounts && createdFor !== 'counter')) {
-                  setCategoryFeedback('新科目已创建，候选尚未刷新，请重试读取。')
+                  setCategoryFeedback('科目已创建，请刷新列表。')
                   return
                 }
                 if (createdFor === 'interest') {
@@ -1138,14 +1125,14 @@ export function DecisionEditor({
                 } else if (createdFor === 'counter') {
                   if (current.actions.counter_accounts?.some((candidate) => candidate.account === created.account))
                     pickCounterAccount(created.account)
-                  else setCategoryFeedback('这个科目尚未出现在当前可用往来科目中。')
+                  else setCategoryFeedback('新往来科目暂不可选。')
                 } else if (
                   current.actions.category_accounts.some(
                     (c) => c.account === created.account && c.side === created.side
                   )
                 ) {
                   editDraft({ account: created.account, confirmed: null })
-                } else setCategoryFeedback('新类别尚未出现在当前可用类别中。')
+                } else setCategoryFeedback('新类别暂不可选。')
               })()
             }}
           />
@@ -1164,8 +1151,6 @@ export function DecisionEditor({
             </div>
           )}
 
-        {
-}
         {!embeddedEditor &&
           g.resolved &&
           !automaticClassification &&

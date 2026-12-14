@@ -1,25 +1,6 @@
-""
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import os
 import sys
 from datetime import date
-from decimal import Decimal
 from pathlib import Path
 
 
@@ -28,7 +9,6 @@ CODE_ROOT = Path(__file__).resolve().parents[1]
 # 缺省 = 主仓库。代码与依赖永远走 CODE_ROOT，账本数据走 ROOT。
 ROOT = Path(os.environ.get("LEDGER_ROOT") or CODE_ROOT)
 
-FIAT = ("HKD", "USD", "EUR")
 #: 政策里一只 USD 标的都没有时的回落清单（空账本 / 代码侧模板）
 ETF_SYMBOLS = ()
 #: Yahoo 走的报价币——只有美股这一条腿。别的市场要各自的后缀规则（.HK 等），
@@ -41,16 +21,18 @@ if str(CODE_ROOT) not in sys.path:
 
 
 from core.adapters import market_quotes
+from core.domain import market_prices
+from core.domain.accounting_policy import base_of
 from core.adapters.market_quotes import CRYPTO_PAIRS, EQUITY_QUOTE, fetch_crypto_historical, fetch_crypto_latest, fetch_splits
 
 
 def fetch_fiat_latest(currencies=None):
-    return market_quotes.fetch_fiat_latest(fiat_currencies() if currencies is None else currencies)
+    return _ledger_fiat(ROOT) if currencies is None else market_quotes.fetch_fiat_latest(currencies)
 
 
 def fetch_fiat_historical(day, currencies=None):
     """Use dated formal reference quotations, including any verified official coverage fallback."""
-    return market_quotes.fetch_fiat_historical(day, fiat_currencies() if currencies is None else currencies)
+    return _ledger_fiat(ROOT, day) if currencies is None else market_quotes.fetch_fiat_historical(day, currencies)
 
 
 def fetch_etf_dated(day, symbols=None):
@@ -68,7 +50,7 @@ def _market_declarations(root):
 def equity_symbols(root=None, *, through=None):
     """旧式股票清单；限定市场的持仓只走其独立的验证取价。"""
     from config import policy
-    from core.domain import accounting_policy, market_prices
+    from core.domain import accounting_policy
 
     root = Path(root or ROOT)
     pol_path = root / "config" / "policy.yaml"
@@ -78,6 +60,7 @@ def equity_symbols(root=None, *, through=None):
         print(f"政策读取失败，回落缺省取价清单: {exc}", file=sys.stderr)
         pol = {}
     crypto = set(CRYPTO_PAIRS.values())
+    fiat = accounting_policy.currencies(pol)
     out = set()
     declarations = _market_declarations(root)
     custom = {account for account, _ in market_prices.listing_registrations(declarations)}
@@ -86,7 +69,7 @@ def equity_symbols(root=None, *, through=None):
         if quote != EQUITY_QUOTE or account in custom:
             continue
         symbol = account.rsplit(":", 1)[-1]
-        if symbol in crypto or symbol in FIAT:
+        if symbol in crypto or symbol in fiat:
             continue
         out.add(symbol)
     return tuple(sorted(out)) or ETF_SYMBOLS
@@ -94,7 +77,19 @@ def equity_symbols(root=None, *, through=None):
 
 def fiat_currencies(root=None):
     from config.policy import currencies_of
-    return tuple(c for c in currencies_of(ROOT if root is None else root) if c!='CNY')
+    return currencies_of(ROOT if root is None else root)
+
+
+def _ledger_fiat(root, day=None):
+    currencies = fiat_currencies(root)
+    base = base_of(currencies)
+    if not set(currencies) - {base}:
+        return {}
+    symbols = market_prices.reference_symbols(currencies, base)
+    quotes = fetch_fiat_latest(symbols) if day is None else fetch_fiat_historical(day, currencies=symbols)
+    if base == market_prices.REFERENCE_CURRENCY:
+        return quotes
+    return market_prices.fiat_quotes(quotes, currencies, base)
 
 
 def fetch_etf(day, symbols=None):
@@ -122,7 +117,7 @@ def quote_provider(root, pair, *, through):
         return "Kraken"
     if quote == EQUITY_QUOTE and symbol in equity_symbols(root, through=through):
         return "Yahoo Finance"
-    currencies = set(fiat_currencies(root)) | {"CNY"}
+    currencies = fiat_currencies(root)
     if symbol in currencies and quote in currencies:
         return "open.er-api.com"
     return None
@@ -157,7 +152,7 @@ def collect_quotes(root, day=None):
     day = day or today
     out = MarketObservations()
     try:
-        for (b, q), v in fetch_fiat_latest(fiat_currencies(root)).items():
+        for (b, q), v in _ledger_fiat(root).items():
             out.observe((b, q), today, quantize(v), "open.er-api.com")
     except Exception as exc:
         print(f"法币行情获取失败: {exc}", file=sys.stderr)
@@ -176,11 +171,7 @@ def collect_quotes(root, day=None):
 
 def collect_legacy_quotes(root, day):
     """Gather the complete batch for the standalone, explicit-day refresh."""
-    currencies = fiat_currencies(root)
-    if day == date.today().isoformat():
-        fiat = fetch_fiat_latest(currencies)
-    else:
-        fiat = fetch_fiat_historical(day, currencies=currencies)
+    fiat = _ledger_fiat(root, None if day == date.today().isoformat() else day)
     return {**fiat, **collect_market_quotes(root, day)}
 
 

@@ -1,13 +1,12 @@
 import type { QueueGroup } from '../api/types'
 
 const DIRECTIONS = [
-  { key: 'out', title: '支出／扣款' },
-  { key: 'in', title: '收入／收款' },
-  { key: 'unknown', title: '方向待核对' },
+  { key: 'out', title: '付款', english: 'Payments' },
+  { key: 'in', title: '收款', english: 'Receipts' },
+  { key: 'unknown', title: '方向待核对', english: 'Check direction' },
 ] as const
 const REASONS = ['uncategorized', 'durable-confirm', 'confirm']
 
- 
 export function queueSections(groups: QueueGroup[]) {
   return DIRECTIONS.map((direction) => {
     const rows = groups.filter((group) => {

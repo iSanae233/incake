@@ -1,4 +1,3 @@
- 
 import { useI18n } from '../i18n'
 import { Button } from '../components/ui/button'
 import { BASE, navigate } from '../router'
@@ -18,7 +17,7 @@ export function LoginPage() {
     <div className="w-full max-w-sm">
       <h1 className="m-0 mb-4 text-body font-bold text-ink">{t('公开演示', 'Public demo')}</h1>
       <p className="m-0 mb-4 text-sm text-ink-2">{t('仅限示例数据', 'Sample data only')}</p>
-      <Button className="w-full" size="lg" onClick={enter}>{t('进入演示账本', 'Open demo ledger')}</Button>
+      <Button className="w-full" size="lg" onClick={enter}>{t('进入演示', 'Open demo')}</Button>
     </div>
   </div>
 }

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from core.journal.core.data import Transaction
 from core.journal.parser.printer import format_entry
+from core.domain.accounting_policy import base_of
 from core.domain import counterparty_settlement, policy_rules as policy
 from core.contracts.period import month_last_day, month_seq
 from core.domain.market_prices import exchange_rates as build_rates
@@ -73,21 +74,23 @@ def _cumulative(entries, month, ccys, eq_acct, rates, version):
     me=month_last_day(month)
     al,pnl=positions_at(entries,me,ccys)
     eq=equity_by_month(entries,me,eq_acct)
-    r=rates(month);total=Decimal(0)
+    r = rates(month)
+    base = base_of(r)
+    total = Decimal(0)
     for c,v in al.items():
-        assert r[c]>0,f'{me} 缺 {c}→CNY 汇率'
+        assert r[c]>0,f'{me} 缺 {c}→{base} 汇率'
         total+=v*r[c]
     if version>=2:
         for (mk,c),profit in pnl_by_month(entries,me+timedelta(days=1),exclude_fx_auto=True).items():
-            assert c in ccys and rates(mk)[c]>0,f'{mk} 损益缺 {c}→CNY 汇率'
+            assert c in ccys and rates(mk)[c]>0,f'{mk} 损益缺 {c}→{base} 汇率'
             total-=profit*rates(mk)[c]
     else:
         for c,v in pnl.items():
-            assert r[c]>0,f'{me} 缺 {c}→CNY 汇率'
+            assert r[c]>0,f'{me} 缺 {c}→{base} 汇率'
             total+=v*r[c]
     for (mk,c),v in eq.items():
         assert c in ccys,f'{mk} 权益出现非列报币种 {v} {c}——期初/权益腿必须挂法币成本'
-        assert rates(mk)[c]>0,f'{mk} 缺权益入账月 {c}→CNY 汇率'
+        assert rates(mk)[c]>0,f'{mk} 缺权益入账月 {c}→{base} 汇率'
         total+=v*rates(mk)[c]
     return total.quantize(D01),al,pnl
 
@@ -113,7 +116,7 @@ def _valuation(entries, configured, eq_account, version):
 
     @cache
     def rates(month, currencies):
-        return build_rates(entries, month_last_day(month) + timedelta(days=1), currencies)
+        return build_rates(entries, month_last_day(month) + timedelta(days=1), currencies, base_of(configured))
 
     def measure(month):
         currencies = scope(month)
@@ -133,6 +136,7 @@ def run(root, month=None, *, files, counterparty_sources, from_month=None, enabl
     target = month or date.today().isoformat()[:7]
     cfg, ccys = _configuration(root,policy_files=files.policy_files,missing_policy=missing_policy,
                               missing_currencies=missing_currencies)
+    base = base_of(ccys)
     base_month, first_month = cfg["base_month"], cfg["first_month"]
     pnl_acct, eq_acct = cfg["pnl"], cfg["eq"]
     version=files.version(root)
@@ -154,7 +158,7 @@ def run(root, month=None, *, files, counterparty_sources, from_month=None, enabl
 
     lines = [
         ";; 本文件由 scripts/fx_reval.py 自动生成，勿手改",
-        ";; 汇兑损益月末确认（全额重估法，CNY）：Equity:FXTranslation ↔ Income:FXGainLoss",
+        f";; 汇兑损益月末确认（全额重估法，{base}）：Equity:FXTranslation ↔ Income:FXGainLoss",
         "",
     ]
 
@@ -182,7 +186,7 @@ def run(root, month=None, *, files, counterparty_sources, from_month=None, enabl
         reval_total = Decimal("0")
         detail = []
         for c in r_now:
-            if c == "CNY":
+            if c == base:
                 continue
             pos = prev_al.get(c, Decimal("0")) + (prev_pnl.get(c, Decimal("0")) if version==1 else Decimal(0))
             if pos == 0 or r_prev[c] == 0:
@@ -197,12 +201,12 @@ def run(root, month=None, *, files, counterparty_sources, from_month=None, enabl
             continue
         lines += [
             f'{me.isoformat()} * "汇兑损益月末确认" '
-            f'"外币折算与换汇差额（累计 {cum} CNY）" #fx-auto',
-            f"  {eq_acct}   {delta} CNY",
+            f'"外币折算与换汇差额（累计 {cum} {base}）" #fx-auto',
+            f"  {eq_acct}   {delta} {base}",
             f"  {pnl_acct}",
             "",
         ]
-        print(f"{me} 汇兑损益：累计 {cum} CNY，本月入账 {delta:+} CNY")
+        print(f"{me} 汇兑损益：累计 {cum} {base}，本月入账 {delta:+} {base}")
         for d in detail:
             print(d)
         print(f"    换汇及本月流量差额 = {rest:+.2f}")

@@ -1,4 +1,3 @@
- 
 export interface ReviewWriteIssue {
   kind: 'dirty' | 'saving' | 'readback' | 'conflict' | 'loading'
   message: string

@@ -45,7 +45,7 @@ export async function savePositionMeasurement(month: string, fact: PositionMeasu
   const result = await requestJson<{ month: string; saved: boolean }>(
     monthPath(month) + '/review-facts', { method: 'POST', body: JSON.stringify(fact) })
   if (result?.month !== month || result.saved !== true) {
-    throw new ApiError(502, '未能核实持仓计量登记，请重新读取本月待办。')
+    throw new ApiError(502, '登记结果未确认，请刷新本月待办。')
   }
   invalidateReadPaths(monthsPath, key => key === monthsPath || key === monthNavigationPath
     || key === monthPath(month) || key === monthReviewIssuesPath(month))

@@ -39,7 +39,7 @@ export function TransferBridgeAction({month, entryId, disabled, onSave, saveErro
     registerGuard({
       read: () => sending.current
         ? { kind: 'saving', message: t('正在保存，请稍候。', 'Saving. Please wait.') }
-        : { kind: 'dirty', message: t('先保存核对结果或返回原记录。', 'Save the review decisions or return to the original records.') },
+        : { kind: 'dirty', message: t('保存核对结果或返回原记录。', 'Save or return to the original entry.') },
       focus: () => selectOther.current?.focus(),
       discard: () => { request.current?.abort(); setOpen(false) },
     })
@@ -92,7 +92,7 @@ export function TransferBridgeAction({month, entryId, disabled, onSave, saveErro
       if (controller.signal.aborted) return
       if (latest.rev !== created.rev || !latest.candidates.some(row => row.entry_id === opposite.entry_id
           && row.bridge_accounts.some(a => a.account_id === created.account.account_id))) {
-        setError(t('账户已登记，两笔记录有更新，请重新读取核对。', 'The account was added. Reload and review both records again.'))
+        setError(t('账户已登记，两笔记录已更新，请刷新核对。', 'Account added. Reload both updated entries.'))
         return
       }
       setOptions(latest); setAccount(created.account.account); setCreatingAccount(false)
@@ -168,7 +168,7 @@ export function TransferBridgeAction({month, entryId, disabled, onSave, saveErro
                 <span className="block text-min text-ink-3">{row.summary ? `${row.summary}（${sourceName(row)}）` : sourceName(row)}</span></span>
             </SelectItem>)}</SelectContent>
           </Select>
-        </Field> : <p className="m-0">{t('本月没有同币种、方向相反的记录可选。', 'There is no opposite movement in the same currency this month.')}</p>)}
+        </Field> : <p className="m-0">{t('本月无同币种的反向记录。', 'No opposite entry in this currency this month.')}</p>)}
         {opposite && (accountItems.length ? <Field label={t('本人中转账户', 'Your intermediary account')}>
           <Select items={accountItems} value={account} wrapLabels disabled={writing || creatingAccount} onValueChange={value => {
             request.current?.abort(); setPending(null); setError(''); setAccount(value); setPreview(null); setSubmitted(false)

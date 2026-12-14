@@ -96,7 +96,7 @@ export function StatementPreviewPanel({ selection, month, channel, current, onCa
     }).catch(failure => {
       if (!live || context !== readContext()) return
       if (fields?.mapping && failure instanceof ApiError && localFormat(failure.body)) onFormat?.(failure.body)
-      setError(message(failure, t('无法预览，请核对文件、账户和月份。', 'Check the file, account and month before retrying.')))
+      setError(message(failure, t('预览失败，请核对文件、账户和月份。', 'Check the file, account and month.')))
     })
     return () => { live = false }
   }, [request, context, currency, format, revision, owner, product, mappingDigest, t])
@@ -127,8 +127,8 @@ export function StatementPreviewPanel({ selection, month, channel, current, onCa
       }
       setReply(null)
       setError(uncertain
-        ? t('上传结果未确认，请核对后重新预览。', 'Upload not confirmed. Check the statement and preview again.')
-        : message(failure, t('原件或关联已变化，请重新预览。', 'The original or binding changed. Preview again.')))
+        ? t('上传结果待核实，核对后重新预览。', 'Verify the upload before previewing again.')
+        : message(failure, t('原件或关联已变更，请重新预览。', 'File or link changed. Preview again.')))
       onStale()
     } finally {
       sending.current = false
@@ -161,10 +161,10 @@ export function StatementPreviewPanel({ selection, month, channel, current, onCa
         {!selectable ? <p role="status" className="m-0 text-min text-warn">
           {reply.detail && !(fields?.identity && reply.detail.includes(fields.identity))
             ? t(reply.detail, previewDetails.get(reply.detail) ?? reply.detail)
-            : t('仅供预览，请核对账户、币种和月份。', 'Preview only. Check the account, currency and month.')}
+            : t('核对账户、币种和月份。', 'Check account, currency and month.')}
         </p> : <>
           {(reply.identity_required ?? channel.identity_required) === false &&
-            <p className="m-0 text-min">{t('原件未列账号，本次记入所选账户。', 'No account number in this file. This upload uses the selected account.')}</p>}
+            <p className="m-0 text-min">{t('账单无账号，将记入所选账户。', 'No account number. Uses the selected account.')}</p>}
           {original && <div className="flex flex-wrap gap-x-2 text-min text-warn">
             <span>{t('将替换原件', 'Replaces')}</span><bdi>{original.name}</bdi><time>{when(original.mtime, locale)}</time>
           </div>}

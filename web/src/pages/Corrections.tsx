@@ -49,7 +49,7 @@ function CorrectionIndex({ candidateId, month }: { candidateId: string | null; m
     setBusy(true); setError(''); const context = readContext()
     const operation: CorrectionOperation = { type: 'source_link', candidate_id: candidate.candidate_id, revision: candidate.revision, manual: candidate.manual, imported: candidate.imported, decision }
     try { const value = { reason: emptyReason(), operations: [operation] }; const result = await corrections.create(value, key(value)); if (readContext() === context) goCorrection(result.correction.id) }
-    catch (e) { setError(e instanceof ApiError ? e.detail : '草稿没有保存，请重试。') } finally { setBusy(false) }
+    catch (e) { setError(e instanceof ApiError ? e.detail : uiText('草稿未保存，请重试。', 'Draft not saved. Try again.')) } finally { setBusy(false) }
   }
   const candidateBlocked = busy || options.busy || Boolean(options.error)
   const candidates = options.data?.manual_source_candidates.filter(candidate => !candidateId || candidate.candidate_id === candidateId) ?? []
@@ -59,14 +59,14 @@ function CorrectionIndex({ candidateId, month }: { candidateId: string | null; m
   return <div className={SECTION_GAP}>
     {error && <Banner tone="bad">{error}</Banner>}
     <ReadNotice error={options.error} retained={Boolean(options.data)} retry={options.retry}/>
-    {candidateId && options.data && !options.error && !options.busy && !candidates.length && <Banner tone="warn">{uiText("该来源候选已变化，请重新读取后核对。", "Source changed. Reload before reviewing.")}</Banner>}
+    {candidateId && options.data && !options.error && !options.busy && !candidates.length && <Banner tone="warn">{uiText("流水已变更，请刷新后核对。", "Transactions changed. Reload to review.")}</Banner>}
     {candidates.length > 0 && <Section><SectionHead title={uiText("核对疑似重复流水", "Review possible duplicates")}/><SectionBody><div className="space-y-5">{candidates.map(candidate => <div key={candidate.candidate_id} className="space-y-2 text-sm">
       <div className="grid gap-4 sm:grid-cols-2">
         <SourceSummaryText label={uiText("手工记录", "Manual entry")} value={candidate.manual_summary} accountNames={accountNames}/>
         <SourceSummaryText label={uiText("原始流水", "Original transactions")} value={candidate.imported_summary} accountNames={accountNames}/>
       </div>
       <ul>{candidate.evidence.map((evidence, index) => <li key={index}>{evidence}</li>)}</ul>
-      <div className="flex flex-wrap gap-2">{candidate.allowed_decisions.includes('same_transaction') && <Button variant="outline" size="sm" disabled={candidateBlocked} onClick={() => { void create(candidate, 'same_transaction') }}>{uiText("同一笔，建立关联", "Same transaction, link them")}</Button>}{candidate.allowed_decisions.includes('keep_both') && <Button variant="outline" size="sm" disabled={candidateBlocked} onClick={() => { void create(candidate, 'keep_both') }}>{uiText("确为两笔，分别保留", "Separate transactions, keep both")}</Button>}</div>
+      <div className="flex flex-wrap gap-2">{candidate.allowed_decisions.includes('same_transaction') && <Button variant="outline" size="sm" disabled={candidateBlocked} onClick={() => { void create(candidate, 'same_transaction') }}>{uiText("关联为同一笔", "Link as one transaction")}</Button>}{candidate.allowed_decisions.includes('keep_both') && <Button variant="outline" size="sm" disabled={candidateBlocked} onClick={() => { void create(candidate, 'keep_both') }}>{uiText("保留两笔", "Keep both transactions")}</Button>}</div>
     </div>)}</div></SectionBody></Section>}
     <Section>
       {records.length > 0 ? <SectionHead title={uiText("更正记录", "Corrections")} meta={month ?? undefined}/> : <h2 className="sr-only">{uiText("更正记录", "Corrections")}</h2>}
@@ -76,7 +76,7 @@ function CorrectionIndex({ candidateId, month }: { candidateId: string | null; m
         <TableBody className="max-md:grid max-md:gap-5">{records.map(item => <TableRow key={item.id} className="max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-2 max-md:[&>td]:px-0 max-md:[&>td]:py-0.5"><TableCell className="text-left whitespace-normal wrap-anywhere max-md:first:pl-0 max-md:font-bold md:min-w-44">{correctionLabel(item.summary, uiText)}</TableCell><TableCell className="text-left max-md:col-span-2 max-md:row-start-3 max-md:text-min max-md:text-ink-3"><CorrectionTimestamp value={item.updated_at}/></TableCell><TableCell className="text-left whitespace-normal max-md:col-start-1 max-md:row-start-2 max-md:text-min">{item.months.join(uiText("、", ", "))}</TableCell><TableCell className="text-left max-md:col-start-2 max-md:row-start-1 max-md:text-right max-md:text-min max-md:text-ink-3">{correctionLabel(CORRECTION_STATE[item.state], uiText)}</TableCell><TableCell className="max-md:col-start-2 max-md:row-start-2 max-md:last:pr-0"><Button variant="outline" size="sm" onClick={() => goCorrection(item.id)}>{uiText("查看", "View")}</Button></TableCell></TableRow>)}</TableBody></Table>}
       {!read.data && !read.error && <p role="status">{uiText("正在读取更正记录…", "Loading corrections…")}</p>}
       {read.data && !read.error && records.length === 0 && <p className="m-0 text-sm text-ink-3">
-        {month && canPage ? uiText(`本页没有 ${month} 的更正记录。`, `No corrections for ${month} on this page.`) : month ? uiText(`${month} 没有更正记录。`, `No corrections for ${month}.`) : uiText("还没有更正记录。", "No corrections yet.")}
+        {month && canPage ? uiText(`本页没有 ${month} 的更正记录。`, `No corrections for ${month} on this page.`) : month ? uiText(`${month} 没有更正记录。`, `No corrections for ${month}.`) : uiText("暂无更正记录。", "No corrections yet.")}
       </p>}
       {read.data && canPage && <div className="mt-3 flex gap-2"><Button variant="outline" size="sm" disabled={!cursors.length} onClick={() => setCursors(old => old.slice(0, -1))}>{uiText("上一页", "Previous")}</Button><Button variant="outline" size="sm" disabled={!read.data.next_cursor || read.busy} onClick={() => setCursors(old => [...old, read.data!.next_cursor!])}>{uiText("下一页", "Next")}</Button></div>}
       </div>
@@ -111,7 +111,7 @@ function CorrectionWork({ id }: { id: string | null }) {
   const addableOperations = options.data?.operation_types.filter(type => type.enabled && ['adjustment_create', 'manual_create'].includes(type.type)) ?? []
   const server = (read.data ?? read.displayData)?.correction
   const receiptBlocked = Boolean(id && (!read.receiptCurrent || unknown || executionIntent.pending))
-   
+
   const needsBusinessEdit = server?.error?.code === 'source_correction_business_review_required'
     && server.allowed_actions.includes('edit')
   const savedPreviewFailed = server?.state === 'failed' && server.error?.phase === 'preview' && !needsBusinessEdit
@@ -123,8 +123,7 @@ function CorrectionWork({ id }: { id: string | null }) {
     return true
   }))
   const dirty = !knownSaved && Boolean(server ? !sameJson({ reason: draft.reason, operations: draft.operations }, { reason: server.reason, operations: server.operations }) : meaningful)
-   
-   
+
   const businessDirty = Boolean(server && !sameJson(draft.operations.filter(operation => operation.type !== 'source_link'), server.operations.filter(operation => operation.type !== 'source_link')))
   const sourceDirty = Boolean(server && !sameJson(draft.operations.filter(operation => operation.type === 'source_correct'), server.operations.filter(operation => operation.type === 'source_correct')))
   const businessReviewError = errorField?.code === 'source_correction_business_review_required' ? errorField : server?.error?.code === 'source_correction_business_review_required' ? server.error : null
@@ -172,7 +171,7 @@ function CorrectionWork({ id }: { id: string | null }) {
     setBusy(true); setError(''); setErrorField(undefined)
     try { await fn() } catch (e) {
       if (context !== readContext()) return
-      const failure = e instanceof ApiError ? e : new ApiError(0, '请求结果尚未核实，请重新读取处理状态。')
+      const failure = e instanceof ApiError ? e : new ApiError(0, uiText('请核对处理状态。', 'Check the status.'))
       const body = failure.body as { code?: string; field?: string; detail?: string; operation_id?: string; confirmation_target?: { month: string; group_id: string } } | null
       setError(failure.detail); setErrorField({ field: body?.field, detail: failure.detail, operation_id: body?.operation_id, code: body?.code, confirmation_target: body?.confirmation_target })
       if (body?.code === 'preview_stale') setInvalidPreview(read.data?.preview?.preview_id ?? null)
@@ -181,11 +180,11 @@ function CorrectionWork({ id }: { id: string | null }) {
     } finally { if (context === readContext()) { setBusy(false); commandBusy.current = false } }
   }
   const save = async (redirect = true): Promise<Correction> => {
-    if (receiptBlocked) throw new ApiError(409, '处理结果尚待核实，请先重新读取。')
-    if (fieldsBlocked) throw new ApiError(400, '请先修正标记的更正字段。')
+    if (receiptBlocked) throw new ApiError(409, uiText('请先核对处理状态。', 'Check the status first.'))
+    if (fieldsBlocked) throw new ApiError(400, uiText('请修改标记项。', 'Correct the highlighted fields.'))
     const value = correctionSaveInput({ reason: draft.reason, operations: draft.operations })
     const result = id ? await corrections.save(id, draft.revision, value) : await corrections.create(value, key(value))
-    if (context !== readContext()) throw new ApiError(409, '账本已切换，请重新进入更正记录。')
+    if (context !== readContext()) throw new ApiError(409, uiText('账本已切换，请重新打开更正记录。', 'Ledger changed. Reopen corrections.'))
     setDraft({ reason: result.correction.reason, revision: result.correction.revision, operations: result.correction.operations }); applied.current = result.correction.revision
     lastSaved.current = { context, value: JSON.stringify({ reason: result.correction.reason, operations: result.correction.operations }) }
     if (!id) {
@@ -202,7 +201,7 @@ function CorrectionWork({ id }: { id: string | null }) {
     setEditing(false); setUnknown(false); read.retry()
   })
   const allow = (action: string) => read.receiptCurrent && (read.data?.allowed_actions.includes(action as never) ?? false)
-   
+
   const editingAllowed = !id || Boolean(server?.allowed_actions.includes('edit'))
   const ready = read.receiptCurrent && !unknown && !executionIntent.pending && server?.state === 'ready' && !read.previewError && read.data?.preview && validAccountingEffect(read.data.preview.accounting_effect) && read.data.preview.can_execute && read.data.preview.retention.complete && allow('execute') && !dirty && !conflict && !read.error && !read.busy && invalidPreview !== read.data.preview.preview_id
   const inlineError = errorField?.field === 'reason.text' || errorField?.field === 'reason.evidence' || draft.operations.some((operation, index) => (!errorField?.operation_id || errorField.operation_id === operation.operation_id) && (!errorField?.field?.startsWith('operations.') || errorField.field.startsWith('operations.' + index + '.')) && operationErrorIsInline(operation, errorField?.field))
@@ -218,14 +217,14 @@ function CorrectionWork({ id }: { id: string | null }) {
     Boolean(allowMaterial && draft.reason.text.trim() && draft.reason.evidence?.trim())
   const reasonReady = materialFieldsReady && confirmedCorrectionReason(draft.reason, options.data)
   const appendSourceReview = async (operation: SourceReviewOperation, reason: CorrectionReason, revision: string) => {
-    if (!id || receiptBlocked || commandBusy.current || fieldsBlocked || dirty || conflict || !editingAllowed || revision !== draft.revision) throw new ApiError(409, '草稿已变化或字段待修正，请保存后重新核对。')
+    if (!id || receiptBlocked || commandBusy.current || fieldsBlocked || dirty || conflict || !editingAllowed || revision !== draft.revision) throw new ApiError(409, uiText('请核对并保存草稿。', 'Review and save the draft.'))
     commandBusy.current = true; setBusy(true); setError(''); setErrorField(undefined)
     try {
       const retained = operation.type === 'manual_void'
         ? draft.operations.filter(existing => !(existing.type === 'source_link' && existing.manual.locator === operation.target.locator))
         : draft.operations
       const result = await corrections.save(id, revision, { reason, operations: [...retained, operation] })
-      if (context !== readContext()) throw new ApiError(409, '账本已切换，请重新进入更正记录。')
+      if (context !== readContext()) throw new ApiError(409, uiText('账本已切换，请重新打开更正记录。', 'Ledger changed. Reopen corrections.'))
       const correction = result.correction
       setDraft({ reason: correction.reason, operations: correction.operations, revision: correction.revision }); applied.current = correction.revision
       lastSaved.current = { context, value: JSON.stringify({ reason: correction.reason, operations: correction.operations }) }
@@ -234,10 +233,9 @@ function CorrectionWork({ id }: { id: string | null }) {
     finally { if (context === readContext()) { commandBusy.current = false; setBusy(false) } }
   }
   const completed = !executionIntent.pending && read.receiptCurrent && Boolean(server?.state === 'completed' && read.data?.execution?.committed && read.data.execution.result)
-   
-   
+
   const checkingStatus = Boolean(id && (!server || read.error || unknown || executionIntent.pending))
-  const header = checkingStatus ? uiText('正在核实处理状态', 'Checking status')
+  const header = checkingStatus ? uiText('正在核对状态', 'Checking status')
     : server?.state === 'previewing' || server?.state === 'executing' ? uiText('更正记录', 'Correction')
     : server?.state === 'completed' ? historicalIssue ? uiText('已发行新版报表', 'New reports issued') : uiText('修改已完成', 'Changes applied')
       : server ? historicalIssue && server.state === 'ready' ? uiText('待确认发行', 'Ready to issue') : correctionLabel(CORRECTION_STATE[server.state], uiText) : uiText('更正草稿', 'Correction draft')
@@ -249,19 +247,19 @@ function CorrectionWork({ id }: { id: string | null }) {
       <SectionBody>{!completed && server?.summary && <details className="text-min text-ink-3"><summary className="cursor-pointer">{uiText("修改说明", "Change details")}</summary><p>{correctionLabel(server.summary, uiText)}</p></details>}
         {server && !editing && !completed && !read.data?.preview?.material_prior_error && <p className="text-sm text-ink-2">{uiText("更正原因：", "Reason for correction: ")}{reasonLabel}{server.reason.text ? ' ' + server.reason.text : ''}</p>}
         {error && !inlineError && !businessReviewError && <Banner tone="bad">{error}</Banner>}<ReadNotice error={read.error} retained={Boolean(read.data)} retry={read.retry}/>
-        {executionIntent.pending && <Banner tone="warn">{uiText("正在核实本次确认的结果。", "Verifying confirmation…")}
-          <Button variant="outline" size="sm" disabled={executionIntent.checking} onClick={() => { void executionIntent.check() }}>{uiText("读取处理状态", "Check status")}</Button>
+        {executionIntent.pending && <Banner tone="warn">{uiText("正在核对确认结果…", "Verifying confirmation…")}
+          <Button variant="outline" size="sm" disabled={executionIntent.checking} onClick={() => { void executionIntent.check() }}>{uiText("核对状态", "Check status")}</Button>
           {executionIntent.pending.canRetry && <Button variant="outline" size="sm" disabled={busy} onClick={() => {
             void command(async () => { await executionIntent.retrySame() }, true)
-          }}>{uiText("重试同一确认", "Retry this confirmation")}</Button>}
+          }}>{uiText("重试本次确认", "Retry this confirmation")}</Button>}
         </Banner>}
         {executionIntent.readError && <Banner tone="warn">{executionIntent.readError}</Banner>}
-        {unknown && !executionIntent.pending && <Banner tone="warn">{uiText("请求结果尚未核实，不会自动重新更新。", "The outcome is unverified. No changes will be resubmitted automatically.")}<Button variant="outline" size="sm" onClick={() => {
+        {unknown && !executionIntent.pending && <Banner tone="warn">{uiText("尚未确认处理结果。", "Outcome unconfirmed.")}<Button variant="outline" size="sm" onClick={() => {
           if (id) { unknownRead.current = true; read.retry() } else void command(async () => { await save() })
-        }}>{id ? uiText("读取处理状态", "Check status") : uiText("重试保存同一草稿", "Retry saving this draft")}</Button></Banner>}
-        {conflict && <Banner tone="warn">{uiText("服务器草稿已变化，本地输入仍保留。", "The saved draft changed. Your local edits are retained.")}<Button variant="outline" size="sm" onClick={() => { if (server) { setDraft({ reason: server.reason, operations: server.operations, revision: server.revision }); applied.current = server.revision } }}>{uiText("放弃本地修改并载入当前草稿", "Discard local edits and reload draft")}</Button></Banner>}
+        }}>{id ? uiText("核对状态", "Check status") : uiText("重试保存此草稿", "Retry saving this draft")}</Button></Banner>}
+        {conflict && <Banner tone="warn">{uiText("已保存的草稿有更新。你的修改仍在。", "Draft updated elsewhere. Your edits are still here.")}<Button variant="outline" size="sm" onClick={() => { if (server) { setDraft({ reason: server.reason, operations: server.operations, revision: server.revision }); applied.current = server.revision } }}>{uiText("放弃修改并载入最新草稿", "Discard local edits and reload draft")}</Button></Banner>}
         {server?.error && server.error.detail !== error && (!businessReviewError || !editing || !editingAllowed) && <Banner tone="warn">
-          {server.error.code === 'correction_task_failed' ? uiText("报表更新未完成，可以重新预览。", "Reports were not updated. Preview again.") : server.error.detail}
+          {server.error.code === 'correction_task_failed' ? uiText("报表更新未完成，请重新预览。", "Reports were not updated. Preview again.") : server.error.detail}
         </Banner>}
         <ReadNotice error={options.error} retained={Boolean(options.data)} retry={options.retry}/>
       </SectionBody>
@@ -278,7 +276,7 @@ function CorrectionWork({ id }: { id: string | null }) {
         <p className="m-0 whitespace-pre-wrap text-sm text-ink-2">{policyOperation.amendment.reason}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button disabled={busy || unknown || receiptBlocked || !server?.reason.confirmed}
-            loading={busy} onClick={() => { void savePreview() }}>{uiText("预览发行影响", "Preview report impact")}</Button>
+            loading={busy} onClick={() => { void savePreview() }}>{uiText("预览报表变动", "Preview report impact")}</Button>
           {allow('cancel') && <Button variant="outline" disabled={busy || receiptBlocked}
             onClick={() => { void command(async () => { await corrections.cancel(id, server!.revision); read.retry() }) }}>{uiText("放弃草稿", "Discard draft")}</Button>}
         </div>
@@ -311,7 +309,7 @@ function CorrectionWork({ id }: { id: string | null }) {
       </div>
     </SectionBody></Section>}
     {id && read.data && <>
-      {read.previewError && <div className="space-y-3"><Banner tone="warn">{server?.state === 'completed' ? uiText("无法完整读取本次影响预览。", "Could not load the full preview.") : read.previewError} {uiText("已保存的记录仍保留。", "Saved entries are retained.")}<Button variant="outline" size="sm" onClick={read.retry}>{uiText("重新读取预览", "Reload preview")}</Button></Banner>{allow('execute') && <Button disabled>{uiText("确认更新", "Confirm update")}</Button>}</div>}
+      {read.previewError && <div className="space-y-3"><Banner tone="warn">{server?.state === 'completed' ? uiText("更正预览不完整。", "Could not load the full preview.") : read.previewError}<Button variant="outline" size="sm" onClick={read.retry}>{uiText("刷新预览", "Reload preview")}</Button></Banner>{allow('execute') && <Button disabled>{uiText("确认更新", "Confirm update")}</Button>}</div>}
       {!policyOperation && !editing && !read.data.preview && (failedPreview || allow('edit')) && <div className="flex flex-wrap gap-2">
         {failedPreview && <Button loading={busy} disabled={busy || unknown || receiptBlocked || !server?.reason.confirmed}
           onClick={() => { void savePreview() }}>{uiText("重新预览", "Preview again")}</Button>}
@@ -319,12 +317,12 @@ function CorrectionWork({ id }: { id: string | null }) {
       </div>}
       {['previewing', 'executing', 'recovery_required'].includes(read.data.correction.state) && <CorrectionTask detail={read.data} startedRun={run} reload={read.retry}/>}
       {read.data.preview && !editing && !completed && <>
-        {invalidPreview === read.data.preview.preview_id && <Banner tone="warn">{uiText("上次预览已失效，请重新预览。", "Preview expired. Generate a new preview.")}</Banner>}
+        {invalidPreview === read.data.preview.preview_id && <Banner tone="warn">{uiText("预览已失效。", "Preview expired.")}</Banner>}
         <CorrectionPreview completed={read.data.correction.state === 'completed'} value={read.data.preview} onRetentionChanged={() => { setInvalidPreview(read.data!.preview!.preview_id); read.retry() }}/>
         {read.data.correction.state !== 'completed' && <div className="flex flex-wrap gap-2">
           {allow('execute') && !previewInvalid && !read.data.preview.no_changes && <Button loading={busy} disabled={!ready || busy || unknown} onClick={() => { void command(async () => {
             const value = read.data!; const result = await executionIntent.start(value.correction.revision, value.preview!, key(['execute', id, value.correction.revision, value.preview!.preview_id])); setRun(result?.run ?? null); read.retry()
-          }) }}>{historicalIssue ? uiText("确认发行新版", "Confirm new version") : uiText("确认更新", "Confirm update")}</Button>}
+          }) }}>{historicalIssue ? uiText("确认出具新版报表", "Issue revised reports") : uiText("确认更新", "Confirm update")}</Button>}
           {allow('preview') && (!ready || previewInvalid) && <Button variant={previewInvalid ? 'default' : 'outline'} disabled={busy || read.busy} onClick={() => { void command(async () => { const result = await freshCommand(['preview', id, server!.revision], key => corrections.preview(id, server!.revision, key)); setRun(result.run ?? null); read.retry() }) }}>{uiText("重新预览", "Preview again")}</Button>}
           {!policyOperation && allow('edit') && <Button variant="outline" disabled={busy} onClick={() => setEditing(true)}>{uiText("返回修改", "Back to editing")}</Button>}
         </div>}
@@ -333,11 +331,11 @@ function CorrectionWork({ id }: { id: string | null }) {
       {!completed && read.data.history.length > 0 && <CorrectionHistory events={read.data.history}/>}
 
     </>}
-    {!options.data && !options.error && <p role="status">{uiText("正在读取可用更正操作…", "Loading correction options…")}</p>}
+    {!options.data && !options.error && <p role="status">{uiText("正在加载更正选项…", "Loading correction options…")}</p>}
     <Dialog open={Boolean(pendingLeave)} onOpenChange={next => { if (!next) setPendingLeave(null) }}><DialogContent>
-      <DialogHeader><DialogTitle>{uiText("保存未提交的更改？", "Save changes?")}</DialogTitle><DialogDescription>{uiText("草稿保存不会更新正式账本。", "Saving a draft leaves the official ledger unchanged.")}</DialogDescription></DialogHeader>
+      <DialogHeader><DialogTitle>{uiText("保存更正草稿？", "Save correction draft?")}</DialogTitle><DialogDescription>{uiText("保存草稿不入账。", "Drafts are not posted.")}</DialogDescription></DialogHeader>
       <DialogFooter><Button variant="outline" disabled={busy} onClick={() => setPendingLeave(null)}>{uiText("继续编辑", "Keep editing")}</Button>
-        <Button variant="outline" disabled={busy} onClick={() => { const proceed = pendingLeave; setPendingLeave(null); setDraft(server ? { reason: server.reason, operations: server.operations, revision: server.revision } : { reason: emptyReason(), operations: [], revision: '' }); permitLeave.current = true; proceed?.() }}>{uiText("放弃未保存修改", "Discard changes")}</Button>
+        <Button variant="outline" disabled={busy} onClick={() => { const proceed = pendingLeave; setPendingLeave(null); setDraft(server ? { reason: server.reason, operations: server.operations, revision: server.revision } : { reason: emptyReason(), operations: [], revision: '' }); permitLeave.current = true; proceed?.() }}>{uiText("放弃更改", "Discard changes")}</Button>
         <Button loading={busy} onClick={() => { void command(async () => { await save(false); const proceed = pendingLeave; setPendingLeave(null); permitLeave.current = true; proceed?.() }) }}>{uiText("保存草稿并离开", "Save draft and leave")}</Button></DialogFooter>
     </DialogContent></Dialog>
   </div>
@@ -387,13 +385,13 @@ function CompletedResult({ execution, reason, reasonLabel, summary, subject, chi
         {reportMonths.length === 1 ? uiText("查看修改后的报表", "View updated reports") : uiText(`查看 ${month} 报表`, `View ${month} reports`)}
       </Button>) : <>
         <Button onClick={() => navigate(BASE + '/books/journal' + (result.months.length === 1 ? '?' + new URLSearchParams({ month: result.months[0]! }) : ''))}>{uiText("返回账簿", "Back to books")}</Button>
-        <p className="m-0 text-sm text-ink-3">{uiText("未发行新版报表。", "No new report was issued.")}</p>
+        <p className="m-0 text-sm text-ink-3">{uiText("未出具新版报表。", "No new report was issued.")}</p>
       </>}
     </div>
     {reportError && <ReadNotice error={reportError.error} retry={() => { void openReport(reportError.month) }} />}
     <details data-completed-details className="text-sm"><summary className="cursor-pointer text-ink-2">{uiText("查看详情", "View details")}</summary><div className="mt-3 space-y-3">
       {summary && <p>{correctionLabel(summary, uiText)}</p>}<p>{uiText("更正原因：", "Reason for correction: ")}{reason.confirmed ? reasonLabel : uiText("原因尚未确认", "Reason unconfirmed")}{reason.confirmed && reason.text ? ' ' + reason.text : ''}</p>
-      {result.archives.length > 0 && <ul className="m-0 mb-2 list-none space-y-1 p-0" data-issued-versions aria-label={uiText("本次发行的报表版本", "Report versions issued")}>{result.archives.map(archive => <li key={archive.month + ':' + archive.archive}>{archive.month} {archiveVersionLabel(archive.archive, uiText)}</li>)}</ul>}
+      {result.archives.length > 0 && <ul className="m-0 mb-2 list-none space-y-1 p-0" data-issued-versions aria-label={uiText("本次报表版本", "Report versions issued")}>{result.archives.map(archive => <li key={archive.month + ':' + archive.archive}>{archive.month} {archiveVersionLabel(archive.archive, uiText)}</li>)}</ul>}
       {!result.retention_pending && <VersionManager month={reportMonths[0] ?? result.months[0] ?? ''}/>}
       {children}
     </div></details>

@@ -21,7 +21,6 @@ import type { EntryOption } from '../../api/types'
 import { VoucherEntryButton, type VoucherEntryProps, type VoucherDetailsProps } from './VoucherEntry'
 import { archiveVersionLabel } from '../../lib/archivePresentation'
 
- 
 export function VoucherButton(props: VoucherEntryProps) {
   return <VoucherEntryButton {...props} renderDetails={details => <VoucherDialog {...details}/>}/>
 }
@@ -48,8 +47,7 @@ function VoucherDialog({ reference, initialEdit, initialAction, onChanged, onClo
   const businessAvailable = Boolean(data?.business_edit?.available && data.business_edit.group && data.business_edit.queue_revision)
   const recordActions = actions.filter(type => type === 'manual_void' || type === 'adjustment_void')
   const hasOriginalConfirmation = Boolean(data?.entry_view?.confirmation_target && data.entry_view.allowed_actions?.includes('return_to_confirmation'))
-   
-   
+
   const sourceHref = data?.capabilities.source_action && !hasOriginalConfirmation
     && (!data.edit_form?.available || data.edit_form.business_mode === 'none')
     ? appHref(data.capabilities.source_action.href) : null
@@ -88,8 +86,7 @@ function VoucherDialog({ reference, initialEdit, initialAction, onChanged, onClo
         if (body.current_ref && body.current_ref.content_revision !== operation.target.content_revision) throw new ApiError(409, '当前凭证已变化，请重新核对。')
         await draft(body.current_ref ? { ...operation, target: body.current_ref } : operation); return
       }
-       
-       
+
       // The original locator no longer identifies the updated voucher.
       if (context === readContext()) { retired.current = true; onClose(); onChanged?.() }
     } catch (e) {
@@ -111,7 +108,7 @@ function VoucherDialog({ reference, initialEdit, initialAction, onChanged, onClo
       {data && <>
         {data.voucher_ref.stage === 'extracted' && <Badge variant="warn">{uiText("尚未入账的来源", "Unposted source")}</Badge>}
         {(data.as_issued || data.current_changes.length > 0) && <Banner tone="warn">
-          {data.current_changes.length ? uiText("当前记录已变化，须查看当前内容再更正。", "Review the latest version before correcting this entry.") : uiText("历史版本只读，更正操作针对当前记录。", "Previous versions are read-only. Corrections apply to the current entry.")}
+          {data.current_changes.length ? uiText("记录已变更，核对后再更正。", "Entry changed. Review before correcting.") : uiText("历史版本只读，仅可更正当前记录。", "Only the current entry can be corrected.")}
           {data.current_ref && <Button variant="outline" size="sm" className="ml-2" onClick={() => requestAction(() => { setCurrent(data.current_ref!); setEditing(false) })}>{uiText("查看当前记录", "View current entry")}</Button>}
         </Banner>}
         {current.locator !== reference.locator && original.data && <details><summary className="cursor-pointer text-sm">{uiText("查看原来阅读的凭证版本", "View the version originally opened")}</summary><div className="mt-3"><VoucherPostings snapshot={original.data}/></div></details>}
@@ -131,7 +128,7 @@ function VoucherDialog({ reference, initialEdit, initialAction, onChanged, onClo
         </div></details>}
         {editing && safeSource && <>
           {!operation && <div className="flex flex-wrap gap-2">{recordActions.map(type => <Button key={type} data-voucher-action={type} variant="outline" size="sm" onClick={() => choose(type)}>{actionTitle(type)}</Button>)}</div>}
-          {operation && <>{operation.type === 'adjustment_create' && <Banner tone="warn">{uiText("原凭证仅作关联，不改写其内容。", "The original entry is linked and remains unchanged.")}</Banner>}<OperationEditor value={operation} disabled={busy || read.busy || Boolean(read.error)} error={fieldError} onChange={setOperation} canRead={canRead} showOriginal={false} onReadyChange={setEditorReady}/></>}
+          {operation && <>{operation.type === 'adjustment_create' && <Banner tone="warn">{uiText("仅关联，原凭证不变。", "Original entry unchanged.")}</Banner>}<OperationEditor value={operation} disabled={busy || read.busy || Boolean(read.error)} error={fieldError} onChange={setOperation} canRead={canRead} showOriginal={false} onReadyChange={setEditorReady}/></>}
         </>}
         {editing && <details data-voucher-original><summary className="cursor-pointer text-sm text-ink-2">{uiText("查看原凭证", "View original entry")}</summary><div className="mt-3"><VoucherPostings snapshot={data}/></div></details>}
         {data.correction_history.length > 0 && <details><summary className="cursor-pointer text-sm">{uiText("更正记录", "Corrections")}</summary><ul className="space-y-2 pl-4">{data.correction_history.map(record => <li key={record.id}><div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm"><span>{record.summary}</span><span className="text-min text-ink-3">{record.updated_at}</span></div><Button variant="outline" size="sm" onClick={() => requestAction(() => { onClose(); goCorrection(record.id) })}>{uiText("查看更正记录", "View corrections")}</Button></li>)}</ul></details>}

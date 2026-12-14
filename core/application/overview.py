@@ -1,4 +1,5 @@
 """Build the overview for a single workspace, reporting day and currency policy."""
+from core.domain.accounting_policy import base_of, currency_metadata
 from datetime import timedelta
 from decimal import Decimal
 
@@ -26,7 +27,7 @@ def net_worth_at(entries, cutoff, cached, currencies):
                 elif acct.startswith("Liabilities"):
                     l += -v * r[c]
         return a - l
-    return cached(("net_worth", cutoff, tuple(currencies)), build)
+    return cached(("net_worth", cutoff, tuple(currencies), base_of(currencies)), build)
 
 
 def recon_status(root, entries, cn, month, today, *, policy_files):
@@ -41,7 +42,7 @@ def recon_status(root, entries, cn, month, today, *, policy_files):
 
 
 def daily_income(entries, cn, start, cutoff, cached, currencies):
-    return cached(("daily_is", start, cutoff, tuple(currencies)), lambda: daily_view.income_statement(
+    return cached(("daily_is", start, cutoff, tuple(currencies), base_of(currencies)), lambda: daily_view.income_statement(
         entries, cn, start, cutoff, models.rates_at(entries, cutoff, cached, currencies), currencies))
 
 
@@ -103,13 +104,13 @@ def snapshot(root, entries, bal_errs, ms, asked, today, currencies, technical_eq
     as_of = (cutoff - timedelta(days=1)).isoformat()
     positions = chart_semantic.currency_positions(bs, currencies, rates, observed_only=bool(charts))
     if charts:
-        expo = chart_semantic.exposure(charts, positions, month, as_of)
+        expo = chart_semantic.exposure(charts, positions, month, as_of, base=base_of(currencies))
         flow_sources, flow_sinks = daily_view.cash_flow_totals(daily_isd, cf)
         sankey_chart = chart_semantic.flow(charts, flow_sources, flow_sinks, flow_month,
-                                          (f_cutoff - timedelta(days=1)).isoformat(), '本月资金总额')
+                                          (f_cutoff - timedelta(days=1)).isoformat(), '本月资金总额', base=base_of(currencies))
         trend_chart = chart_semantic.trend(charts, [(key, key, value) for key, value in trend],
             chart_semantic.period_key(trend[0][0], trend[-1][0]) if trend else None,
-            (cutoff_of(trend[-1][0], today) - timedelta(days=1)).isoformat() if trend else None)
+            (cutoff_of(trend[-1][0], today) - timedelta(days=1)).isoformat() if trend else None, base=base_of(currencies))
     else:
         expo = diverging([(currency, value) for currency, value in positions if value])
         sankey_chart = build_sankey_data(daily_isd, cf)
@@ -139,7 +140,7 @@ def snapshot(root, entries, bal_errs, ms, asked, today, currencies, technical_eq
                   "closed": month_last_day(month) < today} if asked else {}
     return {
         # `as_of` = 截止日的前一天（不带参时就是 today，逐字节不变）
-        "as_of": as_of, "month": month,
+        "as_of": as_of, "month": month, **currency_metadata(currencies),
         "bal_errs": bal_errs,
         "flow_month": flow_month, "flow_live": flow_month == now_month,
         "hero": {"net": num(net_now), "delta": num(delta),

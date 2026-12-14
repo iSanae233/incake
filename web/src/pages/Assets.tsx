@@ -1,24 +1,5 @@
 import { CakeWait } from '../components/CakeWait'
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import { useI18n, type Translate } from "../i18n"
 import { Fragment, useRef, useState } from 'react'
 
@@ -65,19 +46,6 @@ const COLS = 7
 const AMOUNT_COLUMN = 'hidden @min-[42rem]:table-cell'
 const PERIOD_COLUMN = 'hidden @min-[60rem]:table-cell'
 
-
-
-
-
-
-
-
-
-
-
-
-
- 
 function AssetsRowSkeleton({ head = false }: { head?: boolean }) {
   const h = head ? 'h-3' : 'h-4'
   return (
@@ -107,8 +75,6 @@ function AssetsSkeleton() {
   )
 }
 
- 
-
 export function AssetsPage() {
   const { t: uiText } = useI18n()
   const durables = useRead('/api/durables', policyApi.durables)
@@ -128,7 +94,7 @@ export function AssetsPage() {
         <SectionBody>
           <ReadNotice error={durables.failure ?? durables.error} retained retry={durables.retry} />
           <p className="m-0 text-sm text-ink-3">
-            {uiText("大件购置按当期费用处理。", "Large purchases are expensed immediately.")}
+            {uiText("大件购置计入当期费用。", "Large purchases are expensed immediately.")}
           </p>
         </SectionBody>
       </Section>
@@ -138,7 +104,7 @@ export function AssetsPage() {
   return (
     <div className={SECTION_GAP}>
       <h1 className="sr-only">{uiText("固定资产台账", "Fixed asset register")}</h1>
-      {!snap.items.length && <p className="m-0 text-sm text-ink-3">{uiText("还没有登记的资产。", "No assets registered.")}</p>}
+      {!snap.items.length && <p className="m-0 text-sm text-ink-3">{uiText("暂无固定资产。", "No assets registered.")}</p>}
 
       <ReadNotice error={durables.failure ?? durables.error} retained retry={durables.retry} />
       {msg && <Alert tone="ok">{msg}</Alert>}
@@ -171,7 +137,7 @@ export function AssetsPage() {
                             className="block rounded-input text-left cursor-pointer focus-visible:ring-3 focus-visible:ring-bright focus-visible:outline-none">
                             <TableIdentity width="narrow"><span className="inline-flex items-center gap-1"><CollapseChevron open={isOpen} className="size-3.5 shrink-0" />{it.name}</span></TableIdentity>
                           </button>
-                          {it.segments.length > 1 && <Badge variant="mut">{uiText("口径变更过", "Policy changed")}</Badge>}
+                          {it.segments.length > 1 && <Badge variant="mut">{uiText("折旧已调整", "Depreciation adjusted")}</Badge>}
                         </TableCell>
                         <TableCell><Amount value={it.net} ccy={it.ccy} tone="none" /></TableCell>
                         <TableCell className={AMOUNT_COLUMN}><Amount value={it.cost} ccy={it.ccy} tone="none" /></TableCell>
@@ -243,7 +209,7 @@ function ItemDetail({ it, snap, canRead, onSaved, onErr, onConflict }: {
   const changed = estimate.life_months !== undefined || estimate.method !== undefined || estimate.residual_rate !== undefined
   const limit = snap.last_issued_month ? shiftMonth(snap.last_issued_month, 1) : undefined
   const scopeError = limit && MONTH_RE.test(eff) && eff < limit
-    ? uiText(`请选择 ${limit} 或之后的月份。`, `Choose ${limit} or later.`) : undefined
+    ? uiText(`最早可选 ${limit}。`, `Choose ${limit} or later.`) : undefined
   const valid = MONTH_RE.test(eff) && !scopeError
     && Number.isInteger(lifeMonths) && lifeMonths > 0
     && isResidualValid(residual)
@@ -254,7 +220,7 @@ function ItemDetail({ it, snap, canRead, onSaved, onErr, onConflict }: {
       if (result.id !== id || result.effective_from !== estimate.from || typeof result.can_save !== 'boolean'
           || (result.can_save ? result.save_blocker !== null : !result.save_blocker
             || typeof result.save_blocker.field !== 'string' || typeof result.save_blocker.detail !== 'string'))
-        throw new ApiError(0, '试算资料不完整，请重新核对。')
+        throw new ApiError(0, uiText('折旧试算不完整。', 'Depreciation preview incomplete.'))
       return result
     })
   const ready = preview.ready
@@ -263,7 +229,7 @@ function ItemDetail({ it, snap, canRead, onSaved, onErr, onConflict }: {
   const blocker = pv?.save_blocker
   const needsDate = eff < localDate().slice(0, 7)
   const dateError = blocker?.field === 'decided_on' || blocker?.field === 'from'
-    ? uiText('请选择生效月或更早的决议日。', 'Choose a decision date in or before the effective month.') : undefined
+    ? uiText('决议日不能晚于生效月。', 'The decision date must be in or before the effective month.') : undefined
 
   const save = () => {
     if (!ready || !canSave || writing.current || !preview.canSubmit()) return
@@ -285,7 +251,7 @@ function ItemDetail({ it, snap, canRead, onSaved, onErr, onConflict }: {
           setConflictMsg(uiText('资产已更新，请核对后重试。', 'The asset changed. Review it and try again.'))
           onConflict(body.doc)
         } else {
-          onErr(publicErrorMessage(e, '未能登记折旧调整。'))
+          onErr(publicErrorMessage(e, uiText('折旧调整未保存。', 'Depreciation changes were not saved.')))
         }
       })
       .finally(() => { writing.current = false; setBusy(false) })
@@ -311,7 +277,7 @@ function ItemDetail({ it, snap, canRead, onSaved, onErr, onConflict }: {
         <summary className="w-fit cursor-pointer rounded-input text-sm text-ink-2 focus-visible:ring-3 focus-visible:ring-bright">
           {uiText("逐期折旧明细", "Depreciation by period")} <span className="ml-2 text-min text-ink-3">{it.schedule.length} {uiText("期", "periods")}</span>
         </summary>
-        { }
+
         <div className="mt-2 max-w-sm">
           <Table density="reading" scrollLabel={uiText("固定资产折旧计划", "Depreciation schedule")} height="content">
             <TableHeader>
@@ -335,9 +301,9 @@ function ItemDetail({ it, snap, canRead, onSaved, onErr, onConflict }: {
       </details>
 
       <details>
-        <summary className="w-fit cursor-pointer rounded-input text-sm text-ink-2 focus-visible:ring-3 focus-visible:ring-bright">{uiText("调整折旧口径", "Edit depreciation policy")}</summary>
+        <summary className="w-fit cursor-pointer rounded-input text-sm text-ink-2 focus-visible:ring-3 focus-visible:ring-bright">{uiText("调整折旧", "Adjust depreciation")}</summary>
         <fieldset disabled={busy} className="m-0 mt-3 flex min-w-0 flex-col gap-3 border-0 p-0">
-          <div role="group" aria-label={uiText("调整生效月份和折旧参数", "Change effective month and depreciation terms")} className="flex flex-wrap items-end gap-3">
+          <div role="group" aria-label={uiText("生效月与折旧设置", "Effective month and depreciation terms")} className="flex flex-wrap items-end gap-3">
             <Field label={uiText("生效月份", "Effective month")} error={scopeError}>
               <MonthInput value={eff} min={limit} onChange={value => edit({ eff: value })} placeholder={uiText("生效月份", "Effective month")} />
             </Field>
@@ -364,13 +330,13 @@ function ItemDetail({ it, snap, canRead, onSaved, onErr, onConflict }: {
                 <span>{uiText("调整后", "After")} <Amount value={pv.monthly_after} ccy={it.ccy} align="none" tone="none"/></span>
               </dd>
               {pv.last_period_before !== pv.last_period_after && <>
-                <dt className="text-ink-3">{uiText("计提期末", "End of depreciation period")}</dt>
+                <dt className="text-ink-3">{uiText("折旧结束月", "Last depreciation month")}</dt>
                 <dd className="m-0">{pv.last_period_before ?? '—'} → {pv.last_period_after ?? '—'}</dd>
               </>}
             </dl>
           </div>}
           <Field label={blocker?.field === 'reason'
-            ? uiText('调整理由（至少 5 字）', 'Reason for change (min. 5 characters)')
+            ? uiText('调整理由（至少 5 字）', 'Reason (at least 5 characters)')
             : uiText("调整理由", "Reason for change")}>
             <Textarea className="h-16" value={reason} onChange={(e) => edit({ reason: e.target.value })} />
           </Field>
@@ -387,7 +353,7 @@ function ItemDetail({ it, snap, canRead, onSaved, onErr, onConflict }: {
 
       {it.segments.length > 1 && (
         <details>
-          <summary className="w-fit cursor-pointer rounded-input text-sm text-ink-2 focus-visible:ring-3 focus-visible:ring-bright">{uiText("口径沿革", "Policy history")}</summary>
+          <summary className="w-fit cursor-pointer rounded-input text-sm text-ink-2 focus-visible:ring-3 focus-visible:ring-bright">{uiText("历次折旧设置", "Depreciation terms")}</summary>
           <div className="mt-2 flex flex-col gap-1">
             {it.segments.map((s, i) => (
               <p key={i} className="m-0 flex flex-wrap gap-x-3 gap-y-1 text-min text-ink-3">
@@ -395,7 +361,7 @@ function ItemDetail({ it, snap, canRead, onSaved, onErr, onConflict }: {
                 <span>{methodLabel(s.method, uiText)}</span>
                 <span>{s.life_months} {uiText("期", "periods")}</span>
                 <span>{uiText("残值", "Residual value")} {percentageText(s.residual_rate)}</span>
-                <span>{uiText("该段首期", "First period")} {money(s.monthly)}</span>
+                <span>{uiText("首期折旧", "First period")} {money(s.monthly)}</span>
               </p>
             ))}
           </div>

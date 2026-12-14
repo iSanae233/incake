@@ -39,17 +39,12 @@ export function UploadPage({
   sourceFocusToken
 }: {
   month: string
-   
+
   embedded?: boolean
-  
-
-
-
 
   onChanged?: (changed: boolean) => void
   onRecoveries?: (actions: UploadRecoveries) => void
   onConfigureSourceAccount?: () => void
-  
 
   identify?: HostedIdentify
   scoped?: boolean
@@ -63,7 +58,7 @@ export function UploadPage({
   const {st,readError,readBusy,reload,err,ident,recheck,hosted,closed,chanNames,identBusy,touched,runIdentify}=useUploadData(month,!embedded,identify,onChanged)
   const recoveries = useMemo<UploadRecoveries>(() => {
     const rows = st?.enrichment.filter(row => row.upload?.recovery_action && row.upload.placement !== 'statement') ?? []
-     
+
     return new Map(rows.flatMap(row => {
       const key = row.upload!.recovery_action!
       if (rows.some(other => other !== row && other.upload?.recovery_action === key)) return []
@@ -108,11 +103,11 @@ export function UploadPage({
 
   const readNotice = readError !== undefined && (
     <Banner tone="bad" className="flex flex-wrap items-center gap-2">
-      <span>{readError || t('本月上传状态读取失败。', 'Could not load this month’s upload status.')}
-        {st && <> {t('显示上次读取的上传状态。', 'Showing the last loaded upload status.')}</>}
+      <span>{readError || t('无法读取上传状态。', 'Could not load upload status.')}
+        {st && <> {t('当前显示上次的状态。', 'Showing the previous status.')}</>}
       </span>
       <Button type="button" size="sm" variant="outline" loading={readBusy} onClick={() => { void reload() }}>
-        {t('重新读取上传状态', 'Reload upload status')}
+        {t('刷新上传状态', 'Refresh upload status')}
       </Button>
     </Banner>
   )
@@ -127,7 +122,7 @@ export function UploadPage({
     const owner = sourceOwners.get(source.id)
     if (owner) sourcesByOwner.set(owner, [...sourcesByOwner.get(owner) ?? [], source])
   }
-   
+
   const managed = st.managed_sources ?? []
   const sourceFor = (ch: typeof st.channels[number]) => managed.find(row =>
     row.account_id === ch.account_id && row.provider === ch.id && (!ch.currency || row.currency === ch.currency))
@@ -163,49 +158,43 @@ export function UploadPage({
     : received.length ? t(`已收到 ${received.length} 个账户的账单`, 'Statements received (' + received.length + ')')
       : managed.length && !channels.length && !statements.length ? t('本月账户', 'Accounts this month')
       : statements.length || channels.length || !st.managed_sources && st.community_csv?.formats.length ? t('账单', 'Statements') : t('暂无账单账户', 'No accounts with statements')
-   
-   
+
   const rowFiles = new Map([
     ...channels.flatMap((c) => (c.file && c.can_upload !== false ? [c.file] : [])),
     ...st.enrichment.flatMap((e) => e.files)
   ].map(file => [file.name, file.version]))
   const canReupload = (file: IdentifyFile) => rowFiles.has(file.name) && rowFiles.get(file.name) === file.version
   const idMap = new Map((ident?.files ?? []).filter(canReupload).map(f => [f.name, f]))
-   
+
   const enrichHeads = Object.entries(ident?.enrich ?? {})
-   
+
   const ocrSaid = enrichHeads.some(
     ([id, s]) => id === 'wechathk_shots' && 'status' in s && s.status === 'ocr_unavailable'
   )
-   
+
   const blockedWords = ident
     ? badFiles.length > 0
-      ? t('还有 ' + badFiles.length + ' 份读不了', badFiles.length + ' files still unreadable')
+      ? t(badFiles.length + ' 份无法读取', 'Unreadable files (' + badFiles.length + ')')
       : ident.payment_reconciliation?.blocking
-        ? t('支付凭证待补充', 'Supporting payment evidence needed')
-        : t('识别未通过', 'Processing did not complete')
-    : t('文件有变动，待重新识别', 'Files changed. Process them again.')
+        ? t('支付凭证待补充', 'Payment proof needed')
+        : t('识别失败', 'Processing failed')
+    : t('文件已变动', 'Files changed')
   const blockedGuide =
     badFiles.length > 0
-      ? t('先处理标红的账单，再重新识别。', 'Resolve the flagged statements before processing again.')
+      ? t('请修正有误的账单，再重新识别。', 'Fix the flagged statements and try again.')
       : ident?.payment_reconciliation?.blocking
-        ? t('先处理支付凭证提示，再重新识别。', 'Resolve the payment evidence issues before processing again.')
-        : t('先处理识别结果，再重新识别。', 'Resolve the processing issues before trying again.')
-   
+        ? t('请补齐支付凭证，再重新识别。', 'Add payment proof and try again.')
+        : t('请核对文件后重试。', 'Check the files and try again.')
+
   const displayedDetails = paymentDisplayedDetails(ident?.payment_reconciliation)
   const reportDetailSaid = (f: IdentifyFile) => displayedDetails.has(f.reason.detail)
-   
-   
+
   const nextShown = !embedded && !closed
-   
-  const rerunAt = identify?.rerun ? `，再点上方「${identify.rerun}」` : ''
-   
-   
+
   const identShown = !scoped && (!hosted || Boolean(ident) || recheck)
 
   const auxiliary = st.enrichment.filter(row => row.upload?.placement !== 'statement')
-   
-   
+
   const rejected = st.unknown.filter(file => file.statement_error && file.version && channels.some(ch =>
     ch.community_csv && ch.statement_error === file.reason &&
     ch.existing_file?.name === file.name && ch.existing_file.version === file.version))
@@ -235,7 +224,7 @@ export function UploadPage({
       <Section id="up-files">
         <SectionHead title={billStatus} meta={embedded ? recognition.join(t('，', ', ')) : month}>
           {configureSourceAccount && <Button type="button" size="sm" variant="outline" onClick={configureSourceAccount}>
-            {t('配置账户', 'Configure accounts')}
+            {t('管理账户', 'Manage accounts')}
           </Button>}
         </SectionHead>
         <SectionBody>
@@ -248,7 +237,7 @@ export function UploadPage({
             <div key={JSON.stringify([readContext(), month, chanKey(c)])} data-source-upload-owner className="group/statement-owner">
               {c.can_upload === false ? <div className="py-3">
                 <strong>{c.name}</strong>
-                <p className="m-0 text-sm text-warn">{c.statement_error ?? t('账单格式暂不可用，原记录已保留。', 'Statement format unavailable. Existing records are retained.')}</p>
+                <p className="m-0 text-sm text-warn">{c.statement_error ?? t('账单格式暂不可用', 'Statement format unavailable')}</p>
               </div> : <ChannelRow
                 month={month}
                 ch={c}
@@ -287,7 +276,7 @@ export function UploadPage({
 
       {(st.skipped ?? []).length > 0 && (
         <Section id="up-skipped">
-          <SectionHead title={t("不在清单里的账户", "Accounts outside the list")} />
+          <SectionHead title={t("其他账户", "Other accounts")} />
           <SectionBody>
             {st.skipped.map((s) => (
               <div
@@ -321,13 +310,12 @@ export function UploadPage({
               blocked && !nextShown
                 ? blockedWords
                 : ident?.ran && !blocked
-                  ? t('每份账单都能读取', 'All statements are readable')
-                  : t('确认每份账单都能被读取', 'Check whether each statement is readable')
+                  ? t('账单均可读取', 'All statements readable')
+                  : null
             }
           />
           <SectionBody>
-            {
-}
+
             {!hosted && (
               <Button loading={identBusy} onClick={runIdentify}>
                 {ident || recheck ? t("重新识别", "Process again") : t("识别", "Process")}
@@ -335,16 +323,14 @@ export function UploadPage({
             )}
             {recheck && !ident && !nextShown && (
               <p className={`${hosted ? 'mt-0' : 'mt-3'} mb-0 text-sm text-warn`}>
-                {hosted
-                  ? identify?.rerun
-                    ? t('点上方「' + identify.rerun + '」再继续。', 'Select ' + identify.rerun + ' above before continuing.')
-                    : t("重新识别后才能继续。", "Reprocess before continuing.")
-                  : t("文件有变动，重新识别后才能继续。", "Files changed. Reprocess before continuing.")}
+                {hosted && identify?.rerun
+                  ? t('请选择「' + identify.rerun + '」。', 'Select ' + identify.rerun + ' to continue.')
+                  : t("请重新识别。", "Process the files again.")}
               </p>
             )}
             {hosted && ident?.blocking && (
               <p className="mt-0 mb-0 text-sm text-neg">
-                {badFiles.length > 0 ? t('先处理标红的账单' + rerunAt + '。', 'Resolve the flagged statements before continuing.') : blockedGuide}
+                {blockedGuide}
               </p>
             )}
             {ident && !ident.ran && (
@@ -368,8 +354,7 @@ export function UploadPage({
                 ))}
               </div>
             )}
-            {
-}
+
             {ident && (enrichHeads.length > 0 || shotFiles.length > 0) && (
               <div data-identify-enrich className="mt-6 flex flex-col gap-2">
                 <p className="m-0 text-sm font-bold text-ink">{t("辅助单据", "Supporting documents")}</p>
@@ -458,7 +443,7 @@ export function UploadPage({
               <SectionHead title={t("本月已结账", "This month is closed")} />
               <SectionBody>
                 <p className="mt-0 mb-3.5 text-sm text-ink-3">
-                  {t("回看当时资料；此时上传需重新入账才进报表。", "New uploads appear in reports only after reposting.")}
+                  {t("新账单需重新入账才会更新报表。", "Repost new statements to update reports.")}
                 </p>
                 <Button onClick={() => navigate(`${BASE}/statements`)}>{t("查看本月报表", "View monthly reports")}</Button>
               </SectionBody>
@@ -471,23 +456,19 @@ export function UploadPage({
                   blocked
                     ? blockedWords
                     : st.complete
-                      ? t('账户已收齐', 'All required statements received')
-                      : t('还差 ' + st.missing.length + ' 个：' + st.missing.map(m => m.label).join('、'), 'Missing statements: ' + st.missing.map(m => m.label).join(', '))
+                      ? t('账单已收齐', 'All statements received')
+                      : t('待补账单 ' + st.missing.map(m => m.label).join('、'), 'Missing statements for ' + st.missing.map(m => m.label).join(', '))
                 }
               />
               <SectionBody>
-                <p className={`mt-0 mb-3.5 text-sm ${blocked ? 'text-neg' : 'text-ink-3'}`}>
-                  {blocked
-                    ? ident
-                      ? blockedGuide
-                      : t("重新识别后才能继续。", "Reprocess before continuing.")
-                    : st.complete
-                      ? t("账单已到齐。", "All statements received.")
-                      : t("缺的账单可稍后补。", "You can add missing statements later.")}
-                </p>
+                {blocked && (
+                  <p className="mt-0 mb-3.5 text-sm text-neg">
+                    {ident ? blockedGuide : t("请重新识别。", "Process the files again.")}
+                  </p>
+                )}
                 <div className="flex flex-wrap items-center gap-3">
                   <Button disabled={blocked} onClick={() => navigate(`${BASE}/month/${month}`)}>
-                    {t("回到流程页", "Back to month-end close")}
+                    {t("返回月结", "Back to month-end close")}
                   </Button>
                 </div>
               </SectionBody>

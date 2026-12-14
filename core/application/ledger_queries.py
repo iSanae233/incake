@@ -232,7 +232,7 @@ class LedgerQueries:
                 if ledger._runtime != self._native.runtime_token() or not self._reader.valid(ledger._proof):
                     self._discard(entry)
                     raise _changed('计算所用的账本已变化，请重新读取。')
-                cache_key = (type(factory), factory.cutoff, factory.currencies)
+                cache_key = (type(factory), factory.cutoff, factory.currencies, getattr(factory, "base", None))
             else:
                 # A projection of caller-owned entries has no persisted authority.
                 return self._uncached(root, factory)

@@ -13,7 +13,6 @@ import { VoucherDecisionEditor } from '../transactions/VoucherDecisionEditor'
 import { AdjustmentEditor } from './AdjustmentEditor'
 import { manualEntryPatch, sameJson } from '../../lib/correctionUi'
 
- 
 export function VoucherAdjustmentFields({ voucher, value, onChange, disabled, failure, onReadyChange, projection, formSubmit }: {
   voucher: VoucherView; value: VoucherAdjustmentChanges
   onChange: (value: VoucherAdjustmentChanges) => void
@@ -54,20 +53,19 @@ export function VoucherAdjustmentFields({ voucher, value, onChange, disabled, fa
         const manual = manualEntryPatch(next, initial, fields)
         onChange({ ...(Object.hasOwn(value, 'note') ? { note: value.note } : {}), ...(Object.keys(manual).length ? { manual } : {}) })
       }}/>
-      : <Banner tone="warn">{uiText("未取得这笔记录的可改字段，请重新读取。", "Could not load editable fields. Try again.")}</Banner>)}
+      : <Banner tone="warn">{uiText("可修改字段读取失败，请刷新。", "Refresh to load editable fields.")}</Banner>)}
     {form.business_mode === 'decision' && (decisionForm ? <VoucherDecisionEditor
       business={business} reference={voucher.voucher_ref} value={value.decision ?? business.decision}
       disabled={disabled} error={error} onReadyChange={setReady} projection={projection} allowSavedDecision formSubmit={formSubmit} formTail={noteField}
       currentCategoryName={voucher.entry_view?.category_cn ?? undefined}
       onChange={decision => {
-         
-         
+
         const { note: _legacyNote, ...choice } = decision
         const { note: _previousNote, ...previous } = business.decision ?? {}
         const annotation = Object.hasOwn(value, 'note') ? { note: value.note } : {}
         onChange(sameJson(choice, previous) ? annotation : { ...annotation, decision: choice })
       }}/>
-      : <Banner tone="warn">{uiText("未取得这笔记录的记账内容，请重新读取。", "Could not load posting details. Try again.")}</Banner>)}
+      : <Banner tone="warn">{uiText("记账内容读取失败，请刷新。", "Refresh to load entry details.")}</Banner>)}
     {form.business_mode === 'adjustment' && (adjustmentOptions.data && voucher.adjustment_value ? <AdjustmentEditor
       value={value.adjustment ?? voucher.adjustment_value} options={adjustmentOptions.data} disabled={disabled} fieldError={error}
       onChange={adjustment => { const note = Object.hasOwn(value, 'note') ? { note: value.note } : {}; onChange(sameJson(adjustment, voucher.adjustment_value) ? note : { ...note, adjustment }) }}/>

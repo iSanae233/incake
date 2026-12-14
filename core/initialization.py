@@ -134,29 +134,31 @@ def _policy_source(root):
 
 
 def _defaults(root, workspace, pol):
-    threshold = policy.capitalize_min(pol).get('CNY')
-    if threshold is None:
-        threshold = policy.capitalize_min(policy.load(workspaces.POLICY_TEMPLATE))['CNY']
+    base = policy.functional_currency(pol)
+    threshold = policy.capitalize_min(pol).get(base)
     settings = {
         field: policy_catalog.value_at(key, pol)
         for field, key in policy_catalog.INITIALIZATION_FIELDS.items()
         if field != 'capitalize_min'
     }
-    settings['capitalize_min'] = format(threshold, 'f')
+    settings['capitalize_min'] = format(threshold, 'f') if threshold is not None else ''
     continuation = _continuation(root)
-    return dict(ledger_name=workspace['name'], start_month=date.today().isoformat()[:7],
+    return dict(ledger_name=workspace['name'], functional_currency=base, start_month=date.today().isoformat()[:7],
                 accounts=deepcopy(continuation['accounts']) if continuation else [],
                 policy=settings, opening_balances=[], managed_accounts=[])
 
 
 def _limits(root, pol, controls):
-    return dict(functional_currency='CNY', currencies=policy.currencies(pol),
+    editable = not _continuation(root) and not _read(root, COMPLETE)
+    return dict(functional_currency=policy.functional_currency(pol), currencies=policy.currencies(pol),
+                functional_currency_editable=editable,
+                capitalize_min={c: format(v, 'f') for c,v in policy.capitalize_min(pol).items()},
                 managed_products=list(managed_accounts.PRODUCTS), institutions=managed_accounts.institutions(),
                 supported_policy_keys=list(policy_catalog.INITIALIZATION_FIELDS),
                 policy_options={row['field']: [option['value'] for option in row['options']]
                                 for row in controls if 'options' in row},
                 amount_integer_digits=15, amount_fraction_digits=8,
-                accounts_editable=not bool(_continuation(root)) and not bool(_read(root, COMPLETE)))
+                accounts_editable=editable)
 
 
 def _policy_overview(pol, controls):
@@ -172,7 +174,7 @@ def _policy_overview(pol, controls):
         other_capitalize_min=[
             dict(currency=currency, amount=format(amount, 'f'))
             for currency, amount in policy.capitalize_min(pol).items()
-            if currency != 'CNY'
+            if currency != policy.functional_currency(pol)
         ],
     )
 
@@ -310,8 +312,11 @@ def _issues(root,draft,limits,*,existing=True):
     settings=draft['policy']
     for key, choices in limits['policy_options'].items():
         if settings[key] not in choices:issue('policy.'+key,'请选择已经支持的设置。','invalid')
-    if not policy_catalog.valid_threshold_amount(settings['capitalize_min']):
-        issue('policy.capitalize_min','请填入不小于 0 的人民币金额，例如 500。','invalid')
+    base = draft.get('functional_currency', limits['functional_currency'])
+    if base not in limits['currencies'] or not limits['functional_currency_editable'] and base != limits['functional_currency']:
+        issue('functional_currency', '请选择可用的记账本位币。', 'invalid')
+    if (settings['fixed_assets_treatment'] != 'expense' or settings['capitalize_min']) and not policy_catalog.valid_threshold_amount(settings['capitalize_min']):
+        issue('policy.capitalize_min', '请填写非负金额。', 'invalid')
     used=set()
     for index,row in enumerate(draft['opening_balances']):
         stem=f'opening_balances.{index}';target=targets.get((row['draft_id'],row['target_key']))
@@ -478,8 +483,8 @@ def _build(root,stage,draft,execution_id,*,create_wallet, queries, write_block):
         if source.is_file():
             target=stage/rel;target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(source,target)
     pol=policy_publication.policy_files.optional_projection(stage)
-    if policy.get('functional_currency','CNY',pol)!='CNY':
-        raise InitializationError('新账本目前只能用人民币汇总金额。','policy','unsupported_policy')
+    base = draft.get('functional_currency', policy.functional_currency(pol))
+    pol['functional_currency'] = base
     first = date.fromisoformat(draft["start_month"] + "-01")
     pol = policy.initial_policy(pol, draft["start_month"], draft["policy"])
     policy.validate(pol)
@@ -488,6 +493,8 @@ def _build(root,stage,draft,execution_id,*,create_wallet, queries, write_block):
     if links := measurement_files.initialize_outputs(root, stage):
         main += ('\n' if not main.endswith('\n') else '') + links
     main=re.sub(r'^option "title".*$',lambda _:'option "title" '+json.dumps('incake · '+draft['ledger_name'],ensure_ascii=False),main,flags=re.M)
+    main = re.sub(r'^option "operating_currency".*\n', '', main, flags=re.M)
+    main = f'option "operating_currency" "{base}"\n' + main
     (stage/'main.bean').write_text(main,encoding='utf-8')
     booking.save_accounts(stage,account_defaults.declarations(policy.currencies(pol)), queries=queries, write_block=write_block)
     mapping,assets=_mapping(stage,draft,root,create_wallet=create_wallet, queries=queries, write_block=write_block)

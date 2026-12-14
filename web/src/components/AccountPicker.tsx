@@ -1,16 +1,3 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
 import { useI18n } from "../i18n"
 import { useEffect, useMemo, useState } from 'react'
 
@@ -51,8 +38,6 @@ export function AccountPicker({
   onPick: (account: string) => void
   onSearchChange?: (query: string) => void
   autoFocus?: boolean
-  
-
 
   disabled?: boolean
   placeholder?: string
@@ -60,11 +45,7 @@ export function AccountPicker({
   'aria-invalid'?: boolean
 }) {
   const { t: uiText } = useI18n()
-   
-   
-   
-   
-   
+
   const cn = useMemo(() => {
     const m = new Map<string, { cn_l1: string; cn_l2: string; detail?: string }>()
     for (const g of groups) {
@@ -83,8 +64,6 @@ export function AccountPicker({
   const label = (account: string) => cn.get(account)?.cn_l2 ??
     (account === value ? currentLabel : undefined) ?? '科目名称未提供'
 
-   
-   
   const [typed, setTyped] = useState('')
   const [open, setOpen] = useState(false)
   useEffect(() => { if (disabled) setOpen(false) }, [disabled])

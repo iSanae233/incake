@@ -25,14 +25,13 @@ function successText(name: string, replaced: boolean, hadFile: boolean): Message
   return [`已存为 ${name}`, `Saved as ${name}`]
 }
 
- 
 export function ChannelRow({ month, ch, ident, pickers, onChanged }: {
   month: string
   ch: UploadChannelRow
   ident: IdentifyFile | null
-   
+
   pickers: Pickers
-   
+
   onChanged: (changed: boolean) => void
 }) {
   const { t, locale } = useI18n()
@@ -45,8 +44,7 @@ export function ChannelRow({ month, ch, ident, pickers, onChanged }: {
   const [context] = useState(readContext)
   useEffect(() => {
     if (!fileName) return
-     
-     
+
     pickers.set(fileName, () => {
       scrollElementIntoView(rowEl.current, { block: 'center' })
       setDetail(true)
@@ -56,7 +54,7 @@ export function ChannelRow({ month, ch, ident, pickers, onChanged }: {
   }, [fileName, pickers])
   const [busy, setBusy] = useState(false)
   const [over, setOver] = useState(false)
-   
+
   const [pending, setPending] = useState<Replacement | null>(null)
   const [msg, setMsg] = useState<Message | null>(null)
   const [fail, setFail] = useState<{ detail: string; field?: string; busy?: boolean; options?: { account_id: string; label: string }[] } | null>(null)
@@ -64,15 +62,14 @@ export function ChannelRow({ month, ch, ident, pickers, onChanged }: {
 
   const send = (file: File, replacement?: UploadOriginal) => {
     const original = replacement ?? ch.file
-    const hadFile = ch.uploaded === true    
+    const hadFile = ch.uploaded === true
     setBusy(true); setFail(null); setMsg(null)
-     
+
     monthApi.putUpload(month, ch.id, file, !!replacement, ch.slot ?? undefined, ch.account_id ?? undefined, original?.version)
       .then((r) => {
         setPending(null)
         setMsg(successText(r.name, r.replaced, hadFile))
-         
-         
+
         onChanged(!r.unchanged || !hadFile)
       })
       .catch((failure: unknown) => {
@@ -83,7 +80,7 @@ export function ChannelRow({ month, ch, ident, pickers, onChanged }: {
           setPending({ file, original })
         } else {
           setPending(null)
-          setFail({ detail: publicErrorMessage(failure, t('上传未完成，请重试。', 'Upload failed. Try again.')), field: body.field, options: body.options })
+          setFail({ detail: publicErrorMessage(failure, t('上传失败，请重试。', 'Upload failed. Retry.')), field: body.field, options: body.options })
         }
       })
       .finally(() => setBusy(false))
@@ -101,7 +98,7 @@ export function ChannelRow({ month, ch, ident, pickers, onChanged }: {
     if (!ch.community_csv) return send(file)
     setMsg(null)
     if (!ch.account_id) {
-      setFail({ detail: t('请先关联账单账户。', 'Link the account before previewing this statement.') })
+      setFail({ detail: t('先关联账单账户。', 'Link the statement account first.') })
       return
     }
     setFail(null)
@@ -118,7 +115,7 @@ export function ChannelRow({ month, ch, ident, pickers, onChanged }: {
       .then(() => { setMsg([`已删除 ${name}`, `Removed ${name}`]); onChanged(true) })
       .catch((failure: unknown) => {
         const error = failure instanceof ApiError ? failure : null
-        setFail({ detail: publicErrorMessage(failure, t('删除未完成，请重试。', 'Removal failed. Try again.')), busy: error?.status === 409 })
+        setFail({ detail: publicErrorMessage(failure, t('删除未完成，请重试。', 'Deletion incomplete. Retry.')), busy: error?.status === 409 })
       })
       .finally(() => setBusy(false))
   }
@@ -198,15 +195,9 @@ export function ChannelRow({ month, ch, ident, pickers, onChanged }: {
   )
 }
 
-
-
-
-
-
-
 export function UnknownFileRow({ month, u, onChanged }: {
   month: string; u: UnknownFile
-   
+
   onChanged: (changed: boolean) => void
 }) {
   const { t, locale } = useI18n()
@@ -233,7 +224,7 @@ export function UnknownFileRow({ month, u, onChanged }: {
             setFail(null)
             monthApi.deleteUpload(month, name, version)
               .then(() => onChanged(true))
-              .catch(failure => setFail(publicErrorMessage(failure, t('删除未完成，请重试。', 'Removal failed. Try again.'))))
+              .catch(failure => setFail(publicErrorMessage(failure, t('删除未完成，请重试。', 'Deletion incomplete. Retry.'))))
               .finally(() => setBusy(false))
           }} />
         </div>

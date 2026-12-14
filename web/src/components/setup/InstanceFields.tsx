@@ -22,7 +22,6 @@ import { toastUnexpectedFailure } from '../../lib/toast'
 import {payloadOf,instanceNeeds,validFunding,fieldLabel} from './instanceModel'
 const ALL_ROWS = '*'
 
- 
 function hashChannel(): string | null {
   const h = window.location.hash
   if (h === '#setup-fields') return 'setup-fields'
@@ -94,7 +93,6 @@ export function InstanceFields({ cat, st, accountNames, onSaved, anchorReady = t
   }
   const invalidFunding = st.assets.some(asset => !fundingReady(asset))
 
-   
   const save = (only?: string) => {
     if (saving.current) return
     saving.current = true
@@ -122,8 +120,6 @@ export function InstanceFields({ cat, st, accountNames, onSaved, anchorReady = t
       .catch(error => { setError({ row: mark, detail: publicErrorMessage(error, '没保存上，请重试。') }); toastUnexpectedFailure(error, '没保存上') })
       .finally(() => { saving.current = false; setBusy(null) })
   }
-
-  
 
   const rowReady = (k: string, a: SelectedAsset, c: CatalogChannel) =>
     Object.entries(edit[k] ?? {}).some(([f, v]) =>
@@ -153,9 +149,7 @@ export function InstanceFields({ cat, st, accountNames, onSaved, anchorReady = t
               <h3 className="m-0 text-sm font-bold [overflow-wrap:anywhere]">{a.display_name || a.label}</h3>
               <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
               {(c!.needs ?? []).map((n) => {
-                 
-                 
-                 
+
                 const configured = Boolean(a.secrets?.[n.key])
                 const touched = n.key in (edit[k] ?? {})
                 const locked = n.secret === true && configured && !touched
@@ -179,8 +173,7 @@ export function InstanceFields({ cat, st, accountNames, onSaved, anchorReady = t
                       </span>
                     ) : (
                       <>
-                        {
-}
+
                         {n.key === 'funding_account_id' ? <AccountSelect fundingAccounts={st.funding_accounts ?? []}
                           value={cur} clearable placeholder={uiText("稍后设置", "Set up later")} disabled={busy !== null}
                           selectedName={st.accounts.find(account => account.id === cur)?.name}
@@ -245,5 +238,3 @@ export function InstanceFields({ cat, st, accountNames, onSaved, anchorReady = t
     </Section>
   )
 }
-
- 

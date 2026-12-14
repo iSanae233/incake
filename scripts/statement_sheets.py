@@ -22,10 +22,10 @@ HEADER_FILL = PatternFill("solid", fgColor="DDDDDD")
 GROUP_FILL = PatternFill("solid", fgColor="EFEFEF")
 NUMFMT = '#,##0.00;(#,##0.00);"-"'
 
-BASE_NOTE = "记账本位币：人民币（CNY）。多币种原币记录，月末确认公允价值变动与汇兑损益。"
+BASE_NOTE = "记账本位币：{base}。多币种原币记录，月末确认公允价值变动与汇兑损益。"
 
 
-BASE_NOTE_EN = ("Functional currency: CNY. Transactions are recorded in their original currencies. "
+BASE_NOTE_EN = ("Functional currency: {base}. Transactions are recorded in their original currencies. "
                 "Fair value and foreign exchange gains and losses are recognized at month-end.")
 
 
@@ -83,13 +83,15 @@ def styled(ws, cell, value, font=BASE, numfmt=None, fill=None):
 
 
 def sheet_head(ws, title, rates, currencies, *, locale="zh-CN"):
+    from core.domain.accounting_policy import base_of
+    base = base_of(rates)
     styled(ws, "A1", title, TITLE)
-    styled(ws, "A2", bilingual(locale, BASE_NOTE, BASE_NOTE_EN), SUB)
+    styled(ws, "A2", bilingual(locale, BASE_NOTE, BASE_NOTE_EN).format(base=base), SUB)
     styled(ws, "A4", bilingual(locale, "折算率假设（自动取数，可调整）", "Translation rate assumptions (editable)"), BOLD)
     refs = {}
     for i, ccy in enumerate(currencies):
         col = get_column_letter(2 + i)
-        styled(ws, f"{col}3", f"{ccy}→CNY", BOLD, fill=HEADER_FILL)
+        styled(ws, f"{col}3", f"{ccy}→{base}", BOLD, fill=HEADER_FILL)
         styled(ws, f"{col}4", float(rates[ccy]), BLUE_INPUT, "0.0000", YELLOW)
         refs[ccy] = f"${col}$4"
     ws["B4"].comment = Comment(
@@ -100,7 +102,7 @@ def sheet_head(ws, title, rates, currencies, *, locale="zh-CN"):
     for i, ccy in enumerate(currencies):
         styled(ws, f"{get_column_letter(2 + i)}6", ccy, BOLD, fill=HEADER_FILL)
     styled(ws, f"{get_column_letter(2 + len(currencies))}6",
-           bilingual(locale, "折算CNY", "Translated CNY"), BOLD, fill=HEADER_FILL)
+           bilingual(locale, f"折算{base}", f"Translated {base}"), BOLD, fill=HEADER_FILL)
     styled(ws, "A6", bilingual(locale, "项目", "Line item"), BOLD, fill=HEADER_FILL)
     return refs
 
@@ -235,7 +237,7 @@ def balance_sheet_sheet(ws, bs, *, locale="zh-CN"):
                BASE, NUMFMT)
     ws[f"A{r}"].comment = Comment(
         bilingual(locale, "分币种金额来自各渠道期初对账单的净投入；按入账月汇率（第 5 行）折算固定。"
-                  "某币种为负表示该币种圈期初负债大于资产（如 CNY 圈的助学贷款），缺口由其他币种圈的正权益补足",
+                  "某币种为负表示该币种圈期初负债大于资产，缺口由其他币种圈的正权益补足",
                   "Net amounts come from the opening statements and are fixed at recognition rates (row 5). "
                   "A negative currency balance means opening liabilities exceeded assets in that currency."),
         "ledger",
@@ -291,8 +293,8 @@ def journal_sheet(ws, jn, currencies=None, *, locale="zh-CN"):
     warn(jn)
     styled(ws, "A1", bilingual(locale, f"序时账 {jn.start} — {jn.end}（不含末日）",
                                f"General Journal | {jn.start} to {jn.end} (end date excluded)"), TITLE)
-    styled(ws, "A2", bilingual(locale, BASE_NOTE + " 主键 = 凭证号 + 行次。",
-                               BASE_NOTE_EN + " Entries are identified by voucher number and line number."), SUB)
+    styled(ws, "A2", bilingual(locale, BASE_NOTE.format(base=jn.functional_currency) + " 主键 = 凭证号 + 行次。",
+                               BASE_NOTE_EN.format(base=jn.functional_currency) + " Entries are identified by voucher number and line number."), SUB)
     headers = ["凭证号", "行次", "日期", "支付渠道", "对方", "摘要",
                "科目类别", "一级科目", "二级科目", "明细科目", "完整科目",
                "借方", "贷方", "币种", "标签"]
@@ -462,8 +464,8 @@ def cashflow_sheet(ws, cf, *, locale="zh-CN"):
             )
             styled(ws, f"{total_col}{r}", f"={fx_terms}", BOLD, NUMFMT)
             ws[f"A{r}"].comment = Comment(
-                bilingual(locale, "= Σ 期初现金 ×（期末汇率 − 期初汇率）；仅在折算 CNY 列有值",
-                          "Opening cash multiplied by the difference between closing and opening rates. Shown in CNY only."), "ledger"
+                bilingual(locale, "= Σ 期初现金 ×（期末汇率 − 期初汇率）；仅在本位币列有值",
+                          "Opening cash multiplied by the difference between closing and opening rates. Shown in the functional currency only."), "ledger"
             )
             by_kind["fx"] = r
             r += 1

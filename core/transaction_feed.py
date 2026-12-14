@@ -1,4 +1,5 @@
 """Cash feed rows and their ledger-scoped identities, capabilities and annotations."""
+from core.domain.accounting_policy import base_of
 
 from collections import defaultdict
 from datetime import date
@@ -150,7 +151,7 @@ def build_feed_all(entries, cn, ident=None, closed=(), overrides=None,
             for p in cash:
                 net[p.units.currency] += p.units.number
             net = {c: v for c, v in net.items() if v}
-            main_ccy = max(net, key=lambda c: abs(net[c])) if net else "CNY"
+            main_ccy = max(net, key=lambda c: abs(net[c])) if net else base_of(rates)
             amount, ccy = net.get(main_ccy, Decimal("0")), main_ccy
             if view_kind in SECURITY_KINDS:
                 chip, kind = SECURITY_KINDS[view_kind], 'fin'

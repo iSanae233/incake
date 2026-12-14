@@ -31,12 +31,9 @@ export interface VoucherDetailsProps {
 }
 type DetailsRenderer = (props: VoucherDetailsProps) => ReactNode
 
- 
 export function VoucherEntryButton(props: VoucherEntryProps & { renderDetails: DetailsRenderer }) {
   return <EntryButton {...props} />
 }
-
-
 
 export function VoucherAdjustmentButton(props: Omit<VoucherEntryProps, 'edit' | 'action'>) {
   return <EntryButton {...props} edit />
@@ -59,7 +56,7 @@ function EntryButton({
   const [open, setOpen] = useState(false),
     [locked, setLocked] = useState(false)
   const closeRequest = useRef<(() => void) | null>(null)
-   
+
   const ordinaryEdit =
     !renderDetails ||
     (edit &&

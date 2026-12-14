@@ -13,19 +13,16 @@ export function AccountSelect({ accounts, fundingAccounts, value, onChange, plac
   value: string
   onChange: (id: string) => void
   placeholder: string
-  
 
   disabled?: boolean
   clearable?: boolean
-   
+
   selectedName?: string
-   
+
   options?: EntryOption[]
   subAccount?: string
   subAccountName?: string
   onSubAccountChange?: (account: string) => void
-  
-
 
   'aria-invalid'?: boolean
 }) {
@@ -45,7 +42,7 @@ export function AccountSelect({ accounts, fundingAccounts, value, onChange, plac
     <><Select items={items} value={unknownParent ? null : value || null} disabled={disabled}
             onValueChange={(v) => onChange(typeof v === 'string' ? v : '')}>
       <SelectTrigger className="w-full" disabled={disabled} {...fieldProps}>
-        <SelectValue placeholder={placeholder}>{unknownParent ? selectedName || (funding ? uiText("原资金账户（当前不可选）", "Original funding account (unavailable)") : uiText("原账户（名称未提供）", "Original account (name unavailable)")) : undefined}</SelectValue>
+        <SelectValue placeholder={placeholder}>{unknownParent ? selectedName || (funding ? uiText("原资金账户不可选", "Original funding account unavailable") : uiText("原账户（名称未提供）", "Original account (name unavailable)")) : undefined}</SelectValue>
       </SelectTrigger>
       <SelectContent>
         {clearable && <SelectItem value="">{placeholder}</SelectItem>}
@@ -64,12 +61,11 @@ export function AccountSelect({ accounts, fundingAccounts, value, onChange, plac
     {subAccount && (!showChoices || historicalChild) && <span className={`mt-1.5 block text-tiny ${historicalChild ? 'text-warn' : 'text-ink-3'}`}>
       {historicalChild ? uiText("原出资余额：", "Original funding balance") : uiText("出资余额：", "Funding balance")}{currentChild?.name || subAccountName || uiText("名称未提供", "Name unavailable")}{historicalChild ? uiText("（当前不可选）", "(unavailable)") : ''}
     </span>}
-    {historicalParent && <span className="mt-1.5 block text-tiny text-warn">{uiText("原资金账户当前不可选，可重新选择或稍后设置。", "Choose another funding account or set it later.")}</span>}
-    {funding && !parents.length && !value && <span className="mt-1.5 block text-tiny text-ink-3">{uiText("暂无可选资金账户，可稍后设置。", "No funding account is available. You can set one later.")}</span>}</>
+    {historicalParent && <span className="mt-1.5 block text-tiny text-warn">{uiText("原账户不可选，可改选或稍后设置。", "Choose another account or set it later.")}</span>}
+    {funding && !parents.length && !value && <span className="mt-1.5 block text-tiny text-ink-3">{uiText("暂无资金账户，可稍后设置。", "No funding accounts yet. Set one later.")}</span>}</>
   )
 }
 
- 
 export function AccountOptionPicker({ options, value, onPick, disabled }: {
   options: EntryOption[]; value: string; onPick: (account: string) => void; disabled?: boolean
 }) {

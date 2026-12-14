@@ -9,10 +9,11 @@ from decimal import Decimal
 import re
 
 from core.journal.core import data
-from core.domain import policy_rules as policy
+from core.domain import market_prices, policy_rules as policy
+from core.domain.accounting_policy import base_of
 from core import prices_refresh
 from core.reporting_integrity import (
-    NATIVE_FUNDING_META, _posted_funding, legal_tender, monetary_legs, reporting_currencies, required,
+    NATIVE_FUNDING_META, _posted_funding, dated_monetary_legs, legal_tender, monetary_legs, reporting_currencies, required,
 )
 
 
@@ -321,7 +322,7 @@ def require_rates(root,entries,cutoff,*,currencies,document=None):
     if missing:
         raise CurrencyCoverageError('缺少可核验的本位币汇率：'+'、'.join(missing)
             +'；本月报表尚未生成，请补齐正规行情来源后重出报表。')
-    missing_fixings = missing_native_fixings(entries, configured, cutoff)
+    missing_fixings = missing_fixings_through(entries, configured, cutoff, document or {})
     if missing_fixings:
         day, codes = next(iter(missing_fixings.items()))
         raise CurrencyCoverageError(f"缺少 {day} 的{'、'.join(codes)}月末汇率，本月报表尚未生成。")
@@ -332,7 +333,6 @@ def missing_native_fixings(entries, configured, cutoff):
     """New fiat needs a fixing in a month of activity or a carried position."""
     from core.contracts.period import month_last_day, month_seq
     from core.domain.cashflow import cash_accounts
-    from core.domain.market_prices import missing_month_end_rates
     from core.report_model import cost_ccy_num
 
     scope = reporting_currencies(entries, configured, cutoff)
@@ -369,9 +369,24 @@ def missing_native_fixings(entries, configured, cutoff):
         for account_currency, value in changes.get(month, {}).items():
             positions[account_currency] += value
         wanted = activity[month] | {ccy for (_, ccy), amount in positions.items() if amount}
-        missing = sorted(missing_month_end_rates(entries, day, wanted))
+        missing = sorted(market_prices.missing_month_end_rates(entries, day, wanted, base_of(configured)))
         if missing:
             issues[day.isoformat()] = missing
+    return issues
+
+
+def missing_fixings_through(entries, configured, cutoff, document):
+    from core.contracts.period import month_last_day
+    from core.domain.cashflow import cash_accounts
+
+    issues = missing_native_fixings(entries, configured, cutoff)
+    opening = policy.get('fx.base_month', None, document)
+    if opening and (day := month_last_day(opening)) < cutoff:
+        currencies = required(entries, cash_accounts(entries), day + timedelta(days=1)) & set(configured)
+        missing = market_prices.missing_month_end_rates(entries, day, currencies, base_of(configured))
+        if missing:
+            key = day.isoformat()
+            issues[key] = sorted(missing | set(issues.get(key, ())))
     return issues
 
 
@@ -394,50 +409,55 @@ def _missing_historical_rates(root, entries, through, fetch, previous, pol, prot
     configured = policy.currencies(pol)
     currencies = reporting_currencies(entries, configured, cutoff)
     valued = valuation_currencies(entries, cutoff, currencies, pol)
-    needed = require_supported(root, entries, cutoff, currencies=currencies, additional=valued) - {'CNY'}
+    base = base_of(configured)
+    needed = require_supported(root, entries, cutoff, currencies=currencies, additional=valued) - {base}
     start = policy.get('fx.base_month', through, pol) or through
     if not isinstance(start, str) or len(start) != 7 or start > through:
         start = through
-    # Added fiat requires its source's month-end knowledge, not a retrospectively
-    # invented quote in preceding base/issued months where this currency was absent.
-    native = missing_native_fixings(entries, configured, cutoff)
+    native = missing_fixings_through(entries, configured, cutoff, pol)
     valuation_only = valued - set(configured)
     if valuation_only:
-        from core.domain.market_prices import missing_month_end_rates
         day = cutoff - timedelta(days=1)
-        missing = missing_month_end_rates(entries, day, valuation_only)
+        missing = market_prices.missing_month_end_rates(entries, day, valuation_only, base)
         if missing:
             key = day.isoformat()
             native[key] = sorted(set(native.get(key, ())) | missing)
-    first_needed = {ccy: start for ccy in needed & set(configured)}
+    from core.domain.cashflow import cash_accounts
+    first_needed = {ccy: through for ccy in needed & set(configured)}
+    for day, _, currency, _ in dated_monetary_legs(entries, cash_accounts(entries), cutoff):
+        if currency in first_needed:
+            first_needed[currency] = max(start, min(first_needed[currency], day.isoformat()[:7]))
     earliest_new = min(native, default=start)[:7]
     start = min(start, earliest_new)
     year, month = map(int, start.split('-'))
-    seen = {(e.date.isoformat(), e.currency, e.amount.currency) for e in entries
-            if isinstance(e, data.Price) and e.amount.number > 0}
     existing = prices_refresh.parse_existing((previous or b"").decode("utf-8"))
-    seen.update((day, base, quote)
-                for (base, quote), values in existing.items() for day, value in values if value > 0)
+    prices = [entry for entry in entries if isinstance(entry, data.Price)]
+    prices.extend(market_prices.quote_entries(existing))
     added, groups = [], []
     while f'{year:04d}-{month:02d}' <= through:
         day = date(year, month, calendar.monthrange(year, month)[1])
         key = day.isoformat()
-        missing_native = [ccy for ccy in native.get(key, ()) if (key, ccy, 'CNY') not in seen]
-        if missing_native and key[:7] != through and protected(key[:7]):
-            codes = "、".join(missing_native)
+        wanted = {ccy for ccy, earliest in first_needed.items() if key[:7] >= earliest}
+        wanted.update(native.get(key, ()))
+        missing = sorted(market_prices.missing_month_end_rates(prices, day, wanted, base))
+        if missing and key[:7] != through and protected(key[:7]):
+            codes = "、".join(missing)
             raise CurrencyCoverageError(f"{key} 已发行期间缺少{codes}月末汇率，请先走更正流程。")
-        missing = sorted({ccy for ccy, earliest in first_needed.items()
-                          if key[:7] >= earliest and (key, ccy, 'CNY') not in seen} | set(missing_native))
         if missing:
-            quotes = fetch(day.isoformat(), currencies=missing)
+            if any(e.date == day and e.currency in missing and e.amount.currency == base for e in prices):
+                raise CurrencyCoverageError(f"{key} 的月末汇率无效或互相冲突，请核对价格记录。")
+            quotes = fetch(key, currencies=market_prices.reference_symbols(missing, base))
+            try:
+                rates = market_prices.fiat_quotes(quotes, missing, base)
+            except ValueError as error:
+                raise CurrencyCoverageError(f"{key} {error}，本月不能出表") from error
             rows = []
-            for ccy in missing:
-                raw = quotes.get((ccy, 'CNY'))
-                value = Decimal(str(raw)) if raw is not None else None
-                if value is None or not value.is_finite() or value <= 0:
-                    raise CurrencyCoverageError(f'缺少 {day} {ccy}/CNY 的正规历史行情，本月不能出表')
-                rows.append(f'{day} price {ccy}  {value:.8f} CNY  ; auto historical FX\n')
-                added.append((day.isoformat(), ccy))
+            for (ccy, quote), rate in rates.items():
+                value = rate.quantize(Decimal("0.00000001"))
+                if value <= 0:
+                    raise CurrencyCoverageError(f"{day} {ccy}/{quote} 汇率超出支持的精度。")
+                rows.append(f'{day} price {ccy}  {value:f} {quote}  ; auto historical FX\n')
+                added.append((key, ccy))
             groups.append('\n' + ''.join(rows))
         year, month = (year + 1, 1) if month == 12 else (year, month + 1)
     return added, ''.join(groups)

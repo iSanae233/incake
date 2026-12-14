@@ -232,10 +232,10 @@ export function MonthReviewIssues({ month, items, blockers, error, loading, lock
       {blockers}
       {error && <Banner tone="warn">{error}<Button type="button" size="sm" variant="outline" onClick={onRetryIssues}>{uiText("重试读取", "Retry")}</Button></Banner>}
       {!error && !busy && !loading && !positionFailure && positionReadback.current && <Banner tone="warn">
-        {uiText('操作已返回，尚未读取到更新后的持仓依据。', 'The request returned, but the updated evidence has not been read back.')}
+        {uiText('持仓依据尚未更新，请刷新。', 'Refresh to check the updated holdings.')}
         <Button type="button" size="sm" variant="outline" onClick={onRetryIssues}>{uiText('重新读取持仓', 'Reload holdings')}</Button>
       </Banner>}
-      {ids.size > 0 && !requested.length && !loading && !error && <p className="m-0 text-sm text-ink-2">{uiText("所选事项已更新。可查看本月其余待办。", "Updated. Review the remaining tasks for this month.")}</p>}
+      {ids.size > 0 && !requested.length && !loading && !error && <p className="m-0 text-sm text-ink-2">{uiText("已更新。", "Updated.")}</p>}
       {editing && !busy && (!active && !loading && !error || active && !canEdit(active)) && <Banner tone="warn">
         {uiText("本月待办已更新。", "Monthly tasks updated.")}
         <Button type="button" size="sm" variant="outline" onClick={() => discard()}>{uiText("关闭原编辑", "Close previous editor")}</Button>
@@ -260,7 +260,7 @@ export function MonthReviewIssues({ month, items, blockers, error, loading, lock
             : null
           const detailText = item.code === 'liquidity_unknown' && reviewInput?.kind === 'liquidity'
             ? reviewInput.symbol
-              ? uiText('核对持有用途和预计变现时间。', 'Confirm the holding purpose and expected time to sell.')
+              ? uiText('核对持有用途和变现时间。', 'Check purpose and expected sale date.')
               : null
             : item.detail
           const actionLabel = positionRecovery?.state === 'correction_required'

@@ -105,7 +105,7 @@ function AccountRow({ account, index, source, option, siblings, issues, editable
               value={account.label} disabled={disabled} onChange={event => update({ label: event.target.value })}/>
           </Field>
           {showFunding && <Field label={option?.funding_required ? uiText("资金账户", "Funding account") : uiText("资金账户（选填）", "Funding account (optional)")}
-            hint={!funding.length && !account.funding_ref ? uiText("请先添加扣款账户。", "Add a funding account first.") : undefined}
+            hint={!funding.length && !account.funding_ref ? uiText("先添加扣款账户。", "Add a funding account first.") : undefined}
             error={fieldError('funding_ref')}>
             <FilterSelect size="default" className="w-full" label={option?.funding_required ? uiText("资金账户", "Funding account") : uiText("资金账户（选填）", "Funding account (optional)")}
               wrapLabels value={account.funding_ref ?? ''} disabled={disabled || (!funding.length && !account.funding_ref)}
@@ -245,7 +245,7 @@ export function InitializationAccounts({ draft, server, catalog, issues, disable
           <AccountProblems issues={groupIssues}/>
           {staleList && <Button type="button" variant="outline" size="sm" disabled={disabled}
             onClick={() => onChange(old => ({ ...old, accounts: server.defaults.accounts, managed_accounts: server.defaults.managed_accounts }))}>{uiText("采用当前账本的账户", "Use accounts from this ledger")}</Button>}
-          {!editable && !staleList && (accounts.length > 0 || managed.length > 0) && <p className="m-0 text-sm text-ink-3">{uiText("沿用已有账户，建账完成后可在「账户」管理。", "Existing accounts will be available under Accounts after setup.")}</p>}
+          {!editable && !staleList && (accounts.length > 0 || managed.length > 0) && <p className="m-0 text-sm text-ink-3">{uiText("建账后可在「账户」管理。", "Manage these in Accounts after setup.")}</p>}
           {managed.map((account, index) => {
             const savedIndex = savedManaged.findIndex(item => item.draft_id === account.draft_id)
             const problems = issues.flatMap(issue => {

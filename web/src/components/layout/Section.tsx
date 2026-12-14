@@ -1,44 +1,13 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import type { ReactNode } from 'react'
-
-
-
 
 export const SECTION_GAP = 'flex flex-col gap-10'
 
- 
 const BODY = 'mt-3'
-
-
-
-
-
-
-
-
-
 
 export const busyFade = (busy: boolean) =>
   `transition-opacity duration-quick ${busy ? 'opacity-60' : 'opacity-100'}`
 
 export function Section({ id, className = '', children }: {
-  
-
 
   id?: string
   className?: string
@@ -51,22 +20,15 @@ export function Section({ id, className = '', children }: {
   )
 }
 
-
-
-
-
-
-
-
 export function SectionHead({ title, meta, note, more, children }: {
   title: string
-   
+
   meta?: ReactNode
-   
+
   note?: ReactNode
-   
+
   more?: { label: string; href: string; onClick?: () => void }
-   
+
   children?: ReactNode
 }) {
   return (
@@ -95,8 +57,6 @@ export function SectionHead({ title, meta, note, more, children }: {
     </div>
   )
 }
-
-
 
 export function SectionBody({ className = '', children }: {
   className?: string; children: ReactNode

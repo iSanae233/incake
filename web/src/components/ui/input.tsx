@@ -4,12 +4,6 @@ import { Input as InputPrimitive } from "@base-ui/react/input"
 import { cn } from "@/lib/utils"
 import { TRANSACTION_FOCUS, useTransactionForm } from "./transactionFormContext"
 
-
-
-
-
-
-
 function Input({ className, type, size, ...props }:
   Omit<React.ComponentProps<"input">, "size"> & {
     size?: "default" | "compact"

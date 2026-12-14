@@ -72,7 +72,8 @@ def valuation_currencies(entries, configured, cutoff):
         entries, cash_accounts(entries), cutoff)
         if kind in ('units', 'cost') and account.startswith(('Assets:', 'Liabilities:'))
         and currency not in known and currency in reporting_integrity.legal_tender(day)}
-    return [*known, *sorted(extra)]
+    known.extend(sorted(extra))
+    return known
 
 
 def needed_pairs(entries, policy, first, last, currencies):
@@ -94,7 +95,8 @@ def needed_pairs(entries, policy, first, last, currencies):
     cutoff = last + timedelta(days=1)
     actual = reporting_integrity.required(entries, cash_accounts(entries), cutoff) & set(
         valuation_currencies(entries, currencies, cutoff))
-    return held | {(ccy, 'CNY') for ccy in (actual | {quote for _, quote in held}) if ccy != 'CNY'}
+    base = accounting_policy.functional_currency(policy)
+    return held | {(ccy, base) for ccy in (actual | {quote for _, quote in held}) if ccy != base}
 
 
 def _cost_only(account, policy):
@@ -136,6 +138,7 @@ def _observed(quotes, market, pair, day, *, days):
 
 def estimate(entries, policy, selected, configured, market, formal):
     """Each day's closing positions with views that replace, never add to, booked FV."""
+    base = accounting_policy.functional_currency(policy)
     quotes = market_prices.price_map(entries)
     scopes = accounting_policy.unit_cost(policy, entries, through=selected[-1]) if selected else {}
     siblings = Counter(adjustment for _, adjustment in scopes.values())
@@ -155,10 +158,10 @@ def estimate(entries, policy, selected, configured, market, formal):
         active = accounting_policy.unit_cost(policy, entries, through=day)
         required = {currency for account, amounts in book.items() if account.startswith(('Assets:', 'Liabilities:'))
                     for currency, value in amounts.items() if value}
-        rates = market_prices.exchange_rates(entries, cutoff, currencies)
+        rates = market_prices.exchange_rates(entries, cutoff, currencies, base)
         described, carried, fresh_rates = [], set(), set()
-        for currency in set(currencies) - {'CNY'}:
-            found = _observed(quotes, market, (currency, 'CNY'), day, days=5)
+        for currency in set(currencies) - {base}:
+            found = _observed(quotes, market, (currency, base), day, days=5)
             if found:
                 rates[currency] = found.value
                 fresh_rates.add(currency)
@@ -182,8 +185,8 @@ def estimate(entries, policy, selected, configured, market, formal):
             if not quantities and not any(marked_cost.values()) and not any(adjustment_values.values()):
                 continue
             if (siblings[adjustment] != 1 or adjustment in nonautomatic or
-                    any(currency != 'CNY' for currency in adjustment_values) or
-                    quantities and quote != 'CNY' and quote not in fresh_rates):
+                    any(currency != base for currency in adjustment_values) or
+                    quantities and quote != base and quote not in fresh_rates):
                 carried.add(account)
                 continue
             max_age = 1 if account.startswith('Assets:Intangible:') else 4
@@ -194,7 +197,7 @@ def estimate(entries, policy, selected, configured, market, formal):
                 continue
             original = sum((amount * rates.get(currency, ZERO) for (_, currency), amount in marked_cost.items()), ZERO)
             marked = sum((amount * market_values[symbol].value for symbol, amount in quantities.items()), ZERO)
-            total += marked * rates.get(quote, ZERO) - original - adjustment_values.get('CNY', ZERO)
+            total += marked * rates.get(quote, ZERO) - original - adjustment_values.get(base, ZERO)
             described.extend(value.day for value in market_values.values())
             used = True
         at_book = set(snapshots) | (market_accounts - active.keys()) | {

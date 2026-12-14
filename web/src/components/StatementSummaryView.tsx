@@ -19,7 +19,6 @@ function Balances({ opening, closing, currency }: Pick<StatementSummary, 'openin
   </div>
 }
 
- 
 export function StatementSummaryView({ statement }: { statement: StatementSummary }) {
   const { t } = useI18n()
   const { declared, observed, transaction_count: count, currency } = statement
@@ -61,7 +60,6 @@ export function StatementSummaryView({ statement }: { statement: StatementSummar
   </div>
 }
 
- 
 export function StatementComparison({ previous, current }: {
   previous?: StatementSummary | null
   current: StatementSummary

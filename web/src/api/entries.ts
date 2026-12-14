@@ -12,8 +12,6 @@ export function entryAttempt(payload: EntryInput) {
 export type EntryAttempt = ReturnType<typeof entryAttempt>
 const pendingKey = () => 'incake.entry.pending.' + boundWorkspace()
 
- 
- 
 export function rememberAttempt(attempt: EntryAttempt | null) {
   saveView(pendingKey(), attempt)
   if (!boundWorkspace()) return
@@ -36,7 +34,7 @@ export function pendingAttempt(): EntryAttempt | null {
   return null
 }
 export class EntryUnconfirmed extends ApiError {
-  constructor() { super(0, '记账结果尚未确认，请核对回执后重试原提交。') }
+  constructor() { super(0, '记账结果未确认，请核对后重试原提交。') }
 }
 
 function errorCode(error: ApiError) {
@@ -51,8 +49,6 @@ function checkedReceipt(value: EntryWriteResult, attempt: EntryAttempt) {
   return value
 }
 
-
-
 export async function submitEntry(attempt: EntryAttempt, retry: boolean): Promise<EntryWriteResult> {
   const { payload, ledger, key } = attempt
   const lookup = async () => {
@@ -61,7 +57,7 @@ export async function submitEntry(attempt: EntryAttempt, retry: boolean): Promis
       const result = await writeJson<EntryWriteResult>('/api/entries', {
         method: 'POST', signal: AbortSignal.timeout?.(15000),
         body: JSON.stringify({ receipt_only: true, idempotency_key: key, entry: payload,
-           
+
           prepaid: payload.kind === 'expense' ? payload.prepaid : undefined }),
       }, 'all')
       return checkedReceipt(result, attempt)
@@ -95,21 +91,11 @@ export async function submitEntry(attempt: EntryAttempt, retry: boolean): Promis
 
 export const entriesApi = {
 
-  
-
-
-
-
-
-  
-
   createEntry: (payload: EntryInput, key?: string) =>
     writeJson<EntryWriteResult>('/api/entries', {
       method: 'POST', signal: key === undefined ? undefined : AbortSignal.timeout?.(30000),
       body: JSON.stringify(key === undefined ? payload : { ...payload, idempotency_key: key }),
     }, 'all'),
-
-  
 
   updateEntry: (entryId: string, payload: UpdateEntryInput | (DoubleEntryInput & { version: string })) =>
     writeJson<EntryWriteResult>(`/api/entries/${encodeURIComponent(entryId)}`,
@@ -120,18 +106,10 @@ export const entriesApi = {
       method: 'POST', body: JSON.stringify({ ...payload, ...target }),
     }),
 
-  
-
-
-
-
-
   undoEntryOverride: (entryId: string, version: string) =>
     writeJson<EntryWriteResult>(`/api/entries/${encodeURIComponent(entryId)}`,
       { method: 'PATCH',
         body: JSON.stringify({ version, undo: true } satisfies UndoEntryInput) }, 'all'),
-
-  
 
   deleteEntry: (entryId: string, version: string) =>
     writeJson<EntryWriteResult>(

@@ -17,6 +17,7 @@ import { Sidebar } from './components/layout/Sidebar'
 import { Brand, TopBar } from './components/layout/TopBar'
 import { Button } from './components/ui/button'
 import { SettingsMenu } from './components/layout/SettingsMenu'
+import { FunctionalCurrency } from './hooks/useFunctionalCurrency'
 import { useI18n } from './i18n'
 import {
   Sheet, SheetContent, SheetHeader, SheetTitle,
@@ -40,8 +41,6 @@ import { StatementsPage } from './pages/Statements'
 import { ReportDrillPage } from './pages/ReportDrill'
 import { StylePage } from './pages/Style'
 import { BASE, documentTitle, navigate, parse, usePath, useQueryParam } from './router'
-
-
 
 const NAV_KEY = 'ledger.nav.collapsed'
 const readCollapsed = () => {
@@ -77,14 +76,10 @@ function Workspace({ path, empty }: { path: string; empty: boolean }) {
   const [drawer, setDrawer] = useState(false)
 
   useEffect(() => {
-     
-     
-     
-     
-    void monthApi.months().catch(() => {})
-  }, [page])    
 
-   
+    void monthApi.months().catch(() => {})
+  }, [page])
+
   useEffect(() => { setDrawer(false) }, [path])
 
   const toggle = () => {
@@ -98,9 +93,6 @@ function Workspace({ path, empty }: { path: string; empty: boolean }) {
     <>
       <TopBar onMenu={() => setDrawer(true)} />
 
-      {
-
-}
       <div data-app-shell className="mx-auto flex w-full max-w-(--container-page) gap-8 px-page">
         <aside className={`hidden shrink-0 lg:block ${collapsed ? 'w-14' : 'w-52'}`}>
           <div className="sticky top-14 h-[calc(100dvh-3.5rem)] py-6">
@@ -127,16 +119,10 @@ function Workspace({ path, empty }: { path: string; empty: boolean }) {
 
       <BackToTop />
 
-      {
-
-
-}
       <div className="pb-8" />
     </>
   )
 }
-
-
 
 const BARE = 'mx-auto max-w-(--container-page) px-page pt-6 pb-2.5'
 
@@ -148,15 +134,11 @@ function EntryHeader() {
   </header>
 }
 
-
-
 function Routes({ empty, path, page, month, months, monthlyReport }: {
   empty: boolean; path: string; page: string; month: string | null; months: MonthIndexRead; monthlyReport: boolean
 }) {
   const { t: uiText } = useI18n()
-   
-   
-   
+
   if (path !== window.location.pathname) return <Placeholder text={uiText("读取中…", "Loading…")} />
   if (page === 'review' && month) {
     return <MonthRedirect month={month} view={2} />
@@ -183,14 +165,11 @@ function Routes({ empty, path, page, month, months, monthlyReport }: {
   if (page === 'book-report-drill') return <ReportDrillPage />
   if (page === 'book-corrections') return <CorrectionsPage />
   if (page === 'rules') return <RulesPage />
-   
-   
+
   if (page === 'style') return <StylePage />
   if (page === 'months') return <ClosingEntry months={months} />
   return <OverviewRedirect />
 }
-
-
 
 function Placeholder({ text }: { text: string }) {
   return (
@@ -198,7 +177,6 @@ function Placeholder({ text }: { text: string }) {
   )
 }
 
- 
 function MonthRedirect({ month, view }: { month: string; view: MonthView }) {
   const { t: uiText } = useI18n()
   useEffect(() => {
@@ -208,7 +186,6 @@ function MonthRedirect({ month, view }: { month: string; view: MonthView }) {
   return <Placeholder text={uiText("读取中…", "Loading…")} />
 }
 
- 
 function BookRedirect({ journalLink = false }: { journalLink?: boolean }) {
   const { t: uiText } = useI18n()
   useEffect(() => {
@@ -223,7 +200,6 @@ function BookRedirect({ journalLink = false }: { journalLink?: boolean }) {
   return <Placeholder text={uiText("读取中…", "Loading…")} />
 }
 
- 
 function LoginGate() {
   const { t: uiText } = useI18n()
   const [publicDemo, setPublicDemo] = useState<boolean | null>(null)
@@ -233,7 +209,7 @@ function LoginGate() {
     let active = true
     setError('')
     workspaceApi.workspaces().then(d => { if (active) setPublicDemo(d.public_demo) })
-      .catch(e => { if (active) setError(e instanceof ApiError ? e.detail : '读取失败，请重试。') })
+      .catch(e => { if (active) setError(e instanceof ApiError ? e.detail : uiText('读取失败', 'Could not load')) })
     return () => { active = false }
   }, [attempt])
 
@@ -247,14 +223,6 @@ function LoginGate() {
   }
   return <LoginPage />
 }
-
-
-
-
-
-
-
-
 
 function OnboardingGate({ step, demo }: { step: string; demo: boolean }) {
   const { t: uiText } = useI18n()
@@ -283,7 +251,7 @@ function OnboardingGate({ step, demo }: { step: string; demo: boolean }) {
         if (!state.required || state.mode !== 'own') { navigate(BASE, { replace: true }); return }
         setShow('own')
       })
-      .catch(e => { if (active) setError(e instanceof ApiError ? e.detail : '建账状态读取失败，请重试。') })
+      .catch(e => { if (active) setError(e instanceof ApiError ? e.detail : uiText('无法读取建账进度', 'Could not load setup progress')) })
     return () => { active = false }
   }, [demo, attempt])
 
@@ -302,7 +270,7 @@ function OverviewRedirect() {
 }
 
 function Home({ path }: { path: string }) {
-  const [ready, setReady] = useState<{ empty: boolean; generation: number; attempt: number } | null>(null)
+  const [ready, setReady] = useState<{ empty: boolean; currency?: string; generation: number; attempt: number } | null>(null)
   const { t: uiText } = useI18n()
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -330,16 +298,18 @@ function Home({ path }: { path: string }) {
         }
         const empty = setup.initialization.mode === 'own' && setup.initialization.status === 'ready'
           && setup.accounts?.length === 0 && setup.managed_accounts?.accounts?.length === 0
-        setReady({ empty, generation: readGeneration(), attempt })
+        setReady({ empty, currency: setup.functional_currency, generation: readGeneration(), attempt })
       } catch (e) {
-        if (current()) setError(publicErrorMessage(e, '暂时无法打开账本，请重试。'))
+        if (current()) setError(publicErrorMessage(e, uiText('无法打开账本', 'Could not open the ledger')))
       }
     }
     void run()
     return () => { mounted = false }
   }, [attempt, ledger, path])
 
-  if (ready) return <Workspace path={path} empty={ready.empty}/>
+  if (ready) return <FunctionalCurrency value={ready.currency}>
+    <Workspace path={path} empty={ready.empty}/>
+  </FunctionalCurrency>
 
   if (error) return (
     <div className="py-8 text-center text-sm text-ink-3" role="alert">
@@ -363,11 +333,11 @@ function ClosingEntry({ months }: { months: MonthIndexRead }) {
 
   if (months.error) return <div className="space-y-3 text-sm" role="alert">
     <p className="m-0">{months.error}</p>
-    <Button type="button" variant="outline" onClick={months.retry}>{uiText("重试读取月份", "Reload months")}</Button>
+    <Button type="button" variant="outline" onClick={months.retry}>{uiText("重新加载月份", "Reload months")}</Button>
   </div>
   if (months.busy || !months.data || href) return <CakeWait />
   return <section className="month-list-page space-y-3">
-    <h1 className="m-0 text-body font-bold">{uiText("暂无当前结账期", "No current period")}</h1>
+    <h1 className="m-0 text-body font-bold">{uiText("暂无待结账月份", "No current period")}</h1>
     <MonthHistory read={months} onPick={navigate} />
   </section>
 }

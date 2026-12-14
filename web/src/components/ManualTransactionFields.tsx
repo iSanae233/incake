@@ -39,10 +39,6 @@ function manualAccountGroups(options: ManualOptions) {
   return [...categoryGroups.values(), ...groupCounterAccounts(personal)]
 }
 
-
-
-
-
 interface ManualFieldsProps {
   value: CreateEntryInput; onChange: (value: CreateEntryInput) => void; targetLocator?: string
   original?: EntryEditValues | null
@@ -149,7 +145,7 @@ export function ManualTransactionControls({ value, onChange, original, fields, d
           setCategoryDialog(side)
         }} /> : null}>
       <AccountPicker groups={categoryGroups} value={category?.account ?? ''} disabled={categoryDisabled}
-        placeholder={!category && value.category ? uiText("原科目当前不可选，请重新选择", "Original account unavailable. Select another.") : uiText("搜科目名或往来人名", "Search by account or person")}
+        placeholder={!category && value.category ? uiText("原科目不可用，请重选", "Choose another account") : uiText("搜科目名或往来人名", "Search by account or person")}
         onSearchChange={query => { categoryQuery.current = query }}
         onPick={account => {
           if (!categoryDisabled && current?.categories.some(row => row.account === account)) {
@@ -173,8 +169,8 @@ export function ManualTransactionControls({ value, onChange, original, fields, d
   return <TransactionForm data-manual-transaction-fields aria-busy={read.busy}>
     {read.error && <Banner tone="warn">{read.error}<Button variant="outline" size="sm" onClick={read.retry}>{uiText("重试读取选项", "Reload options")}</Button></Banner>}
     {!options && !read.error && <p role="status" className="text-sm text-ink-3">{uiText("正在读取可用记账选项…", "Loading posting options…")}</p>}
-    {read.data && !current && <Banner tone="warn">{uiText("当前未提供适用的记账选项，暂不能保存。", "No eligible posting options. Saving is unavailable.")}</Banner>}
-    {current && !Array.isArray(current.validation_issues) && <Banner tone="warn">{uiText("字段校验结果未提供，暂不能保存。", "Validation results are missing. Saving is unavailable.")}</Banner>}
+    {read.data && !current && <Banner tone="warn">{uiText("暂无适用的记账方式，无法保存。", "No eligible posting method. Cannot save.")}</Banner>}
+    {current && !Array.isArray(current.validation_issues) && <Banner tone="warn">{uiText("未完成校验，无法保存。", "Cannot save until validation finishes.")}</Banner>}
     {current?.validation_issues?.filter(issue => !['date', 'amount', 'currency', 'account_id', 'sub_account', 'category', 'to_account_id', 'to_sub_account', 'payee', 'note'].includes(issue.field.split('.').at(-1)!)).map((issue, index) => <Banner key={index} tone="warn">{issue.detail}</Banner>)}
       {options && has('kind') && <div inert={disabled}><ChoiceGroup wrap={locale === 'en' && onSelectDoubleEntry ? 'twoColumns' : false} label={uiText("记账类型", "Transaction type")} value={value.kind} options={(onSelectDoubleEntry ? [
         ...options.kinds.filter(option => option.value !== 'double_entry'), { value: 'double_entry', label: '往来' },
@@ -184,8 +180,7 @@ export function ManualTransactionControls({ value, onChange, original, fields, d
         setRawMonths(null)
         set({ kind: kind as CreateEntryInput['kind'], category: '', to_account_id: '', to_sub_account: '', ...(prepaid ? { prepaid: null } : {}) })
       }}/></div>}
-      {
-}
+
       <TransactionFormGrid>
         {has('date') && <Field label={uiText("日期", "Date")} error={err('date')}><DateInput label={uiText("日期", "Date")} value={value.date} disabled={disabled} onChange={date => set({ date })}/></Field>}
         {has('amount') && <Field label={uiText("金额", "Amount")} error={err('amount')}><Input inputMode="decimal" className="tnum" value={value.amount} disabled={disabled} onChange={event => set({ amount: event.target.value })}/></Field>}
@@ -210,7 +205,7 @@ export function ManualTransactionControls({ value, onChange, original, fields, d
           {prepaid ? (
             <>
               {!options?.prepaid_accounts?.length && !read.busy && (
-                <Banner tone="warn">{uiText("当前付款条件下无法登记预付。请核对付款日期、账户和币种。", "Check the payment date, account and currency before recording a prepayment.")}</Banner>
+                <Banner tone="warn">{uiText("无法登记预付，请核对付款日期、账户和币种。", "Check payment date, account and currency for the prepayment.")}</Banner>
               )}
               {err('prepaid') && <Banner tone="warn">{err('prepaid')}</Banner>}
               <PrepaidBranch accounts={options?.prepaid_accounts ?? []} minimumMonth={minimumMonth}
@@ -227,7 +222,7 @@ export function ManualTransactionControls({ value, onChange, original, fields, d
                 }}
                 saved={showSavedPreview} preview={showSavedPreview ? original?.prepaid_preview : null}
                 amountField={foreignPrepaid && <Field label={`本位币实付金额（${functionalCurrency}）`}
-                  hint={uiText("凭据注明了本位币实际扣款时可填写。", "Enter the actual charge if the receipt shows it in the functional currency.")}
+                  hint={uiText("按凭据填写实际扣款金额。", "Use the actual charge on the receipt.")}
                   error={err('prepaid.base_amount') ?? (invalidBaseAmount ? '请输入大于零的实际金额。' : undefined)}>
                   <Input inputMode="decimal" data-prepaid-base-amount value={baseAmount} disabled={categoryDisabled}
                     onChange={event => {
@@ -261,7 +256,7 @@ export function AccountChoiceSelect({ choices, value, onChange, disabled, ...ari
   const { t: uiText } = useI18n()
   const visible = choices.filter(row => row.allowed || row.account === value)
   return <Select items={visible.map(row => ({ value: row.account, label: row.name }))} value={visible.some(row => row.account === value) ? value : null} disabled={disabled || !visible.length} onValueChange={account => { if (typeof account === 'string' && choices.some(row => row.account === account && row.allowed)) onChange(account) }}>
-    <SelectTrigger className="w-full" {...aria}><SelectValue placeholder={value ? uiText("原账户当前不可选，请重新选择", "Original account unavailable. Select another.") : visible.length ? uiText("选择账户", "Select account") : uiText("暂无可用资金账户", "No funding accounts available")}/></SelectTrigger>
+    <SelectTrigger className="w-full" {...aria}><SelectValue placeholder={value ? uiText("原账户不可用，请重选", "Choose another account") : visible.length ? uiText("选择账户", "Select account") : uiText("暂无可用资金账户", "No funding accounts available")}/></SelectTrigger>
     <SelectContent>{visible.map(row => <SelectItem key={row.account} value={row.account} disabled={!row.allowed} title={row.reason ?? undefined}>{row.name}{row.reason && <span className="text-min text-ink-3">{row.reason}</span>}</SelectItem>)}</SelectContent>
   </Select>
 }

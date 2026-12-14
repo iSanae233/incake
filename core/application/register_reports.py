@@ -35,6 +35,7 @@ class InvestmentRegister:
     groups: tuple[tuple[tuple[Row, ...], float | None], ...]
     snapshots: tuple[Row, ...]
     shared_adjustments: tuple[register_view.SharedAdjustment, ...]
+    functional_currency: str
 
 
 @dataclass(frozen=True)
@@ -143,7 +144,7 @@ def investments(entries, names, month, *, document, changes, locale="zh-CN"):
         )
     )
     label = POLICY_VALUES.get(method, method) if locale == "en" else COST_METHOD_CN.get(method, method)
-    return InvestmentRegister(as_of, subtitle, label, tuple(groups), snapshots, shared)
+    return InvestmentRegister(as_of, subtitle, label, tuple(groups), snapshots, shared, accounting_policy.base_of(currencies))
 
 
 def policy_lines(month, *, document, changes, locale="zh-CN"):

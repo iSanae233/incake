@@ -33,14 +33,13 @@ function SelectValue({ className, ...props }: SelectPrimitive.Value.Props) {
   )
 }
 
- 
 function SelectTrigger({
   className,
   size,
   children,
   ...props
 }: SelectPrimitive.Trigger.Props & {
-   
+
   size?: "default" | "sm" | "compact"
 }) {
   const transaction = useTransactionForm()
@@ -66,17 +65,6 @@ function SelectTrigger({
     </SelectPrimitive.Trigger>
   )
 }
-
-/* animate-none */
-
-
-
-
-
-
-
-
-
 
 function SelectContent({
   className,
@@ -163,14 +151,11 @@ function SelectItem({
   )
 }
 
-
 function SelectScrollUpButton({
   className,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.ScrollUpArrow>) {
   return (
-    
-
 
     <SelectPrimitive.ScrollUpArrow
       aria-hidden="true"
@@ -192,7 +177,7 @@ function SelectScrollDownButton({
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.ScrollDownArrow>) {
   return (
-     
+
     <SelectPrimitive.ScrollDownArrow
       aria-hidden="true"
       data-slot="select-scroll-down-button"

@@ -6,7 +6,6 @@ import { monthsPath, monthNavigationPath, monthPath, monthReviewIssuesPath } fro
 export type RewardKind = 'cash_rebate_purchase' | 'noncash_reward'
 export type RewardFunding = 'self_funded' | 'noncash_reward'
 
-
 export interface InvestmentRewardEvent {
   id: string
   label: string
@@ -76,7 +75,7 @@ export const investmentRewards = {
     })
     const result = rewardReview(raw, month)
     if (!fundingConfirmed(result, candidateId, decision.kind)) {
-      throw new ApiError(502, '确认结果不完整，请重新读取购股资金。')
+      throw new ApiError(502, '请刷新并核对购股资金。')
     }
     return acceptRewardReview(month, result)
   },
@@ -100,7 +99,7 @@ function rewardReview(raw: unknown, month: string) {
   if (result?.month !== month || typeof result.read_only !== 'boolean' ||
     !Array.isArray(result.events) || !Array.isArray(result.candidates) ||
     !Array.isArray(result.programs) || !Array.isArray(result.issues)) {
-    throw new ApiError(502, '本月活动依据读取不完整。')
+    throw new ApiError(502, '本月记录不完整，请刷新。')
   }
   return result
 }

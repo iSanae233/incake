@@ -44,7 +44,7 @@ export function decodeSemanticChart(value:unknown):DecodeResult<SemanticChart> {
         if(r===null && v.reading!==null || r!==null && r.id!==v.series_id)return fail('chart.trend.reading')
         bySeries.set(v.series_id,{series_id:v.series_id,reading:r})
       }
-       
+
       points.push({id:p.id,label:p.label,values:series.map(s=>bySeries.get(s.id)!)})
     }
     if (!unique(points.map(p=>p.id))) return fail('chart.trend.id')

@@ -1,3 +1,4 @@
+import { useFunctionalCurrency } from '../hooks/useFunctionalCurrency'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
 import { reportsApi, summaryPath, investRangePath, investPath } from '../api/reports'
@@ -42,23 +43,21 @@ import { useI18n, type Message } from '../i18n'
 const PORTFOLIO_SECTIONS = 'flex flex-col gap-6 sm:gap-8'
 const PERFORMANCE_LAYOUT = 'grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-10'
 
+const currencyNames = new Intl.DisplayNames('zh-CN', { type: 'currency' })
 const NF = new Intl.NumberFormat('en-US',
   { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-
-
 
 function monthDay(d: string) {
   const parts = d.split('-')
   return parts.length === 3 ? `${Number(parts[1])}-${Number(parts[2])}` : d
 }
 
- 
 function PriceWarnings({ warnings }: { warnings: PricesRefreshResult['warnings'] }) {
   const { t } = useI18n()
   if (warnings.length === 0) return null
   return (
     <Banner tone="warn">
-      <div className="font-bold">{t(warnings.length + ' 个标的这次没有更新', 'Prices unchanged for ' + warnings.length + ' instruments')}</div>
+      <div className="font-bold">{t(warnings.length + ' 个标的未更新', 'Prices unchanged for ' + warnings.length + ' instruments')}</div>
       <ul className="m-0 mt-1 list-none space-y-1.5 p-0">
         {warnings.map((w, i) => (
           <li key={`${w.symbol}-${i}`} className="mt-1 first:mt-0">
@@ -70,13 +69,11 @@ function PriceWarnings({ warnings }: { warnings: PricesRefreshResult['warnings']
   )
 }
 
- 
 function toneOf(v: number) {
   const c = cls(v)
   return c ? `text-${c}` : ''
 }
 
- 
 function HeroStat({ label, children }: {
   label: string; children: React.ReactNode
 }) {
@@ -151,7 +148,7 @@ function ReturnsMonths({ r, benchmark }: {
           <ReturnRate value={row.r}/>
           {row.note && <InfoTip label={t('收益率计算依据', 'Return calculation')}>
             {t(row.note, row.note.includes('Modified Dietz')
-              ? 'The weighted capital was not positive. Modified Dietz cannot be applied.'
+              ? 'Modified Dietz requires positive weighted capital.'
               : 'Valuation data is incomplete for this period.')}
           </InfoTip>}
         </TableCell>
@@ -167,10 +164,6 @@ function ReturnRate({ value }: { value: number | null | undefined }) {
     : <span className={toneOf(value)}>{signed(value)}%</span>
 }
 
- 
-
-
-
 const holdingMethods: Record<string, Message> = {
   snapshot: ['净值快照', 'NAV snapshot'],
   cost: ['成本计量', 'Measured at cost'],
@@ -178,12 +171,8 @@ const holdingMethods: Record<string, Message> = {
   fifo: ['先进先出法', 'First in, first out'],
 }
 
- 
- 
 const mergeKey = (symbol: string, label: string, accountId?: string) =>
   JSON.stringify([symbol, accountId || null, accountId ? null : label])
-
-
 
 interface MergedHolding {
   key: string
@@ -211,8 +200,6 @@ function uniqueBy<T>(rows: T[], key: (row: T) => string) {
   }
   return index
 }
-
-
 
 function mergeHoldings(rows: InvestHoldingRow[], h: Holdings): MergedHolding[] {
   const holdingKey = (row: InvestHoldingRow) => mergeKey(row.symbol, row.account, row.account_id)
@@ -245,6 +232,7 @@ function mergeHoldings(rows: InvestHoldingRow[], h: Holdings): MergedHolding[] {
 }
 
 function HoldingsTable({ rows }: { rows: MergedHolding[] }) {
+  const base = useFunctionalCurrency()
   const { t } = useI18n()
   if (rows.length === 0) {
     return <EmptyNext fallback={t('暂无持仓', 'No holdings')} />
@@ -256,7 +244,7 @@ function HoldingsTable({ rows }: { rows: MergedHolding[] }) {
       <TableHeader>
         <TableRow>
           <TableHead className={STICKY_HEAD}><TableIdentity>{t('标的／账户', 'Instrument / account')}</TableIdentity></TableHead>
-          <TableHead>{t('市值 CNY', 'Market value (CNY)')}</TableHead>
+          <TableHead>{t(`市值 ${base}`, `Market value (${base})`)}</TableHead>
           <TableHead>{t('未实现盈亏', 'Unrealized gain/loss')}</TableHead>
           <TableHead>{t('数量', 'Quantity')}</TableHead>
           <TableHead>{t('成本', 'Cost')}</TableHead>
@@ -300,13 +288,10 @@ function HoldingsTable({ rows }: { rows: MergedHolding[] }) {
   )
 }
 
-
-
-
 function AllocationBars({ rows }: { rows: InvestAllocationRow[] }) {
   const { t } = useI18n()
   if (rows.length === 0) {
-    return <EmptyNext fallback={t('所选月份没有可列示的资产分布。', 'No asset breakdown for this month.')} />
+    return <EmptyNext fallback={t('本月暂无资产分布。', 'No asset breakdown for this month.')} />
   }
   const hasNegative = rows.some(row => row.cny < 0)
   return <ul className="m-0 list-none space-y-3 p-0">
@@ -362,7 +347,7 @@ function PortfolioReturns({ returns, month, selected, benchmark, gaps, unavailab
         {returns ? <ReturnRate value={strict ?? alternate}/> : !unavailable && <Skeleton className="h-6 w-16"/>}
       </div>
       {chart?.data && <InfoTip label={t('收益率口径', 'Return methodology')}>
-        {t(`按 ${chart.data.basis} 估算月度收益率。`, `Monthly returns use the ${chart.data.basis} approximation.`)}
+        {t(`按 ${chart.data.basis} 估算月度收益率。`, `Monthly returns estimated using ${chart.data.basis}.`)}
       </InfoTip>}
     </div>
     {excludedNames.length > 0 && <details className="text-min text-ink-2">
@@ -379,7 +364,7 @@ function PortfolioReturns({ returns, month, selected, benchmark, gaps, unavailab
       </ul>
     </details>}
     {returns && strict == null && alternate == null && !gaps.length && !excluded.length &&
-      <p className="m-0 text-min text-ink-3">{t('缺少可计算的收益数据。', 'There is insufficient data to calculate a return.')}</p>}
+      <p className="m-0 text-min text-ink-3">{t('数据不足，无法计算收益率。', 'Insufficient data to calculate returns.')}</p>}
     <PortfolioValuationGaps gaps={gaps}/>
     {plotted?.portfolio && <p className="m-0 flex flex-wrap items-baseline gap-x-2 text-min text-ink-2" data-return-single>
       <span>{chartTitle}</span><time dateTime={plotted.label} className="tnum">{plotted.label}</time>
@@ -398,17 +383,11 @@ function PortfolioReturns({ returns, month, selected, benchmark, gaps, unavailab
   </Section>
 }
 
-
-
-
-
-
-
 const VALUATION_ISSUE_LABELS: Record<InvestValuationIssue, Message> = {
   missing_price: ['暂无可用行情', 'No market price'],
   old_price: ['最近行情', 'Last price'],
-  missing_snapshot: ['暂无净值快照', 'No NAV snapshot'],
-  old_snapshot: ['最近净值快照', 'Last NAV'],
+  missing_snapshot: ['暂无净值', 'No NAV'],
+  old_snapshot: ['最近净值', 'Last NAV'],
   missing_fx: ['暂无可用汇率', 'No exchange rate'],
   old_fx: ['最近汇率', 'Last FX rate'],
 }
@@ -527,8 +506,6 @@ function RangeHoldings({ r }: { r: ChartInvestRange }) {
   )
 }
 
- 
-
 function PortfolioSkeleton() {
   return <div className={PORTFOLIO_SECTIONS} aria-busy>
     <div className={PERFORMANCE_LAYOUT}>
@@ -556,6 +533,8 @@ export function PortfolioPage() {
 }
 
 function LedgerPortfolio() {
+  const base = useFunctionalCurrency()
+  const name = currencyNames.of(base)
   const { t } = useI18n()
   const { from, to, mode, month: shown, error, setRange, linkedMonth } = useMonthSelection('portfolio.selection')
   const [hash, setHash] = useState(() => location.hash)
@@ -584,8 +563,6 @@ function LedgerPortfolio() {
     () => reportsApi.investRange(from, to, CHART_SCHEMA))
   const rng = rangeRead.data, rngErr = rangeRead.error
 
-   
-   
   const [refreshing, setRefreshing] = useState(false)
   const [refreshErr, setRefreshErr] = useState<{ status: number; detail: string } | null>(null)
   const quoteReviews = useRead(evidenceMonth ? null : '/api/prices/reviews', reportsApi.quoteReviews)
@@ -605,12 +582,12 @@ function LedgerPortfolio() {
           description: r.skipped_same_day.length > 0
             ? t('另有 ' + r.skipped_same_day.length + ' 个今日已是最新', r.skipped_same_day.length + ' already up to date') : undefined,
         })
-         
+
       })
       .catch((e: ApiError) => {
         if (owner !== readContext()) return
         setRefreshErr({ status: e.status, detail: e.detail })
-        toastUnexpectedFailure(e, t('行情没刷新', 'Prices could not be refreshed'))
+        toastUnexpectedFailure(e, t('行情刷新失败', 'Prices could not be refreshed'))
       })
       .finally(() => setRefreshing(false))
   }
@@ -631,21 +608,19 @@ function LedgerPortfolio() {
       </Button>
     </PeriodBar>
 
-  
-
   const refreshTalk = (
     <>
       {refreshErr && (
         <Banner tone={refreshErr.status === 409 ? 'warn' : 'bad'}>
           {refreshErr.status === 403
-            ? t('演示账本不提供刷新行情。', 'Prices cannot be refreshed in the demo ledger.')
+            ? t('演示账本无法刷新行情。', 'Demo prices cannot be refreshed.')
             : refreshErr.status === 409
-              ? t('有任务在跑，稍后再试。', 'Another task is running. Try again later.')
+              ? t('任务进行中，请稍后重试。', 'Another task is running. Try again later.')
               : refreshErr.detail}
         </Banner>
       )}
       {quoteReviews.error ? <Banner tone="warn" role="alert">
-        {t('未能读取待核对行情。', 'Could not load prices for review.')}
+        {t('待核对行情加载失败。', 'Could not load prices for review.')}
         <Button variant="outline" size="sm" className="ml-2" onClick={quoteReviews.retry}>
           {t('重新读取', 'Reload')}
         </Button>
@@ -703,15 +678,15 @@ function LedgerPortfolio() {
       <div className={PERFORMANCE_LAYOUT}>
       <Section id="pf-hero" className="min-w-0">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <h1 className="m-0 text-min font-normal text-ink-3">{partial ? t('已估值小计（人民币）', 'Valued subtotal (CNY)') : t('投资市值（人民币）', 'Investment market value (CNY)')}</h1>
+          <h1 className="m-0 text-min font-normal text-ink-3">{partial ? t(`已估值小计（${name}）`, `Valued subtotal (${base})`) : t(`投资市值（${name}）`, `Investment market value (${base})`)}</h1>
           <span className="text-min text-ink-3 tnum">{t('截至 ' + s.as_of, 'As of ' + s.as_of)}</span>
           {h.cost_measured_n > 0 && (
             <span className="text-min text-ink-3">
-              {t('其中 ' + h.cost_measured_n + ' 项按成本计量，列账面值', h.cost_measured_n + ' holdings measured at cost')}
+              {t('其中 ' + h.cost_measured_n + ' 项按成本计量', h.cost_measured_n + ' holdings measured at cost')}
             </span>
           )}
           {missingValues > 0 && <span className="text-min text-ink-3" data-investment-missing-values>
-            {t('持仓明细有 ' + missingValues + ' 项暂无估值', missingValues === 1 ? '1 holding missing a valuation' : missingValues + ' holdings missing a valuation')}
+            {t(missingValues + ' 项持仓暂无估值', missingValues === 1 ? '1 holding missing a valuation' : missingValues + ' holdings missing a valuation')}
           </span>}
         </div>
         <div className="mt-1 text-hero font-num leading-none tnum text-ink [overflow-wrap:anywhere]">
@@ -734,8 +709,8 @@ function LedgerPortfolio() {
 
       <Section id="pf-holdings">
         <SectionHead title={t('持仓明细', 'Holdings')}>
-          <InfoTip label={t('持仓收益口径', 'How holding gains are measured')}>
-            {t('浮盈以账本成本为准，包含适用的期初认定值。', 'Unrealized gains use ledger cost, including deemed cost at opening where applicable.')}
+          <InfoTip label={t('持仓收益计算', 'Holding gains')}>
+            {t('未实现盈亏按账面成本计算，含期初认定成本。', 'Unrealized gains and losses use book cost, including opening deemed cost.')}
           </InfoTip>
         </SectionHead>
         <SectionBody>
@@ -744,7 +719,7 @@ function LedgerPortfolio() {
           </InvestSection>
           {h.dust_n > 0 && (
             <p className="mt-2 mb-0 text-tiny text-ink-3">
-              {t('另有微额持仓 ' + h.dust_n + ' 项（合计 ' + money(h.dust_v) + ' CNY），未列示', h.dust_n + ' small holdings omitted (total CNY ' + money(h.dust_v) + ')')}
+              {t('未列示微额持仓 ' + h.dust_n + ' 项（合计 ' + money(h.dust_v) + ` ${base}）`, h.dust_n + ` small holdings omitted (total ${base} ` + money(h.dust_v) + ')')}
             </p>
           )}
         </SectionBody>
@@ -752,20 +727,20 @@ function LedgerPortfolio() {
 
       <Section id="pf-ledger-details">
         <details>
-          <summary className="w-fit cursor-pointer py-2 text-sm font-bold text-ink marker:text-ink-3">{t('全账本：资产、币种与估值变动', 'Ledger-wide assets, currencies and value changes')}</summary>
+          <summary className="w-fit cursor-pointer py-2 text-sm font-bold text-ink marker:text-ink-3">{t('全账本资产与估值变动', 'Assets and valuation across the ledger')}</summary>
           <div className="mt-3 grid min-w-0 gap-6 lg:grid-cols-2">
             <Section id="pf-alloc">
-              <SectionHead title={t('资产分布', 'Asset breakdown')} meta={t('折合人民币', 'In CNY')}/>
+              <SectionHead title={t('资产分布', 'Asset breakdown')} meta={t(`折合${name}`, `In ${base}`)}/>
               <SectionBody><InvestSection invErr={invErr} inv={inv}>
                 {iv => <AllocationBars rows={iv.allocation}/>}
               </InvestSection></SectionBody>
             </Section>
             <Section id="pf-expo">
-              <SectionHead title={t('各币种资产减负债（折合人民币）', 'Assets less liabilities by currency (in CNY)')}/>
-              <SectionBody><ReportChart chart={s.expo} label={t('各币种资产减负债（折合人民币）', 'Assets less liabilities by currency (in CNY)')}/></SectionBody>
+              <SectionHead title={t(`各币种资产减负债（折合${name}）`, `Assets less liabilities by currency (in ${base})`)}/>
+              <SectionBody><ReportChart chart={s.expo} label={t(`各币种资产减负债（折合${name}）`, `Assets less liabilities by currency (in ${base})`)}/></SectionBody>
             </Section>
             <Section id="pf-remeasure">
-              <SectionHead title={t('本期汇率与价格变动的影响', 'Impact of exchange rate and price changes')} meta={<PeriodTag s={s}/>}/>
+              <SectionHead title={t('汇率与价格变动影响', 'Impact of exchange rate and price changes')} meta={<PeriodTag s={s}/>}/>
               <dl className="mt-3 mb-0 space-y-2 text-sm">
                 {[
                   { label: t('公允价值变动', 'Fair value change'), value: s.pulse.fv },
@@ -785,7 +760,7 @@ function LedgerPortfolio() {
       <Section id="pf-registers">
         <details>
           <summary className="cursor-pointer py-2 text-sm font-bold text-ink marker:text-ink-3">
-            {t('投资与加密台账明细', 'Investment and crypto registers')}
+            {t('投资与加密资产台账', 'Investment and crypto registers')}
           </summary>
           <div className="mt-2 pt-2">
             <Table density="reading" scrollLabel={t('投资原币台账', 'Investment register in original currencies')}>
@@ -799,7 +774,7 @@ function LedgerPortfolio() {
                   <TableHead>{t('月末价', 'Month-end price')}</TableHead>
                   <TableHead>{t('市值', 'Market value')}</TableHead>
                   <TableHead className="text-left">{t('计价币', 'Pricing currency')}</TableHead>
-                  <TableHead>{t('市值 CNY', 'Market value (CNY)')}</TableHead>
+                  <TableHead>{t(`市值 ${base}`, `Market value (${base})`)}</TableHead>
                   <TableHead>{t('累计公允调整', 'Cumulative fair value adjustments')}</TableHead>
                 </TableRow>
               </TableHeader>
@@ -864,6 +839,8 @@ function ReturnDetails({ returns, benchmark }: { returns: ChartReturns; benchmar
 }
 
 function RangeView({ r }: { r: ChartInvestRange }) {
+  const base = useFunctionalCurrency()
+  const name = currencyNames.of(base)
   const { t } = useI18n()
   const last = r.months.at(-1)
   const totals = last ? r.holdings.totals[last.m] : undefined
@@ -879,7 +856,7 @@ function RangeView({ r }: { r: ChartInvestRange }) {
       <div className={PERFORMANCE_LAYOUT}>
       <Section id="pf-hero" className="min-w-0">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <h1 className="m-0 text-min font-normal text-ink-3">{totals?.market_value == null && totals?.known_market_value != null ? t('已估值小计（人民币）', 'Valued subtotal (CNY)') : t('投资市值（人民币）', 'Investment market value (CNY)')}</h1>
+          <h1 className="m-0 text-min font-normal text-ink-3">{totals?.market_value == null && totals?.known_market_value != null ? t(`已估值小计（${name}）`, `Valued subtotal (${base})`) : t(`投资市值（${name}）`, `Investment market value (${base})`)}</h1>
           {last && <span className="text-min text-ink-3 tnum">{t('截至 ' + last.as_of, 'As of ' + last.as_of)}</span>}
         </div>
         <div className="mt-1 text-hero font-num leading-none tnum text-ink [overflow-wrap:anywhere]">
@@ -903,7 +880,7 @@ function RangeView({ r }: { r: ChartInvestRange }) {
       </div>
       <Section id="pf-holdings">
         <SectionHead title={t('持仓月度对比', 'Holdings by month')}
-          meta={<span id={RANGE_HOLDINGS_READING}>{t('上行市值，下行累计未实现盈亏（CNY）', 'Market value above, cumulative unrealized gain/loss below (CNY)')}</span>} />
+          meta={<span id={RANGE_HOLDINGS_READING}>{t(`市值与累计未实现盈亏（${base}）`, `Market value and cumulative unrealized gain/loss (${base})`)}</span>} />
         <SectionBody>
           <RangeHoldings r={r} />
         </SectionBody>

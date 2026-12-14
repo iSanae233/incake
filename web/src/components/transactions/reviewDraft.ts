@@ -90,7 +90,7 @@ export function newDraft(g: QueueGroup, epoch = 0): ReviewDraft {
     acceptedEpoch: null
   }
 }
- 
+
 export function reconcileDraft(entry: ReviewDraft, g: QueueGroup, readbackComplete: boolean) {
   if (readbackComplete && entry.acceptedEpoch === entry.epoch) {
     const original = entry.draft.refund?.original
@@ -127,7 +127,6 @@ export function categoryGroups(g: QueueGroup): AccountGroup[] {
   return groups
 }
 
- 
 export function decisionErrorField(field: string | null | undefined, entryId: string, allowUnscoped = false): string | null {
   if (!field) return null
   const local = field.replace(/^operations\.\d+\./, '').replace(/^changes\.decision\./, '')

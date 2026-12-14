@@ -22,7 +22,7 @@ def _review_scopes(row):
     return [scope]
 
 
-def _asset_questions(row, asset_accounts):
+def _asset_questions(row, asset_accounts, functional):
     account, name = row["account"], row["label"]
     for scope in _review_scopes(row):
         kind = scope["kind"]
@@ -35,7 +35,7 @@ def _asset_questions(row, asset_accounts):
         yield dict(
             account=account, object=f"{name}（{qualifiers}）" if qualifiers else name,
             code=presentation_code("长期借款" if kind == "maturity" else ""),
-            amount=scope["amount"], currency=scope["currency"] if kind == "maturity" else "CNY",
+            amount=scope["amount"], currency=scope["currency"] if kind == "maturity" else functional,
             detail="需核实未来十二个月到期本金。" if kind == "maturity" else "需核实本期流动性分类。",
             input={**{key: value for key, value in scope.items() if key != "amount"}, "account": account},
             qualifier=qualifier, row_ids=[row["row_id"]],
@@ -46,15 +46,13 @@ def _unknown_valuation_members(row):
     members = [item for item in row["valuation"] if item["classification"] == "unknown" and item["value"]]
     if not members:
         return []
-    # The report has already reconciled the pool. Preserve its unknown
-    # subtotal when displaying individual asset questions in CNY cents.
     amounts = [item["value"].quantize(Decimal(".01"), rounding=ROUND_HALF_UP) for item in members]
     largest = max(range(len(members)), key=lambda i: abs(members[i]["value"]))
     amounts[largest] += row["value"] - sum(amounts)
     return [{**item, "value": amount} for item, amount in zip(members, amounts, strict=True)]
 
 
-def presentation_matters(month, rows):
+def presentation_matters(month, rows, functional="CNY"):
     """Attach adjustment amounts only to proven underlying holding questions."""
     matter_rows = []
     valuation_rows = [row for row in rows if "valuation" in row]
@@ -65,10 +63,10 @@ def presentation_matters(month, rows):
             continue
         if row["account"] is None:
             matter_rows.append(dict(account=None, object=row["label"], code="account_classification",
-                                    amount=row["value"], currency="CNY", detail="请核对账户科目在本月的列报归属。",
+                                    amount=row["value"], currency=functional, detail="请核对账户科目在本月的列报归属。",
                                     action="核对账户", href="/app/accounts", qualifier=None, row_ids=[row["row_id"]]))
             continue
-        questions = list(_asset_questions(row, asset_accounts))
+        questions = list(_asset_questions(row, asset_accounts, functional))
         matter_rows.extend(questions)
         by_account.setdefault(row["account"], []).extend(questions)
 
@@ -94,7 +92,7 @@ def presentation_matters(month, rows):
                 href = "/app/books/account-balances?" + urlencode({"month": month, "account": row["account"]})
             matter_rows.append(dict(
                 account=row["account"], object=labels or "投资估值", code="valuation_adjustment_basis",
-                amount=row["value"], currency="CNY", qualifier=None, row_ids=[row["row_id"]],
+                amount=row["value"], currency=functional, qualifier=None, row_ids=[row["row_id"]],
                 detail=detail, action=action, href=href, review_only=True,
                 waiting_for_measurement=row["automatic"],
             ))
@@ -108,7 +106,7 @@ def presentation_matters(month, rows):
                 name = row["owner_names"][account]
                 question = dict(
                     account=account, object=f"{name}（{symbol}）", code="liquidity_unknown", amount=Decimal(0),
-                    currency="CNY", detail="需核实该持仓的用途及变现计划。",
+                    currency=functional, detail="需核实该持仓的用途及变现计划。",
                     input=dict(kind="liquidity", account=account, symbol=symbol), qualifier=symbol, row_ids=[],
                 )
                 matter_rows.append(question)

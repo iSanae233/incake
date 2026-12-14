@@ -7,7 +7,6 @@ import { Field } from '../Field'
 import { Input } from '../ui/input'
 import { Button } from '../ui/button'
 
- 
 export function RefundBranch({ value, savedDecision, savedOriginal, mode, data, readonly, disabled, loading, error, accepted, readbackMissing, refundAccountName, fieldErr, onRetry, onChange, onModeChange, onReloadQueue }: {
  value: Decision['refund']; savedDecision: Decision['refund']; savedOriginal: QueueGroup['saved_original']; mode: 'linked' | 'manual'; data: RefundCandidatesResp | null; readonly: boolean; disabled: boolean; loading: boolean; error: string | null; accepted: boolean; readbackMissing: boolean; refundAccountName: string | null; fieldErr: (field: string) => string | null; onRetry: () => void; onChange: (value: Decision['refund']) => void; onModeChange: (mode: 'linked' | 'manual') => void; onReloadQueue: () => Promise<unknown>
 }) {
@@ -24,10 +23,10 @@ export function RefundBranch({ value, savedDecision, savedOriginal, mode, data, 
                       <div data-saved-original-status>
                         <p className="text-tiny text-ink-3">
                           {savedOriginal.valid
-                            ? uiText("已关联原支出；下次入账生效。", "Original expense linked. Applies on next posting.")
+                            ? uiText("已关联原支出，下次入账生效。", "Expense linked. Applies at next posting.")
                             : readonly
                               ? uiText("原支出关联待核对。", "Review the original expense match.")
-                              : uiText("原支出关联待核对。请重新选择原支出并确认关联。", "Select the original expense again and confirm the match.")}
+                              : uiText("请重选原支出并确认关联。", "Reselect the expense and confirm the link.")}
                         </p>
                         {savedOriginal.issue && (
                           <Banner tone="warn">{savedOriginal.issue.detail}</Banner>
@@ -102,7 +101,7 @@ export function RefundBranch({ value, savedDecision, savedOriginal, mode, data, 
                         {mode === 'manual' && (
                           <>
                             <p data-refund-manual className="text-tiny text-ink-3">
-                              {uiText("手工声明退款：未关联原支出，未核验额度。", "Manual refund. No linked expense or verified limit.")}
+                              {uiText("手工退款，未关联原支出、未核验额度。", "Manual refund. No linked expense or verified limit.")}
                             </p>
                             <Button
                               type="button"
@@ -116,7 +115,7 @@ export function RefundBranch({ value, savedDecision, savedOriginal, mode, data, 
                         )}
                         {readbackMissing && (
                           <div data-refund-readback-missing>
-                            <Banner tone="warn">{uiText("已保存，关联状态待核对。请重试读取。", "Saved. Reload to verify the match.")}</Banner>
+                            <Banner tone="warn">{uiText("已保存，请刷新核对关联。", "Saved. Refresh to verify the link.")}</Banner>
                             <Button
                               type="button"
                               variant="outline"

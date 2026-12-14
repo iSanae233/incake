@@ -68,8 +68,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     const root = document.documentElement
     root.dataset.themeChanging = ''
     root.dataset.theme = appearance.theme
-     
-     
+
     root.getBoundingClientRect()
     delete root.dataset.themeChanging
   }, [appearance.theme])
@@ -88,8 +87,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       catch { updateState('failed') }
       return
     }
-     
-     
+
     queue.current = queue.current.then(async () => {
       try {
         const saved = await bridge(next)

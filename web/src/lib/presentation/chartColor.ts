@@ -1,10 +1,3 @@
-
-
-
-
-
-
-
 const CHART_TOKENS = new Set([
   'cat-1', 'cat-2', 'cat-3', 'cat-4', 'cat-5', 'cat-6',
   'pos', 'neg', 'warn', 'forest', 'bright',

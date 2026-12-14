@@ -27,7 +27,7 @@ export function useWorkspaceSwitch(data: WorkspaceList | null) {
       if (observed === data.current) {
         setFailure(t(`切换失败，仍在使用「${name}」。`, `Switch failed. Still using “${name}”.`))
       } else {
-        setFailure(t('未能确认目标账本，请重新核对。', 'Could not verify the target ledger. Check the selection.'))
+        setFailure(t('无法确认当前账本，请刷新。', 'Refresh to check which ledger is open.'))
         suspendWorkspace()
       }
     } finally {

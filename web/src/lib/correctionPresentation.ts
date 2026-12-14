@@ -1,4 +1,3 @@
- 
 export function correctionTimestamp(value: string, timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone): string {
   const local = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})(?:\.\d+)?$/.exec(value)
   if (local) return local[1] + ' ' + local[2]

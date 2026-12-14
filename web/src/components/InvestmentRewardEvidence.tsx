@@ -190,7 +190,7 @@ function InvestmentRewardMonth({ month, linked }: { month: string; linked: boole
       if (current()) setDraft(null)
     } catch (reason) {
       if (current()) {
-        setError(publicErrorMessage(reason, t('未能确认保存结果，请重新读取。', 'Could not verify the save. Reload and check the result.')))
+        setError(publicErrorMessage(reason, t('保存结果待核实，请刷新。', 'Refresh to verify the save.')))
         if (selectingFunding && (!(reason instanceof ApiError) || reason.status === 0 || reason.status === 409 || reason.status >= 500)) {
           setFundingReadRequired(true)
         }
@@ -217,7 +217,7 @@ function InvestmentRewardMonth({ month, linked }: { month: string; linked: boole
         setDraft(null)
       }
     } catch (reason) {
-      if (current()) setError(publicErrorMessage(reason, t('未能读取购股资金，请重试。', 'Could not load purchase funding. Try again.')))
+      if (current()) setError(publicErrorMessage(reason, t('无法读取购股资金，请重试。', 'Could not load purchase funding. Retry.')))
     } finally {
       saving.current = false
       if (current()) setBusy(false)
@@ -357,7 +357,7 @@ function InvestmentRewardMonth({ month, linked }: { month: string; linked: boole
               <div className="space-y-1">
                 {!selfFunding?.eligible && <p className="m-0 text-sm font-bold">{t('本人出资待证实', 'Personal funding needs evidence')}</p>}
                 <p className="m-0 text-sm text-ink-2 [overflow-wrap:anywhere]">
-                  {selfFunding?.detail || t('补充能对应这笔交收的券商现金明细或入金记录后，可重新核对。', 'Add the broker cash statement or deposit that supports this settlement, then review again.')}
+                  {selfFunding?.detail || t('补充本次交收的券商现金明细或入金记录后重查。', 'Add broker cash or deposit records for this settlement, then recheck.')}
                 </p>
                 <FundingCashBasis candidate={candidate} />
                 {!selfFunding?.eligible && fundingEvidenceHref && (
@@ -372,7 +372,7 @@ function InvestmentRewardMonth({ month, linked }: { month: string; linked: boole
                 ]}
                 onChange={value => { setFunding(value as RewardFunding); setFundingSource(''); setError(null) }} />
               {funding === 'noncash_reward' && <Field label={t('赠送依据', 'Reward evidence')}
-                hint={t('填写能对应本笔的赠送记录或活动条款。', 'Add the reward confirmation or terms that identify this purchase.')}>
+                hint={t('填写本笔赠送记录或活动条款。', 'Enter the reward record or offer terms.')}>
                 <Input value={fundingSource} maxLength={500} disabled={busy || fundingReadRequired}
                   onChange={change => setFundingSource(change.target.value)} />
               </Field>}
@@ -388,7 +388,7 @@ function InvestmentRewardMonth({ month, linked }: { month: string; linked: boole
               </Select>
             </Field>}
             {needsIncome && !incomeAccounts.length && <Banner tone="warn">
-              {t('本期没有可用于这项奖励的收入科目。', 'No income account is available for this reward in this period.')}
+              {t('本期无适用的奖励收入科目。', 'No eligible reward income account this period.')}
               <Button type="button" variant="outline" size="sm" onClick={() => navigate(BASE + '/booking')}>{t('去科目登记', 'Open account registration')}</Button>
             </Banner>}
             {read.error && !fundingReadRequired && (
@@ -397,10 +397,10 @@ function InvestmentRewardMonth({ month, linked }: { month: string; linked: boole
                 <Button type="button" size="sm" variant="outline" disabled={busy} onClick={read.retry}>{t('重试读取', 'Reload')}</Button>
               </Banner>
             )}
-            {!(selectingFunding ? candidate : active) && !busy && !read.busy && !read.error && <Banner tone="warn">{t('活动依据已有变化，请返回核对本月记录。', 'The evidence changed. Review this month again.')}</Banner>}
+            {!(selectingFunding ? candidate : active) && !busy && !read.busy && !read.error && <Banner tone="warn">{t('活动依据已变更，请核对本月记录。', 'Offer terms changed. Review this month.')}</Banner>}
             {(error || (selectingFunding && fundingReadRequired)) && (
               <Banner tone="bad" className="flex flex-wrap items-center gap-2">
-                {error ?? t('请重新读取购股资金，核对本笔保存结果。', 'Reload purchase funding to verify whether the confirmation was saved.')}
+                {error ?? t('重新读取购股资金以核实保存结果。', 'Reload purchase funding to verify the save.')}
                 {selectingFunding && fundingReadRequired && (
                   <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => { void readFundingResult() }}>
                     {t('重新读取购股资金', 'Reload purchase funding')}

@@ -7,8 +7,6 @@ import { useReadRefresh } from '../../api/useRead'
 import type { AccountGroup, Vocab, MonthDetail } from '../../api/types'
 import type { PeriodEligibility } from '../../api/periodTypes'
 
-
-
 export function useReviewReferences(month: string, monthState?: MonthDetail['state'], period?: PeriodEligibility | null) {
   const [accounts, setAccounts] = useState<AccountGroup[]>([]), [vocab, setVocab] = useState<Vocab | null>(null)
   const [accountsErr, setAccountsErr] = useState<string | null>(null), [accountsLoading, setAccountsLoading] = useState(false)
@@ -21,7 +19,7 @@ export function useReviewReferences(month: string, monthState?: MonthDetail['sta
     const current=()=>mounted.current&&sequence===accountsSequence.current&&context===readContext()
     setAccountsLoading(true);setAccountsErr(null)
     try {const data=await accountsApi.accounts();if(!current())return null;setAccounts(data.groups);setVocab(data.vocab);return data}
-    catch(e){if(current())setAccountsErr(publicErrorMessage(e, '暂时无法读取可用科目，请重试。'));return null}
+    catch(e){if(current())setAccountsErr(publicErrorMessage(e, '无法读取科目，请重试。'));return null}
     finally{if(current())setAccountsLoading(false)}
   },[])
   const readMonth=useCallback(async()=>{

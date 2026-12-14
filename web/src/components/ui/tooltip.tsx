@@ -5,17 +5,6 @@ import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip"
 import { hoverCloseDelay, hoverOpenDelay, hoverSkipDelay } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
-
-
-
-
-
-
-
-
-
-
-
 function TooltipProvider({
   delay,
   closeDelay,

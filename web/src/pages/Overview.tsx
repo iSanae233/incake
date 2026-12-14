@@ -92,7 +92,7 @@ function RecentTransactions({ rows }: { rows: FeedRow[] | undefined }) {
             } />
           </div>
         </li>)}
-      </ul> : <p className="m-0 text-sm text-ink-3">{rows ? uiText("本期暂无流水。", "No transactions for this period.") : uiText("流水暂不可用。", "Transactions are currently unavailable.")}</p>}
+      </ul> : <p className="m-0 text-sm text-ink-3">{rows ? uiText("本期暂无流水。", "No transactions for this period.") : uiText("暂时无法读取流水。", "Transactions unavailable.")}</p>}
     </SectionBody>
   </Section>
 }
@@ -145,8 +145,8 @@ export function OverviewPage() {
       <RecentTransactions rows={s.transactions?.rows} />
       <Section id="ov-pools">
         <SectionHead title={uiText("资产分布", "Asset allocation")} meta={stock.debt !== null ? uiText(`资产负债率 ${NF.format(stock.debt)}%`, `Debt-to-assets ratio ${NF.format(stock.debt)}%`) : undefined} />
-        <SectionBody>{stock.status === 'unavailable' ? <p className="text-sm text-ink-3">{uiText("所选截止日暂无可靠余额。", "No reliable balance for this date.")}</p>
-          : stock.pools === null ? <p className="text-sm text-ink-3">{uiText("截至该日的资产分布估值不可用。", "Asset values are unavailable for this date.")}</p>
+        <SectionBody>{stock.status === 'unavailable' ? <p className="text-sm text-ink-3">{uiText("当日余额尚未核实。", "Balance unverified for this date.")}</p>
+          : stock.pools === null ? <p className="text-sm text-ink-3">{uiText("当日资产估值不可用。", "Asset values unavailable for this date.")}</p>
           : stock.pools.length === 0 ? <p className="m-0 text-sm text-ink-3">{uiText("暂无资产。", "No assets.")}</p> : <>
             {stock.pools.every(pool => pool.share !== null && pool.share >= 0 && pool.share <= 100) &&
             <div aria-hidden="true" className="flex h-2 w-full overflow-hidden rounded-pill bg-bg-neutral">
@@ -168,7 +168,7 @@ export function OverviewPage() {
         </SectionBody>
         {stock.check != null && stock.check !== 0 && (
           <details className="mt-3 text-min text-ink-3" id="ov-remeasurement">
-            <summary className="cursor-pointer">{uiText("未入账重计量", "Unposted valuation changes")}</summary>
+            <summary className="cursor-pointer">{uiText("未入账的估值变动", "Unposted valuation changes")}</summary>
             <p className="m-0 mt-2">
               <Amount value={stock.check} ccy={s.currency} size="min" tone="none" align="none" />
             </p>
@@ -177,13 +177,13 @@ export function OverviewPage() {
       </Section>
       {(!recon || recon.neg > 0 || balanceErrors > 0) && (
         <Section id="ov-recon">
-          <SectionHead title={uiText("余额核对", "Balance checks")} meta={recon ? uiText('检查截至 ' + recon.checked_through, 'Checked through ' + recon.checked_through) : undefined} />
+          <SectionHead title={uiText("余额核对", "Balance checks")} meta={recon ? uiText('截至 ' + recon.checked_through, 'Checked through ' + recon.checked_through) : undefined} />
           <SectionBody className="space-y-3">
             {balanceErrors > 0 && <Banner tone="warn">{uiText(`${balanceErrors} 项余额核对未通过`, `${balanceErrors} balance checks failed`)}</Banner>}
-            {!recon && <p className="m-0 text-sm text-ink-3">{uiText("余额检查依据未提供。", "Balance evidence unavailable.")}</p>}
+            {!recon && <p className="m-0 text-sm text-ink-3">{uiText("缺少余额核对资料。", "Balance records unavailable.")}</p>}
             {recon && recon.neg > 0 && (
               <div>
-                <Badge variant={recon.neg_blocking > 0 ? 'bad' : 'warn'}>{recon.neg} {uiText("项余额需要核对", "balances to review")}</Badge>
+                <Badge variant={recon.neg_blocking > 0 ? 'bad' : 'warn'}>{recon.neg} {uiText("项余额待核对", "balances to review")}</Badge>
                 <NegativeBalanceDetails recon={{ neg_details: recon.neg_details }} />
               </div>
             )}

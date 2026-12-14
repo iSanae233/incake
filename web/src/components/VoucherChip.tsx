@@ -1,7 +1,6 @@
 /** Voucher format YYYYMM-NNNN, for example 200001-0001 (synthetic). */
 import type { ReactNode } from 'react'
 
- 
 export function VoucherChip({ children, decorated = true }: { children: ReactNode; decorated?: boolean }) {
   return (
     <span

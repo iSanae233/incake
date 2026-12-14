@@ -39,8 +39,7 @@ const FACT_LABEL: Record<'bank' | 'wallet', Record<'record' | 'candidate', Messa
 
 const ATTENTION_DETAIL = '存在需要核对的支付记录'
 const BLOCKED_DETAIL = '请补充必要凭证后重新识别'
- 
- 
+
 const SYSTEM_DETAIL = new Map([
   [BLOCKED_DETAIL, 'Add the required documents, then process the statements again.'],
   ['微信香港截图存在多个银行候选，不能自动关联', 'Several bank entries could match this screenshot, so it was not linked automatically.'],
@@ -116,7 +115,6 @@ function IssueEvidence({ issue, expanded, choose, pending }: {
   </details>
 }
 
- 
 export function PaymentReconciliationIssues({ report, month, hostedRerun, onViewGroup, onConfirmed }: {
   onConfirmed?: () => void
   report?: PaymentReconciliation | null
@@ -142,7 +140,7 @@ export function PaymentReconciliationIssues({ report, month, hostedRerun, onView
         navigate(`${BASE}/month/${encodeURIComponent(month)}?step=1`)
       }
     } catch (err) {
-      setMessage(publicErrorMessage(err, uiText('未能确认，请重新核对。','Check the candidates again.')))
+      setMessage(publicErrorMessage(err, uiText('结果待核实，请重查。','Recheck the result.')))
     } finally { setPending(false) }
   }
   if (!report || report.status === 'not_run') return null
@@ -193,8 +191,8 @@ export function PaymentReconciliationIssues({ report, month, hostedRerun, onView
               {issue.amount != null && !issue.currency && <span className="text-tiny text-ink-3">{uiText("币种未提供", "Currency unavailable")}</span>}
             </div>
             {issue.detail && issue.detail !== report.detail && <p className="my-1 text-sm text-ink-2">{systemDetail(issue.detail, uiText)}</p>}
-            {!issue.evidence?.candidates?.some(c => c.choice) && issue.counts?.bank_candidates != null && <p className="my-1 text-sm text-ink-2">{uiText(`符合条件的银行候选 ${issue.counts.bank_candidates} 笔`, `Eligible bank candidates: ${issue.counts.bank_candidates}`)}</p>}
-            {!issue.evidence?.candidates?.some(c => c.choice) && issue.counts?.wallet_candidates != null && <p className="my-1 text-sm text-ink-2">{uiText(`符合条件的钱包候选 ${issue.counts.wallet_candidates} 笔`, `Eligible wallet candidates: ${issue.counts.wallet_candidates}`)}</p>}
+            {!issue.evidence?.candidates?.some(c => c.choice) && issue.counts?.bank_candidates != null && <p className="my-1 text-sm text-ink-2">{uiText(`银行候选 ${issue.counts.bank_candidates} 笔`, `Bank matches ${issue.counts.bank_candidates}`)}</p>}
+            {!issue.evidence?.candidates?.some(c => c.choice) && issue.counts?.wallet_candidates != null && <p className="my-1 text-sm text-ink-2">{uiText(`钱包候选 ${issue.counts.wallet_candidates} 笔`, `Wallet matches ${issue.counts.wallet_candidates}`)}</p>}
             {!issue.evidence?.candidates?.some(c => c.choice) && !!issue.required_evidence?.length && <div className="my-1 text-sm text-ink-2">
               <span className="font-bold">{uiText('需要核对的凭证', 'Documents to check')}</span>
               <ul className="m-0 list-none space-y-1.5 p-0">
@@ -211,12 +209,12 @@ export function PaymentReconciliationIssues({ report, month, hostedRerun, onView
             <IssueEvidence issue={issue} choose={choose} pending={pending} expanded={open || !inspect || Boolean(issue.evidence?.candidates?.some(c => c.choice))} />
           </div>)}
         </div>
-        {missing && <p role="status" className="text-sm text-warn">{uiText("原确认条目「", "The original item “")}{missing}{uiText("」不在当前队列中，没有打开其他条目。", "” is no longer in this queue. No other item was opened.")}</p>}
+        {missing && <p role="status" className="text-sm text-warn">{uiText("原确认条目「", "The original item “")}{missing}{uiText("」不在待核对记录中。", "” is no longer pending.")}</p>}
         {repair && (!hostedRerun || needsInstructions) && <div className="mt-3 flex flex-wrap items-center gap-2">
           {hostedRerun
-            ? <span className="text-tiny text-ink-3">{uiText(`请在本页补充对应原始流水，再点上方「${hostedRerun}」。`, `Add the original statements here, then select “${hostedRerun}” above.`)}</span>
+            ? <span className="text-tiny text-ink-3">{uiText(`补充原始流水后，点击「${hostedRerun}」。`, `Add the original transactions, then select “${hostedRerun}”.`)}</span>
             : <><Button type="button" size="sm" variant="outline" onClick={() => navigate(`${BASE}/month/${encodeURIComponent(month)}?step=1`)}>{uiText('前往账单上传', 'Upload statements')}</Button>
-              {extract && needsInstructions && <span className="text-tiny text-ink-3">{uiText('请补充对应原始流水后重新识别。', 'After uploading the missing statements, process them again.')}</span>}</>}
+              {extract && needsInstructions && <span className="text-tiny text-ink-3">{uiText('补充原始流水后重新识别。', 'Add the original records and process again.')}</span>}</>}
         </div>}
       </SectionBody>
     </div>

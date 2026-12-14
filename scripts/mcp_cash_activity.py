@@ -35,15 +35,15 @@ def _categories(flow, direction):
     return groups
 
 
-def _transaction_page(data, page, revision, period, total=None):
+def _transaction_page(data, page, revision, period, currency, total=None):
     part = data.get("transactions") or {}
     source = data.get("source") or {}
     if (source.get("kind") != "current_ledger" or not revision or source.get("revision") != revision
             or part.get("source_revision") != revision or data.get("period") != period):
         raise ValueError("收付期间或账本版本已变化，请从第一页重新查询。")
-    if (data.get("currency") != "CNY" or data.get("flow", {}).get("basis") != "actual_cash"
+    if (not currency or data.get("currency") != currency or data.get("flow", {}).get("basis") != "actual_cash"
             or part.get("date_range") != {"from": period["from"], "to": period["to"]}):
-        raise ValueError("未取得同期间的人民币实际收付明细。")
+        raise ValueError("未取得同期间、同本位币的实际收付明细。")
     size, count = part.get("size"), part.get("total")
     if (type(size) is not int or size != _PAGE_SIZE or type(count) is not int or count < 0
             or total is not None and count != total or part.get("page") != page
@@ -124,7 +124,8 @@ def get_cash_breakdown(api, direction, date_from=None, date_to=None, category=No
         raise ValueError("收付期间或账本版本已变化，请从第一页重新查询。")
     if date_from is not None and (period["from"], period["to"]) != (date_from, date_to):
         raise ValueError("账本返回的日期范围与指定期间不一致。")
-    first_page = _transaction_page(first, 1, stamp, period)
+    currency = first.get("currency")
+    first_page = _transaction_page(first, 1, stamp, period, currency)
     groups = _categories(flow, direction)
     selected_total = flow[direction]
     if category is not None:
@@ -139,7 +140,7 @@ def get_cash_breakdown(api, direction, date_from=None, date_to=None, category=No
     all_native, selected_native = defaultdict(Decimal), defaultdict(Decimal)
     for page in range(1, first_page["pages"] + 1):
         part = first_page if page == 1 else _transaction_page(
-            api.get("/api/daily-view", page=page, **query), page, stamp, period, first_page["total"])
+            api.get("/api/daily-view", page=page, **query), page, stamp, period, currency, first_page["total"])
         for row in part["rows"]:
             legs = _cash_legs(row, direction)
             if legs is None:
@@ -176,7 +177,7 @@ def get_cash_breakdown(api, direction, date_from=None, date_to=None, category=No
     native = None if amounts is None else {ccy: format(n, "f") for ccy, n in sorted(amounts.items())}
 
     end = offset + limit
-    return {"book": api.book_label, "basis": "actual_cash", "direction": direction, "currency": "CNY",
+    return {"book": api.book_label, "basis": "actual_cash", "direction": direction, "currency": currency,
             "period": _pick(period, "from", "to", "today", "empty", "has_activity"), "source": _pick(source, "kind", "revision"),
             "category": category, "period_total_cny": flow[direction], "selected_total_cny": selected_total,
             "by_currency": native, "categories": groups,

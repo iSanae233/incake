@@ -1,14 +1,3 @@
-
-
-
-
-
-
-
-
-
-
-
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '../ui/select'
@@ -17,13 +6,13 @@ import { fieldInvalidProps } from '../Field'
 export function FilterSelect({
   value, onChange, placeholder, items, className = 'w-44', disabled, selectedLabel, label, size = 'compact', wrapLabels, 'aria-invalid': invalid,
 }: {
-   
+
   value: string
   onChange: (v: string) => void
-   
+
   placeholder: string
   items: { value: string; label: string }[]
-   
+
   className?: string
   disabled?: boolean
   selectedLabel?: string

@@ -53,7 +53,6 @@ export type FormatTarget = {
 export type FormatDirectory = {
   status: 'ready' | 'offline' | 'unconfigured' | 'empty' | 'unavailable' | 'expired'
   revision: string
-  check_due: boolean
   formats: StatementFormat[]
   accounts: FormatTarget[]
 }
@@ -80,7 +79,7 @@ const product = (value: string) => value === 'deposit' || value === 'credit_card
 const strings = (items: unknown): items is string[] => Array.isArray(items) && items.every(i => typeof i === 'string')
 const revision = (value: number) => Number.isSafeInteger(value) && value > 0
 const amount = (value: string) => typeof value === 'string' && /^-?\d+(?:\.\d+)?$/.test(value)
-const invalid = () => new ApiError(502, '账单格式读取不完整，请重新读取。')
+const invalid = () => new ApiError(502, '账单格式不完整，请刷新。')
 
 export const formatKey = (format: StatementFormat) => JSON.stringify([format.format_id, format.revision, format.mapping_sha256])
 export const installed = (format: StatementFormat) => format.installed_revision === format.revision

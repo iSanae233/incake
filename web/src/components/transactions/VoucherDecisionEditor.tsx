@@ -12,8 +12,6 @@ import type { BusinessEdit } from '../../api/correctionTypes'
 import type { VoucherRef } from '../../api/contracts/voucherReference'
 import { corrections, type VoucherProjectionQuery } from '../../api/corrections'
 
-
-
 import { DecisionEditor } from './DecisionEditor'
 export function VoucherDecisionEditor({
   business,
@@ -63,8 +61,7 @@ export function VoucherDecisionEditor({
   const reloadQueue = async () => {
     if (canRead && !canRead()) return null
     try {
-       
-       
+
       const result = await corrections.voucher(reference.locator, projection)
       if (readContext() !== context || (canRead && !canRead())) return null
       const fresh = result.business_edit
@@ -102,7 +99,7 @@ export function VoucherDecisionEditor({
     }
   }, [context])
   if (!business.available || !group || !entry.current)
-    return <Banner tone="warn">{business.reason || uiText("原业务当前不可修改，请重新核对来源。", "Review the source before editing the original transaction.")}</Banner>
+    return <Banner tone="warn">{business.reason || uiText("暂不能修改，请核对原业务。", "Check the original transaction before editing.")}</Banner>
   const names = [
     ...group.actions.category_accounts,
     ...(group.actions.counter_accounts ?? []),

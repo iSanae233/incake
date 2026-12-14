@@ -4,7 +4,6 @@ import { localDate, monthDates } from '../lib/datePeriod'
 
 type Selection = { kind: 'months' | 'dates'; from: string; to: string } | { kind: 'all' }
 
- 
 export function useDailySelection() {
   const today = localDate()
   const month = today.slice(0, 7)

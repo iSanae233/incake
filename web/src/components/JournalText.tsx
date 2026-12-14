@@ -3,8 +3,6 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from './ui/popover'
 import { Button } from './ui/button'
 
-
-
 export function JournalText({ label, preview, previewContent, children, unavailable = false, copyText }: {
   label: string
   preview: string
@@ -43,7 +41,7 @@ export function JournalText({ label, preview, previewContent, children, unavaila
     <PopoverContent align="start" className="w-[min(36rem,calc(100vw-2rem))] whitespace-normal [overflow-wrap:anywhere]">
       <PopoverTitle>{label}</PopoverTitle>
       <div className="mt-2 space-y-2 whitespace-pre-wrap select-text">{children ?? (preview || '—')}</div>
-      {unavailable && <p className="mb-0 mt-2 text-min text-ink-3">{uiText("此版本未提供完整对方或摘要。", "The full counterparty or memo is unavailable in this version.")}</p>}
+      {unavailable && <p className="mb-0 mt-2 text-min text-ink-3">{uiText("此版本缺少完整对方或摘要。", "Incomplete payee or description in this version.")}</p>}
       {copyText && <div className="mt-3 flex flex-wrap items-center gap-2">
         <Button size="sm" variant="outline" onClick={async () => {
           try {

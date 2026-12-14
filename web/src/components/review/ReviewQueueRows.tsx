@@ -27,12 +27,6 @@ function decisionBadgeCn(g: QueueGroup, cnOf: (account: string) => string): stri
   return decisionSummary(g, cnOf)
 }
 
-
-
-
-
-
-
 export function DoneList({ done, cnOf, onOpen, onUndo, disabled }: {
   disabled: boolean
   done: QueueGroup[]
@@ -42,7 +36,6 @@ export function DoneList({ done, cnOf, onOpen, onUndo, disabled }: {
 }) {
   const { t: uiText } = useI18n()
   const [open, setOpen] = useState(false)
-  
 
   const [asking, setAsking] = useState<string | null>(null)
   const paged = usePaged(done)
@@ -113,7 +106,7 @@ function classifiedPurpose(group: QueueGroup, cnOf: (account: string) => string)
   if (group.decision_kind !== 'rule' && group.decision_kind !== 'category' && !group.classified_projection) {
     return decisionSummary(group, cnOf)
   }
-   
+
   const row = group.rows[0]
   const account = group.decision.account || group.rule_classification?.account || row?.counter_account
   if (!account) return decisionSummary(group, cnOf)
@@ -211,8 +204,6 @@ export function ClassifiedList({ groups, selected, renderGroup, cnOf, unsaved, o
   </Section>
 }
 
-
-
 export function CollapsedRow({ g, cnOf, onOpen }: {
   g: QueueGroup
   cnOf: (account: string) => string
@@ -224,9 +215,7 @@ export function CollapsedRow({ g, cnOf, onOpen }: {
   const approved = isApprovedPurpose(g)
   const badge = !approved && g.resolved ? decisionBadgeCn(g, cnOf) : ''
   return (
-     
-     
-     
+
     <><button type="button" onClick={onOpen} data-queue-row data-queue-id={g.id}
             className={`${ROW} ${hasTransactionMoney(r) ? 'h-auto! min-h-14 py-2' : ''} transition-colors hover:bg-bg-neutral`}>
       <span className="min-w-0 flex-1">
@@ -245,9 +234,7 @@ export function CollapsedRow({ g, cnOf, onOpen }: {
         {badge
           ? <Badge variant={g.pending_valuation ? 'warn' : 'ok'}>{badge}</Badge>
           : (
-             
-             
-             
+
             <span className="text-ink-3">
               {g.duplicate_count > 1 ? `${g.duplicate_count} 笔合并` : (r?.account_cn || '—')}
             </span>

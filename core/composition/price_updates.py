@@ -80,7 +80,7 @@ def ensure_historical_rates(root, entries, through, fetch):
 
 
 def _reporting_fixing_needed(root, day, through, currency, queries):
-    from core.currency_coverage import missing_native_fixings
+    from core.currency_coverage import missing_fixings_through
     from core.contracts.period import month_last_day
     from core.domain.market_prices import exchange_rates
     from core import reporting_integrity
@@ -93,7 +93,8 @@ def _reporting_fixing_needed(root, day, through, currency, queries):
         return False
     entries = queries.load(root).entries
     configured = queries.report_files.policy_files.currencies(root)
-    if currency in missing_native_fixings(entries, configured, cutoff).get(day.isoformat(), ()):
+    document = queries.report_files.policy_files.optional_projection(root) or {}
+    if currency in missing_fixings_through(entries, configured, cutoff, document).get(day.isoformat(), ()):
         return True
     if day != month_last_day(through):
         return False

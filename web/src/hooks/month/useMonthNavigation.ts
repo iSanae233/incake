@@ -8,7 +8,6 @@ import { monthStepHref, parseView, STEP_PARAM, type MonthView } from '../../lib/
 
 export interface MonthNavigationIntent { count: number; view: MonthView }
 
-
 export function useMonthNavigation(month: string, workflow: MonthWorkflow | null) {
   const stepParam = useQueryParam(STEP_PARAM), sourceId = useQueryParam('source_id')
   const returnStep = useQueryParam('return_step')

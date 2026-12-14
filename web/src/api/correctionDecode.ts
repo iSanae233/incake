@@ -13,7 +13,7 @@ export function validAccountingEffect(value: unknown): value is CorrectionPrevie
     && (!Object.hasOwn(value, 'financial_changed') || typeof value.financial_changed === 'boolean')
 }
 const nonempty = (value: unknown): value is string => text(value) && value.trim().length > 0
- 
+
 export function matchesCorrectionRead(value: unknown, expectedId: string | null): boolean {
   return nonempty(expectedId) && record(value) && record(value.correction)
     && value.correction.id === expectedId && nonempty(value.correction.revision)
@@ -32,7 +32,6 @@ export function matchesCorrectionRead(value: unknown, expectedId: string | null)
     && Array.isArray(value.history) && strings(value.allowed_actions)
 }
 
-
 export function validCommittedCorrectionExecution(value: unknown): value is CorrectionExecution {
   return record(value) && nonempty(value.execution_id) && (value.run_id === null || nonempty(value.run_id))
     && value.state === 'completed' && value.committed === true && nonempty(value.phase)
@@ -42,7 +41,6 @@ export function validCommittedCorrectionExecution(value: unknown): value is Corr
     && typeof value.result.retention_pending === 'boolean' && record(value.result.retention)
     && (!Object.hasOwn(value, 'accounting_effect') || validAccountingEffect(value.accounting_effect))
 }
-/* shrink */
 
 export function correctionFinancialChange(detail: CorrectionDetail | null | undefined, expectedId?: string | null): boolean | undefined {
   if (!detail || !matchesCorrectionRead(detail, expectedId ?? detail.correction?.id)) return undefined
@@ -51,8 +49,7 @@ export function correctionFinancialChange(detail: CorrectionDetail | null | unde
     return validCommittedCorrectionExecution(execution) && typeof execution.accounting_effect?.financial_changed === 'boolean'
       ? execution.accounting_effect.financial_changed : undefined
   }
-   
-   
+
   if (detail.correction.state === 'executing' || detail.correction.state === 'recovery_required' || detail.execution !== null) return undefined
   const preview = detail.preview
   return preview?.correction_id === detail.correction.id && nonempty(preview.draft_revision) && preview.draft_revision === detail.correction.revision && validAccountingEffect(preview.accounting_effect)
@@ -149,8 +146,6 @@ function materialPreview(value: Row) {
       && (value.can_execute !== true || item.fields.opening.available)))
 }
 
-
-
 export function matchesIssuancePreview(detail: CorrectionDetail): boolean {
   const preview = detail.preview
   if (!preview) return true
@@ -166,7 +161,6 @@ export function matchesIssuancePreview(detail: CorrectionDetail): boolean {
   return !material || preview.can_execute !== true
 }
 
- 
 export function decodeCorrectionPreview(value: unknown): { ok: true; value: CorrectionPreview } | { ok: false; issues: string[] } {
   if (!record(value)) return { ok: false, issues: ['preview'] }
   const issues: string[] = []
@@ -198,6 +192,6 @@ export function decodeCorrectionPreview(value: unknown): { ok: true; value: Corr
     (value.no_changes !== true || value.can_execute === false), 'preview.no_changes')
   return issues.length ? { ok: false, issues } : { ok: true, value: value as unknown as CorrectionPreview }
 }
-export const PREVIEW_INCOMPLETE = '预览读取不完整，暂不能确认更新。'
+export const PREVIEW_INCOMPLETE = '预览不完整，请重新预览。'
 
-export const RECEIPT_INCOMPLETE = '执行结果尚未核实，请重新读取处理状态。'
+export const RECEIPT_INCOMPLETE = '更正结果未确认，请刷新进度。'

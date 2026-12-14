@@ -30,22 +30,6 @@ function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
   )
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
   return (
     <ToastPrimitive.Root
@@ -231,6 +215,5 @@ function Toaster({
     </ToastProvider>
   )
 }
-
 
 export { Toaster }

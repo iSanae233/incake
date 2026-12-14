@@ -43,7 +43,7 @@ function LineChart({ points, series, label, mode, axisUnit }: {
     return reading && value !== null ? [{ reading, value }] : []
   })
   const values = readings.map(item => item.value)
-   
+
   const scale = Math.max(...values.map(Math.abs)) || 1
   const plot = values.map(v => v / scale)
   if (mode === 'returns') plot.push(0)
@@ -110,7 +110,7 @@ function LineChart({ points, series, label, mode, axisUnit }: {
             focus(event.key === 'Home' ? 0 : event.key === 'End' ? points.length - 1 :
               Math.max(0, Math.min(points.length - 1, current + (event.key === 'ArrowLeft' ? -1 : 1))))
           }}>
-          <desc>{t('左右方向键查看相邻数据点，也可轻触曲线查看数值。', 'Use the arrow keys or tap the chart to inspect individual values.')}</desc>
+          <desc>{t('用左右方向键或轻触曲线查看数值。', 'Use the left and right keys or tap the chart for values.')}</desc>
           {mode === 'trend' && <defs><linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
             <stop offset="0" stopColor="var(--color-chart-area)" stopOpacity=".22"/>
             <stop offset="1" stopColor="var(--color-chart-area)" stopOpacity="0"/>
@@ -209,8 +209,6 @@ function FlowChart({ data, label }: { data: ChartData['flow']; label: string }) 
   }
   if (center) positions.set(center.id, { x: w / 2, y: top + (body - band) / 2, height: band })
 
-   
-   
   const offsets = (start: 'from' | 'to', end: 'from' | 'to') => {
     const cursor = new Map<string, number>()
     const result = new Map<string, number>()
@@ -272,7 +270,7 @@ function ExposureChart({ items, label }: { items: ChartReading[]; label: string 
       <div key={item.id} data-expo-sign={item.sign} className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-center gap-x-3 gap-y-1">
         <dt className="break-all text-min text-ink-2">{item.label}</dt>
         <dd className="m-0 min-w-0"><Amount weight="normal" size="table" tone="none"
-          overflow="scroll" scrollLabel={t(item.label + '资产减负债（折合人民币）', item.label + ' net assets (CNY)')}>{item.amount.display.replace(/ CNY$/, '')}</Amount></dd>
+          overflow="scroll" scrollLabel={t(item.label + '资产减负债', item.label + ' net assets')}>{item.amount.display.replace(' ' + item.amount.unit, '')}</Amount></dd>
         <dd aria-hidden="true" className="m-0 col-span-2 grid h-1.5 grid-cols-2 rounded-pill bg-bg-neutral">
           <span className="flex justify-end">
             {item.sign === 'negative' && <span style={{ width: `${Number(item.share ?? 0) * 100}%`, background: color[item.token] }}/>}

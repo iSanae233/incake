@@ -165,7 +165,7 @@ export function DoubleEntryFields({ value, onChange, optionsRead, target, disabl
     </Field>
     {optionsRead.error && <Banner tone="warn">{optionsRead.error}<Button type="button" variant="outline" size="sm" onClick={optionsRead.retry}>{uiText("重试读取科目", "Reload accounts")}</Button></Banner>}
     {optionsRead.busy && <p role="status" className="m-0 text-min text-ink-3">{uiText("正在读取可用科目…", "Loading accounts…")}</p>}
-    {accounts && !accounts.length && <Banner tone="warn">{uiText("当前没有可用的往来记账科目。可在建账登记中维护科目。", "No eligible counterparty accounts. Add one under Opening balances.")}</Banner>}
+    {accounts && !accounts.length && <Banner tone="warn">{uiText("暂无往来科目，请在建账登记中添加。", "Add a counterparty account in Ledger setup.")}</Banner>}
     {optionsRead.data && !accounts && <Banner tone="warn">{uiText("没有读取到可用的往来科目。", "Could not load counterparty accounts.")}<Button variant="outline" size="sm" onClick={optionsRead.retry}>{uiText("重试读取科目", "Reload accounts")}</Button></Banner>}
     <TransactionFormGrid>
       <LedgerChoice label={uiText(selected.debitLabel, debitLabel)} accountLabel={labelFor} choices={choicesFor('debit', selected.debit)} value={value.debit.account}
@@ -176,7 +176,7 @@ export function DoubleEntryFields({ value, onChange, optionsRead, target, disabl
     <Field label={uiText("凭证对方", "Payee")}><Input value={value.payee ?? ''} disabled={locked} onChange={event => change({ payee: event.target.value })}/></Field>
     <Field label={uiText("摘要", "Memo")}><Input value={value.note ?? ''} disabled={locked} onChange={event => change({ note: event.target.value })}/></Field>
     {original && !value.settlements?.length && <p role="status" className="m-0 text-min text-ink-2">
-      {uiText("保存后将按本笔原币重新记账，替代原凭证的跨币抵扣。", "Saving will replace the original currency offset with an entry in the transaction currency.")}
+      {uiText("保存后按原币重新记账，替代跨币抵扣。", "Saving replaces cross-currency offsets with the original currency.")}
     </p>}
     {failure?.key === key && <Banner tone="bad">{failure.message}
       <Button type="button" size="sm" variant="outline" disabled={locked || busy} onClick={() => retryPreview(retry + 1)}>{uiText("重新核对", "Review again")}</Button>
@@ -192,7 +192,7 @@ function LedgerChoice({ label, choices, value, disabled, onChange, accountLabel 
 }) {
   const { t: uiText } = useI18n()
   const selected = choices.find(choice => choice.account === value)
-  return <Field label={label} error={value && !selected && !disabled ? uiText('此科目不在当前选项中，请重选。', 'This account is unavailable. Select a different account.') : undefined}>
+  return <Field label={label} error={value && !selected && !disabled ? uiText('科目不可用，请重选。', 'Choose another account.') : undefined}>
     <Select items={choices.map(choice => ({ value: choice.account, label: accountLabel(choice) }))}
       value={selected ? value : null} disabled={disabled} onValueChange={account => { if (account) onChange(account) }}>
       <SelectTrigger aria-label={label} className="w-full">

@@ -1,6 +1,5 @@
 import { useI18n } from "../i18n"
 import { TransactionFormGrid } from './TransactionForm'
- 
 
 import type { AccountGroup, ExternalPurposeDecision } from '../api/types'
 import { AccountPicker } from './AccountPicker'
@@ -23,7 +22,7 @@ export function ExternalPurposeFields({
   const accountError = fieldError?.('account')
 
   return (
-    <TransactionFormGrid><p className="col-span-full m-0 text-min text-ink-3">{uiText("按消费用途记费用，不登记中转账户。", "Record the expense by purpose without adding an intermediary account.")}</p>
+    <TransactionFormGrid><p className="col-span-full m-0 text-min text-ink-3">{uiText("按用途记费用，不登记中转账户。", "Record the expense by purpose, excluding the intermediary account.")}</p>
       <Field label={uiText("费用类别", "Expense category")} error={accountError ?? undefined}>
         <AccountPicker groups={expenseGroups} value={value?.account ?? ''} disabled={disabled}
                        onPick={(account) => onChange({

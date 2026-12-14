@@ -1,37 +1,3 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import { useEffect, useRef } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
 
@@ -40,9 +6,9 @@ import { scrollElementIntoView, scrollToTop } from './scroll'
 export function enterSubmits(run: () => void, blocked = false) {
   return {
     onSubmit: (e: FormEvent<HTMLFormElement>) => {
-       
+
       if (e.target !== e.currentTarget) return
-       
+
       e.preventDefault()
       if (blocked) return
       run()
@@ -55,28 +21,9 @@ export function enterSubmits(run: () => void, blocked = false) {
   }
 }
 
-
-
-
-
-
-
-
-
-
-
-
 const FORM_ERROR_ATTR = 'data-form-error'
 
- 
 export const formErrorAttrs: Record<string, true> = { [FORM_ERROR_ATTR]: true }
-
-
-
-
-
-
-
 
 export function useScrollToFirstError<T extends HTMLElement = HTMLDivElement>(
   trigger: unknown,

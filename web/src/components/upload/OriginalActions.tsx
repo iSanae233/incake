@@ -24,7 +24,7 @@ export function RemoveOriginal({ month, file, disabled, onConfirm }: {
       onClick={() => setArmed(file)}>{t('删除', 'Remove')}</Button>
   }
   return <div role="group" className="flex min-w-0 flex-col gap-2 rounded-input bg-neg-bg px-3 py-2">
-    <span className="text-sm text-neg">{t('删除这份原件？此操作无法撤销。', 'Remove this original? This cannot be undone.')}</span>
+    <span className="text-sm text-neg">{t('删除这份原件？无法撤销。', 'Delete this original permanently?')}</span>
     <OriginalLabel month={month} file={armed} />
     <div className="flex flex-wrap gap-2">
       <Button type="button" size="sm" variant="outline" disabled={disabled}
@@ -56,7 +56,7 @@ export function ConfirmReplacement({ month, pending, current, busy, onCancel, on
       </span>
       <OriginalLabel month={month} file={original} />
     </> : <span role="alert" className="text-sm text-warn">
-      {t('无法确认原件版本，请刷新页面核对后重新选择文件。', 'Refresh to check the current original, then choose the file again.')}
+      {t('原件版本不明，刷新后请重选文件。', 'Refresh to verify the original, then reselect the file.')}
     </span>}
     <span className="flex flex-wrap gap-2">
       <Button type="button" size="sm" disabled={busy || !matches}

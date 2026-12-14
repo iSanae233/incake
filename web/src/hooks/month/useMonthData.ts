@@ -12,8 +12,6 @@ export const postingRecovery = (workflow: MonthWorkflow | null) =>
   workflow?.blockers.find(item => item.id === 'root_write' && item.code === 'apply_recovery_required')
 export const monthlyRun = (run: { stage: string }) => !run.stage.startsWith('correction_')
 
-
-
 export function useMonthData(month: string) {
   const [status, setStatus] = useState<MonthDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -36,7 +34,7 @@ export function useMonthData(month: string) {
       setStatus(data); setError(null); locked.current = false
       return data
     } catch (failure) {
-      if (current()) { setFailed(true); setError(publicErrorMessage(failure, '暂时无法读取月份状态，请重试。')) }
+      if (current()) { setFailed(true); setError(publicErrorMessage(failure, '无法读取月结进度，请重试。')) }
       return null
     } finally { if (current()) setLoading(false) }
   }, [month])
@@ -45,7 +43,7 @@ export function useMonthData(month: string) {
     const current = () => monthNow.current === month && seq === sourceSeq.current && context === readContext()
     setDirectoryError(null)
     try { const data = await monthApi.sources(month); if (current()) { setDirectory(data); return data } }
-    catch (failure) { if (current()) setDirectoryError(failure instanceof ApiError ? failure.detail : '来源目录读取失败，请重试。') }
+    catch (failure) { if (current()) setDirectoryError(failure instanceof ApiError ? failure.detail : '无法读取资料清单，请重试。') }
     return null
   }, [month])
   useEffect(() => { void reload() }, [reload])

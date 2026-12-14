@@ -5,7 +5,6 @@ import { Field } from './Field'
 import { Input } from './ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
 
- 
 export function IncomingDecisionFields({ kind, candidates, target, note, disabled, onChange, fieldError, onCreate }: {
   kind: 'refund' | 'borrowing'
   candidates: QueueNamedAccount[]
@@ -34,7 +33,7 @@ export function IncomingDecisionFields({ kind, candidates, target, note, disable
       </SelectItem>)}</SelectContent>
     </Select>
     {candidates.length === 0 && <p className="col-span-full m-0 text-tiny text-ink-3">
-      {kind === 'refund' ? uiText("没有可用的原费用类别，请核对账户设置。", "No eligible expense categories. Check account settings.") : uiText("没有可用的欠款账户，请核对账户设置。", "No eligible liability accounts. Check account settings.")}
+      {kind === 'refund' ? uiText("无可用原费用类别，请核对账户设置。", "Check account settings for the original expense category.") : uiText("无可用欠款账户，请核对账户设置。", "Check account settings for a debt account.")}
     </p>}
 
     <Field label={kind === 'refund' ? uiText("退款说明", "Refund details") : uiText("用途说明", "Payment purpose")} hint={uiText("请填写说明，随本笔确认保存", "Add a note to save with this decision")}

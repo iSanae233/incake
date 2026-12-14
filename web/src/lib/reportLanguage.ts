@@ -1,7 +1,6 @@
 import type { ExportTable } from '../api/types'
 import type { Locale, Message, Translate } from '../i18n'
 
- 
 export const reportLanguage = (locale: Locale): { locale?: 'en' } => locale === 'en' ? { locale } : {}
 
 const tableTitles: Record<ExportTable, Message> = {

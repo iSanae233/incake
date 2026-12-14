@@ -3,42 +3,6 @@ import { useI18n, type Translate } from "../i18n"
 import { formatSourceAmount, isPostingQuantity } from '../lib/presentation/amount'
 import { archiveVersionLabel } from '../lib/archivePresentation'
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import { useCallback, useEffect, useState } from 'react'
 
 import { accountsApi } from '../api/accounts'
@@ -66,9 +30,6 @@ import { isManageableSubject } from '../lib/accountDirectory'
 import { enterSubmits } from '../lib/form'
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip'
 
-
-
-
 export const ACTIONS: AccountActionCap[] =
   ['can_rename', 'can_close', 'can_reopen', 'can_delete']
 
@@ -79,8 +40,6 @@ export const ACT_OF: Record<AccountActionCap, Act> = {
   can_reopen: 'reopen', can_delete: 'delete',
 }
 
- 
-
 export function KV({ k, children }: { k: string; children: React.ReactNode }) {
   return (
     <div className="contents">
@@ -90,7 +49,6 @@ export function KV({ k, children }: { k: string; children: React.ReactNode }) {
   )
 }
 
- 
 function Sec({ title, meta, children }: {
   title: string; meta?: React.ReactNode; children: React.ReactNode
 }) {
@@ -104,8 +62,6 @@ function Sec({ title, meta, children }: {
     </section>
   )
 }
-
-
 
 function Snippet({ text }: { text: string }) {
   const { t: uiText } = useI18n()
@@ -128,15 +84,11 @@ export function Acct({ name }: { name: string }) {
   return <code className={codeCls}>{name}</code>
 }
 
- 
 function balanceText(b: Record<string, string>, t: Translate) {
   const rows = Object.entries(b)
   if (!rows.length) return '0'
   return rows.map(([ccy, v]) => `${formatSourceAmount(v, ccy, isPostingQuantity(ccy))} ${ccy}`).join(t('、', ', '))
 }
-
-
-
 
 export function CapButton({ a, cap, onClick }: {
   a: RegistryAccount; cap: AccountActionCap; onClick: () => void
@@ -154,8 +106,7 @@ export function CapButton({ a, cap, onClick }: {
   }
 
   const why = a.capability_reasons?.[cap]
-   
-   
+
   const grey = (
     <span className="inline-flex">
       <Button size="sm" variant={danger ? 'danger' : 'outline'} disabled>{label}</Button>
@@ -170,17 +121,13 @@ export function CapButton({ a, cap, onClick }: {
   )
 }
 
- 
-
-
-
 const CTRL_RE = /[\u0000-\u001f\u007f-\u009f]/
 
 function nameProblem(v: string, t: Translate): string | null {
-  if (CTRL_RE.test(v)) return t('名称不能包含换行或控制字符。', 'Remove line breaks and control characters.')
+  if (CTRL_RE.test(v)) return t('名称不能含换行或控制字符。', 'Remove line breaks and control characters.')
   const name = v.trim()
   if (!name) return t('请输入名称。', 'Enter a name.')
-  if (name.length > ACCOUNT_NAME_MAX) return t(`名称最多 ${ACCOUNT_NAME_MAX} 个字。`, `Use up to ${ACCOUNT_NAME_MAX} characters.`)
+  if (name.length > ACCOUNT_NAME_MAX) return t(`名称最多 ${ACCOUNT_NAME_MAX} 字。`, `Up to ${ACCOUNT_NAME_MAX} characters.`)
   return null
 }
 
@@ -215,9 +162,6 @@ function RenameDialog({ a, onClose, onDone }: {
           <DialogTitle className="wrap-anywhere pr-6">{uiText(`修改「${a.name}」`, `Rename “${a.name}”`)}</DialogTitle>
         </DialogHeader>
 
-        {
-
-}
         <form {...enterSubmits(submit, busy || !!bad || v === a.name)}
               className="contents">
 
@@ -240,8 +184,6 @@ function RenameDialog({ a, onClose, onDone }: {
     </Dialog>
   )
 }
-
- 
 
 function CloseDialog({ a, what, onClose, onDone }: {
   a: RegistryAccount; what: 'close' | 'reopen'
@@ -274,7 +216,7 @@ function CloseDialog({ a, what, onClose, onDone }: {
               ? uiText(`停用「${a.name}」？`, `Deactivate “${a.name}”?`)
               : uiText(`重新启用「${a.name}」？`, `Reactivate “${a.name}”?`)}
           </DialogTitle>
-          {!res && stop && <DialogDescription>{uiText('从停用日开始不再记账，之后可重新启用。', 'Posting stops on this date. You can reactivate the account later.')}</DialogDescription>}
+          {!res && stop && <DialogDescription>{uiText('停用日起停止记账，可重新启用。', 'Posting stops on this date. You can reactivate later.')}</DialogDescription>}
         </DialogHeader>
 
         {err && <Alert tone="bad">{err}</Alert>}
@@ -296,7 +238,7 @@ function CloseDialog({ a, what, onClose, onDone }: {
                 <span className="text-min text-ink-3">{uiText("停用日", "Deactivation date")}</span>
                 <DateInput label={uiText("停用日", "Deactivation date")} value={date} onChange={setDate}/>
                 <span className="text-tiny text-ink-3">
-                  {uiText("停用日及以后的新增流水会阻止结账。", "Entries dated on or after this day block month-end close.")}
+                  {uiText("停用日起如有新流水，无法结账。", "New transactions from this date block closing.")}
                 </span>
               </label>
             )}
@@ -319,9 +261,6 @@ function CloseDialog({ a, what, onClose, onDone }: {
     </Dialog>
   )
 }
-
-
-
 
 function CloseOutcome({ r, stop }: { r: AccountCloseResult; stop: boolean }) {
   const { t: uiText } = useI18n()
@@ -379,8 +318,6 @@ function CloseOutcome({ r, stop }: { r: AccountCloseResult; stop: boolean }) {
   )
 }
 
- 
-
 function DeleteWizard({ a, onClose, onDone }: {
   a: RegistryAccount; onClose: () => void; onDone: () => void
 }) {
@@ -422,8 +359,8 @@ function DeleteWizard({ a, onClose, onDone }: {
               : uiText(`删除「${a.name}」？`, `Delete “${a.name}”?`)}
           </DialogTitle>
           {!res && <DialogDescription>{uiText(
-            '删除不可撤销，账户不能重新启用。历史交易、报表和已收账单都会保留。',
-            'Deletion is permanent. You cannot reactivate this account. Past transactions, reports and saved statements will remain.'
+            '删除后无法重新启用。保留历史交易、报表和已收账单。',
+            'Deleted accounts cannot be reactivated. Past transactions, reports and saved statements are kept.'
           )}</DialogDescription>}
         </DialogHeader>
         <div className="grid min-w-0 gap-4 wrap-anywhere">
@@ -483,7 +420,7 @@ function PlanView({ p, owner }: { p: DeletePlan; owner: RegistryAccount }) {
   const blocked = p.accounts.filter(row => row.balance_gate && Object.keys(row.balance).length)
   return <>
     {p.journal && <Alert tone="warn">
-      <div>{t('上次删除尚未完成。', 'Deletion was interrupted.')}</div>
+      <div>{t('上次删除未完成。', 'Deletion incomplete.')}</div>
       <div>{t('生效日', 'Effective date')} {p.journal.date}</div>
       {p.journal.steps.map(step => {
         const account = p.accounts.find(row => step.id === 'account:' + row.account)
@@ -498,7 +435,7 @@ function PlanView({ p, owner }: { p: DeletePlan; owner: RegistryAccount }) {
       })}
     </Alert>}
     {p.blocked && <Alert tone="bad">
-      {blocked.length ? t('请先将以下余额逐项清零。', 'Clear each balance before deleting this account.') : p.blocked}
+      {blocked.length ? t('先清零以下余额。', 'Clear these balances first.') : p.blocked}
       {blocked.map(row => <div key={row.account} className="mt-1 flex flex-wrap gap-x-3">
         <span>{row.cn_l2 || row.account}</span><span>{balanceText(row.balance, t)}</span>
       </div>)}
@@ -509,10 +446,10 @@ function PlanView({ p, owner }: { p: DeletePlan; owner: RegistryAccount }) {
     </div>}
     {p.unchecks_source && <p className="m-0 text-sm">{t('停止收取这个账户的账单。', 'Statement imports will stop for this account.')}</p>}
     {p.credentials?.present && <p className="m-0 text-sm">{t(
-      `同时删除 ${p.credentials.name} 的连接凭据。`, `Saved credentials for ${p.credentials.name} will also be deleted.`
+      `同时删除 ${p.credentials.name} 的连接凭据。`, `Also deletes credentials for ${p.credentials.name}.`
     )}</p>}
     {p.instance && !p.credentials?.present && Object.values(p.instance.secrets).some(Boolean) &&
-      <p className="m-0 text-sm">{t('此账户保存的连接信息将被删除。', 'Saved connection details for this account will be removed.')}</p>}
+      <p className="m-0 text-sm">{t('同时删除已存的连接信息。', 'Also deletes saved connection details.')}</p>}
     {count > 0 && <details open={count > 1 || !!p.blocked}>
       <summary className="w-fit cursor-pointer text-sm text-ink-2">
         {t(`涉及 ${count} 个科目`, count === 1 ? '1 affected account' : `${count} affected accounts`)}
@@ -545,27 +482,23 @@ function PlanRow({ r, owner, duplicate }: { r: AccountPlanRow; owner?: RegistryA
   </div>
 }
 
-
-
 function DeleteOutcome({ r, owner, onRetry }: { r: DeleteResult; owner: RegistryAccount; onRetry: () => void }) {
   const { t: uiText } = useI18n()
   return (
     <>
       {r.incomplete ? (
         <Alert tone="warn">
-          {uiText("还没删完，可继续；已完成步骤不重做。", "Deletion is incomplete. Continue to finish the remaining steps.")}
+          {uiText("删除未完成，可继续。", "Continue to finish deleting.")}
           <Button size="sm" variant="secondary" className="mt-2" onClick={onRetry}>
             {uiText("核对并继续删除", "Review and resume deletion")}
           </Button>
         </Alert>
       ) : (
         <Alert tone="ok">
-          {uiText("已删除。历史记录保留，账户不能重新启用。", "Deleted. History is retained. This account cannot be reactivated.")}
+          {uiText("已删除，保留历史记录。账户无法重新启用。", "Account deleted permanently. History kept.")}
         </Alert>
       )}
 
-      {
-}
       {r.scope === 'account' && (
         <>
           <Sec title={uiText("账单收取", "Statement imports")}>
@@ -639,8 +572,6 @@ function DeleteOutcome({ r, owner, onRetry }: { r: DeleteResult; owner: Registry
   )
 }
 
- 
-
 type Check = Record<string, boolean>
 
 function EraseWizard({ a, onClose, onDone }: {
@@ -658,7 +589,7 @@ function EraseWizard({ a, onClose, onDone }: {
       .catch((e: ApiError) => setErr(e.detail))
   }, [a.id])
 
-  const items = plan ? sections(plan) : []
+  const items = plan ? sections(plan, uiText) : []
   const allChecked = items.length > 0 && items.every((s) => checks[s.key])
 
   const submit = () => {
@@ -676,20 +607,15 @@ function EraseWizard({ a, onClose, onDone }: {
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
-            {res ? uiText("彻底抹除的结果", "Permanent deletion results") : `让「${a.name}」从没在这本账里存在过`}
+            {res ? uiText("抹除结果", "Deletion results") : uiText(`彻底抹除「${a.name}」？`, `Permanently delete “${a.name}”?`)}
           </DialogTitle>
-          <DialogDescription>
-            {res ? uiText("下面是这次抹除的逐项结果。", "Review the outcome of each step.") : ''}
-          </DialogDescription>
+          {!res && <DialogDescription>{uiText("已出报表将移入回收站，无法在此恢复。", "Issued reports move to the trash. You can’t restore them here.")}</DialogDescription>}
         </DialogHeader>
 
         <div className="flex max-h-[60vh] flex-col gap-3.5 overflow-x-hidden overflow-y-auto scrollbar-thin pr-0.5">
           {err && <Alert tone="bad">{err}</Alert>}
           {res ? <EraseOutcome r={res} /> : plan ? (
             <>
-              <Alert tone="bad">
-                {uiText("唯一会动已出报表的操作；归档移入回收站，界面不提供恢复。", "This affects issued reports. Archives move to the trash and cannot be restored here.")}
-              </Alert>
               {items.map((s) => (
                 <label key={s.key} className="flex gap-2.5">
                   <input type="checkbox" className="mt-1 size-4 shrink-0 accent-bright"
@@ -697,7 +623,7 @@ function EraseWizard({ a, onClose, onDone }: {
                          onChange={(e) => setChecks((c) => ({ ...c, [s.key]: e.target.checked }))} />
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-bold text-ink">{s.title}</span>
-                    <span className="mt-0.5 block text-min leading-notes text-ink-3">{s.body}</span>
+                    {s.body && <span className="mt-0.5 block text-min leading-notes text-ink-3">{s.body}</span>}
                     {s.detail && (
                       <pre className="mt-1 max-h-40 overflow-auto rounded-input bg-bg-neutral px-3 py-2 text-tiny leading-normal text-ink-2 whitespace-pre-wrap">
                         {s.detail}
@@ -707,7 +633,7 @@ function EraseWizard({ a, onClose, onDone }: {
                 </label>
               ))}
               <div className="text-tiny leading-notes text-ink-3">
-                {uiText("受影响月份标「需重新入账」，不自动执行。 科目仍被引用，只停用不摘除。", "Affected months need reposting. Referenced accounts are deactivated and retained.")}
+                {uiText("受影响月份标「需重新入账」，需手动处理。仍有引用的科目仅停用。", "Affected months need reposting. Referenced accounts are deactivated and retained.")}
               </div>
             </>
           ) : !err && (
@@ -723,8 +649,8 @@ function EraseWizard({ a, onClose, onDone }: {
             <Button variant="secondary" onClick={onDone}>{uiText("知道了", "Got it")}</Button>
           ) : (
             <>
-              <Button variant="outline" disabled={busy} onClick={onClose}>{uiText("不抹除了", "Cancel")}</Button>
-              { }
+              <Button variant="outline" disabled={busy} onClick={onClose}>{uiText("取消", "Cancel")}</Button>
+
               <Button variant="danger-solid" disabled={!allChecked} loading={busy}
                       onClick={submit}>
                 {allChecked ? uiText("确认彻底抹除", "Permanently delete") : uiText("请逐项勾选", "Confirm each item")}
@@ -737,62 +663,40 @@ function EraseWizard({ a, onClose, onDone }: {
   )
 }
 
- 
-function sections(p: ErasePlan) {
-  const shared = p.channels.flatMap((c) => c.shared_accounts)
-  const months = p.months.map((m) => m.month)
+function sections(p: ErasePlan, t: Translate) {
+  const shared = p.channels.flatMap(c => c.shared_accounts)
+  const months = p.months.map(m => m.month)
   return [
     {
       key: 'account',
-      title: '这个账户会被停用',
-      body: `${p.account}${p.cn_l2 ? `（${p.cn_l2}）` : ''}，`
-        + `${p.closed ? `已于 ${p.closed_date} 停用` : '停用后不再接受新流水'}。`
-        + '已记的账不逐条删除。',
-      detail: '',
+      title: p.closed ? t(`已于 ${p.closed_date} 停用`, `Inactive since ${p.closed_date}`) : t('停用账户，停止接收新流水', 'Deactivate account and stop imports'),
+      body: t('保留已入账分录。', 'Posted entries are kept.'),
+      detail: p.account + (p.cn_l2 ? ` (${p.cn_l2})` : ''),
     },
     {
       key: 'files',
-      title: p.files.length
-        ? `删掉 ${p.files.length} 份原始账单`
-        : '没有可删的原始账单',
-      body: p.files.length
-        ? '删除后重新入账，流水不再出现。'
-          + (shared.length
-            ? `同一份账单还记着 ${shared.join('、')}，它们的流水会一起消失。`
-            : '')
-        : '没有对应的上传文件。',
-      detail: p.files.map((f) => `${f.month}  ${f.name}`).join('\n'),
+      title: p.files.length ? t(`删除 ${p.files.length} 份原始账单`, `Delete original statements (${p.files.length})`) : t('无原始账单', 'No original statements'),
+      body: p.files.length ? t('重新入账后不再包含这些流水。', 'Reposting excludes these transactions.')
+        + (shared.length ? t(`同时移除同一账单中 ${shared.join('、')} 的流水。`, ` This also removes transactions for ${shared.join(', ')} on shared statements.`) : '') : '',
+      detail: p.files.map(f => `${f.month}  ${f.name}`).join('\n'),
     },
     {
       key: 'months',
-      title: months.length
-        ? `${months.length} 个月份需要重新入账`
-        : '没有月份受影响',
-      body: months.length
-        ? '需你逐月重新入账并重出报表。'
-        : '这个账户还没有进过任何一个月的账。',
-      detail: months.join('、'),
+      title: months.length ? t(`${months.length} 个月需重新入账并重出报表`, `Repost and reissue reports for ${months.length} months`) : t('无受影响月份', 'No affected months'),
+      body: '',
+      detail: months.join(t('、', ', ')),
     },
     {
       key: 'archives',
-      title: p.archives.length
-        ? `清掉 ${p.archives.length} 版已出具的报表`
-        : '没有已出具的报表版本含这个账户',
-      body: p.archives.length
-        ? '报表归档会被移出账本目录。'
-        : '不用清理任何已出具的报表。',
-      detail: p.archives.map((a) => `${a.month}  ${archiveVersionLabel(a.archive)}`).join('\n'),
+      title: p.archives.length ? t(`移出 ${p.archives.length} 版已出报表`, `Remove issued reports (${p.archives.length})`) : t('无受影响报表', 'No affected reports'),
+      body: '',
+      detail: p.archives.map(a => `${a.month}  ${archiveVersionLabel(a.archive)}`).join('\n'),
     },
     {
       key: 'manual',
-      title: p.manual_entries.length
-        ? `有 ${p.manual_entries.length} 条手工记录，程序不动它们`
-        : '没有需要你自己处理的手工记录',
-      body: p.manual_entries.length
-        ? '程序不替你删，需自行处理。'
-        : '账本里没有你手写的、涉及这个账户的分录。',
-      detail: p.manual_entries
-        .map((m) => `${m.file}:${m.line}  ${m.context || m.text}`).join('\n'),
+      title: p.manual_entries.length ? t(`保留 ${p.manual_entries.length} 条手工记录`, `Keep manual entries (${p.manual_entries.length})`) : t('无手工记录', 'No manual entries'),
+      body: '',
+      detail: p.manual_entries.map(m => `${m.file}:${m.line}  ${m.context || m.text}`).join('\n'),
     },
   ]
 }
@@ -804,10 +708,10 @@ function EraseOutcome({ r }: { r: EraseResult }) {
   return (
     <>
       <Alert tone="ok">
-        <code className={codeCls}>{r.account}</code> {uiText("已彻底抹除：停用完成， 删掉", "Account deactivated. Removed")} {r.files.removed.length} {uiText("份原始账单， 清出", "source statements and")} {r.archives.length} {uiText("版已出具的报表。", "issued report versions.")}
+        <code className={codeCls}>{r.account}</code> {uiText("已移除", "Removed")} {r.files.removed.length} {uiText("份原始账单和", "source statements and")} {r.archives.length} {uiText("版已出报表。", "issued report versions.")}
       </Alert>
       {closed.mode === 'snippet' && (
-        <Sec title={uiText("账户还没真正停用", "Account is still active")} meta={closed.reason}>
+        <Sec title={uiText("账户尚未停用", "Account is still active")} meta={closed.reason}>
           <div className="text-min leading-notes text-ink-2">
             {uiText("把下面这段贴进", "Paste this into")} <code className={codeCls}>accounts.bean</code>
           </div>
@@ -822,28 +726,22 @@ function EraseOutcome({ r }: { r: EraseResult }) {
       )}
       {stale.length > 0 && (
         <Alert tone="warn">
-          {uiText("需你逐月重新入账并重出报表：", "Repost and reissue these months")}{stale.join('、')}。
+          {uiText("需重新入账并重出报表的月份", "Repost and reissue reports for")} {stale.join(uiText("、", ", "))}
         </Alert>
       )}
       {r.manual_entries.length > 0 && (
         <Alert tone="warn">
-          {uiText("另有", "Retained")} {r.manual_entries.length} {uiText("条你手写的分录仍留在账本里，程序没有碰它们。", "manual entries unchanged.")}
+          {uiText("另有", "Retained")} {r.manual_entries.length} {uiText("条手工分录保留。", "manual entries.")}
         </Alert>
       )}
     </>
   )
 }
 
-
-
-
-
-
- 
 export interface ActiveAct { id: string; what: Act }
 
 export function AccountActionDialogs({ a, act, onClose, onDone }: {
-   
+
   a: RegistryAccount | undefined
   act: ActiveAct | null
   onClose: () => void
@@ -863,8 +761,6 @@ export function AccountActionDialogs({ a, act, onClose, onDone }: {
     </>
   )
 }
-
-
 
 export function AccountActionButtons({ a, onAct }: {
   a: RegistryAccount; onAct: (what: Act) => void

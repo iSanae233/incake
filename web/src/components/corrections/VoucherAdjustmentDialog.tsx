@@ -109,8 +109,7 @@ export function VoucherAdjustmentDialog({ reference, entryId, month, source, pro
   const noteOnly = Boolean(available && data?.edit_form.business_mode === 'none' && data.edit_form.note.editable)
   const popup = useRef<HTMLDivElement>(null)
   const focusHandled = useRef(false)
-   
-   
+
   const focusNote = () => {
     if (!noteOnly || read.busy || focusHandled.current || !popup.current) return
     const active = document.activeElement
@@ -172,7 +171,7 @@ export function VoucherAdjustmentDialog({ reference, entryId, month, source, pro
     <DialogHeader><DialogTitle>{uiText("调整该笔凭证", "Edit journal entry")}</DialogTitle></DialogHeader>
     <div className="min-h-0 space-y-4 overflow-auto scrollbar-thin" data-voucher-body>
       {!data && !read.error && <p role="status">{uiText("正在读取这笔凭证…", "Loading entry…")}</p>}
-      {data && read.busy && <p role="status" className="m-0 text-min text-ink-3">{uiText("正在读取当前内容…", "Loading current details…")}</p>}
+      {data && read.busy && <p role="status" className="m-0 text-min text-ink-3">{uiText("正在读取…", "Loading…")}</p>}
       {read.error && <Banner tone="warn">{read.error}<Button variant="outline" size="sm" onClick={() => { if (currentAfterReadError) setCurrent(currentAfterReadError); else read.retry() }}>{currentAfterReadError ? uiText("查看当前记录", "View current entry") : uiText("重试读取", "Retry")}</Button></Banner>}
       {discarding && <Banner tone="warn">{uiText("还有未保存的更改。", "You have unsaved changes.")}</Banner>}
       {data && <>
@@ -183,11 +182,11 @@ export function VoucherAdjustmentDialog({ reference, entryId, month, source, pro
         </p>}
         {entry && isApprovedPurpose(entry) && <ApprovedPurposeDetails value={entry.approved_purpose}/>}
         {entry && <TransactionMoney value={entry} fallback={null} details align="left" nature={security ? 'security' : 'cash'}/>}
-        {!currentSeen && <Banner tone="warn">{uiText("请先查看当前记录，再进行调整。", "Review the current entry before adjusting it.")}
+        {!currentSeen && <Banner tone="warn">{uiText("核对当前记录后再调整。", "Review the current entry before editing.")}
           {data.current_ref && <Button variant="outline" size="sm" onClick={() => { setCurrent(data.current_ref!); basis.current = null; setChanges({}); setDoubleEdit(null) }}>{uiText("查看当前记录", "View current entry")}</Button>}
         </Banner>}
         {currentSeen && !available && <Banner tone="warn">{data.edit_form?.reason ?? uiText("这笔凭证暂不支持调整。", "This entry cannot be adjusted.")}</Banner>}
-        {stale && <Banner tone="warn">{uiText("凭证已变化，未保存的修改仍保留。", "Entry changed. Your edits are retained.")}
+        {stale && <Banner tone="warn">{uiText("凭证已变更，保留未保存的修改。", "Entry changed. Your edits are kept.")}
           <Button variant="outline" size="sm" onClick={() => { basis.current = read.data; setChanges({}); setDoubleEdit(null); setDoubleError(null); adjustment.clearError() }}>{uiText("放弃修改，采用当前内容", "Discard edits and use current version")}</Button>
         </Banner>}
         {stale && read.data && <details open><summary className="cursor-pointer text-sm">{uiText("查看最新凭证", "View latest entry")}</summary><div className="mt-3"><VoucherPostings snapshot={read.data}/></div></details>}

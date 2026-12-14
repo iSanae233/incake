@@ -31,7 +31,7 @@ def _balance_sheet(wb,balances,*,locale="zh-CN"):
     ws=_sheet(wb,table_title("balances",'科目余额表',locale),headers,values)
     ws.insert_rows(1)
     captions = bilingual(locale, ((0,'期初余额'),(2,'本期发生额'),(4,'期末余额')), ((0,'opening'),(2,'activity'),(4,'closing')))
-    for start,prefix in ((4,bilingual(locale,'原币','Native ')),(11,bilingual(locale,'CNY','CNY '))):
+    for start,prefix in ((4,bilingual(locale,'原币','Native ')),(11,bilingual(locale, balances['currency'], balances['currency'] + ' '))):
         for offset,label in captions:
             col=start+offset;ws.cell(1,col,prefix+label);ws.merge_cells(start_row=1,start_column=col,end_row=1,end_column=col+1)
         ws.cell(1,start+6,prefix+bilingual(locale,'折算调整','translation'))
@@ -50,6 +50,7 @@ def render_summary(document, months, tables, *, registers, documents=None, local
 
     view, balances, ranged = document.view, document.balances, document.ranged
     wb=Workbook();wb.remove(wb.active);sheets=[];sources=[]
+    base = view['currency']
     columns=view['columns'];keys=[c['key'] for c in columns];labels=[c['label'] for c in columns]
     for column in columns:
         if column['month'] in months:
@@ -58,7 +59,7 @@ def render_summary(document, months, tables, *, registers, documents=None, local
         if table in ('bs','is','cf','equity'):
             rows=view[table+'_rows']
             values=[[r['label']]+[r['cells'][k] for k in keys]+([r['cumulative']] if view['mode']=='range' else []) for r in rows]
-            headers = [bilingual(locale, "项目（CNY）", "Line item (CNY)"), *labels]
+            headers = [bilingual(locale, f"项目（{base}）", f"Line item ({base})"), *labels]
             if view["mode"] == "range":
                 headers.append(bilingual(locale, "区间累计", "Period total"))
             ws=_sheet(wb,table_title(table,TABLES[table][0],locale),headers,values)
@@ -71,7 +72,7 @@ def render_summary(document, months, tables, *, registers, documents=None, local
             sheets.append(_balance_sheet(wb,balances,locale=locale).title)
         elif table=='rates':
             values=[[r['period_label'],r['currency'],r['rate']] for r in view['monthly_rates']]
-            headers = bilingual(locale, ["月份", "币种", "汇率（1单位折CNY）"], ["Period", "Currency", "Rate (CNY per unit)"])
+            headers = bilingual(locale, ["月份", "币种", f"汇率（1单位折{base}）"], ["Period", "Currency", f"Rate ({base} per unit)"])
             ws=_sheet(wb,table_title("rates",'汇率参考',locale),headers,values);sheets.append(ws.title)
         elif table=='journal':
             legacy=view['legacy']

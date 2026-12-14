@@ -1,4 +1,3 @@
- 
 import { useI18n } from "../../i18n"
 import type { ApprovedPurpose, Decision, QueueRow, QueueGroup } from '../../api/types'
 import { mergeRoundCn, TRANSFER_CN } from '../../api/labels'
@@ -118,8 +117,3 @@ export function decisionSummary(g: QueueGroup, cnOf: (account: string) => string
       return ''
   }
 }
-
-
-
-
-

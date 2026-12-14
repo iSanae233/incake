@@ -19,12 +19,12 @@ export function IdentifyRow({ month, f, canReupload, onReupload, hideDetail, onC
   month: string
   f: IdentifyFile
   sourceAccountId?: string
-   
+
   canReupload: boolean
   onReupload: () => void
-   
+
   hideDetail?: boolean
-   
+
   onChanged: (changed: boolean) => void
 }) {
   const { t } = useI18n()
@@ -32,14 +32,14 @@ export function IdentifyRow({ month, f, canReupload, onReupload, hideDetail, onC
   const [fail, setFail] = useState<string | null>(null)
   const bad = unreadable(f)
   const act = f.reason.action
-   
+
   const soft = !isBill(f)
 
   const del = ({ name, version }: UploadOriginal) => {
     setBusy(true); setFail(null)
     monthApi.deleteUpload(month, name, version)
       .then(() => onChanged(true))
-      .catch(error => setFail(publicErrorMessage(error, t('删除未完成，请重试。', 'Removal failed. Try again.'))))
+      .catch(error => setFail(publicErrorMessage(error, t('删除未完成，请重试。', 'Deletion incomplete. Retry.'))))
       .finally(() => setBusy(false))
   }
 
@@ -87,16 +87,11 @@ export function IdentifyRow({ month, f, canReupload, onReupload, hideDetail, onC
   )
 }
 
-
-
 function shotCount(e: NonNullable<IdentifyFile['enrich']>, t: Translate): string {
   return t(`读出 ${e.items} 条`, `${e.items} read`)
-    + (e.partial ? t(`，截断略过 ${e.partial} 条`, `, ${e.partial} cropped`) : '')
-    + (e.unreadable ? t(`，读不出 ${e.unreadable} 条`, `, ${e.unreadable} unreadable`) : '')
+    + (e.partial ? t(`，略过不完整记录 ${e.partial} 条`, `, ${e.partial} incomplete records skipped`) : '')
+    + (e.unreadable ? t(`，无法读取 ${e.unreadable} 条`, `, ${e.unreadable} unreadable`) : '')
 }
-
-
-
 
 export function EnrichHead({ source, name, s }: {
   source: string
@@ -162,8 +157,3 @@ export function EnrichHead({ source, name, s }: {
     </div>
   )
 }
-
-
-
-
-

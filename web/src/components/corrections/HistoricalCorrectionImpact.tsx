@@ -107,8 +107,6 @@ export function PolicyRestatementImpact({ preview, completed }: { preview: Corre
   </div>
 }
 
-
-
 export function MaterialPriorErrorImpact({ preview, completed }: { preview: CorrectionPreview; completed: boolean }) {
   const { t: uiText } = useI18n()
   const material = preview.material_prior_error

@@ -78,7 +78,7 @@ function AccountFormats({ accountId, disabled, onChanged, legacy, native }: Bind
         : t('手动记录', 'Manual entry')}</Badge>}
     </div>
     {error && <div role="alert" className="flex flex-wrap items-center gap-2 text-neg">
-      {t('未能读取当前关联。', 'Could not load the current link.')}
+      {t('关联读取失败。', 'Could not load the link.')}
       <Button type="button" size="sm" variant="outline" onClick={() => retry()}>{t('重新读取', 'Reload')}</Button>
     </div>}
     <div className="contents">
@@ -129,7 +129,7 @@ function Binding({ accountId, providers, disabled, onChanged }: BindingProps) {
       <span className="text-ink-3">{t('首期', 'First month')} {binding.start_month}</span>
       {'currency' in binding && binding.currency && <span>{binding.currency}</span>}
       {attached.available === false &&
-        <span className="text-ink-3">{t('暂时无法自动导入，已保存的账单仍保留。', 'Automatic import is unavailable. Saved statements are retained.')}</span>}
+        <span className="text-ink-3">{t('自动导入不可用，已收账单保留。', 'Auto-import unavailable. Existing statements kept.')}</span>}
       {'iban_confirmed' in binding && binding.iban_confirmed && binding.iban_tail &&
         <span className="text-ink-3">{t('已确认 IBAN 尾号', 'Confirmed IBAN ending in')} {binding.iban_tail}</span>}
       {revision && !stale && <Button type="button" size="sm" variant="outline" disabled={disabled}
@@ -137,7 +137,7 @@ function Binding({ accountId, providers, disabled, onChanged }: BindingProps) {
         {t('更正关联', 'Correct link')}
       </Button>}
       {stale && <>
-        <span role="alert" className="text-warn">{t('关联或原件已变化，请重新核对。', 'The link or original changed. Review it again.')}</span>
+        <span role="alert" className="text-warn">{t('关联或原件已变更，请重新核对。', 'Link or original changed. Check again.')}</span>
         <Button type="button" size="sm" variant="outline" onClick={onChanged}>{t('重新读取账户', 'Reload account')}</Button>
       </>}
       {upload && !stale && <Button type="button" size="sm" variant="outline" onClick={() => navigate(upload)}>
@@ -184,7 +184,7 @@ function Binding({ accountId, providers, disabled, onChanged }: BindingProps) {
         setStale(true)
         return
       }
-      const fallback = t('未能关联，请核对账单来源和账户设置。', 'Check the statement source and account settings.')
+      const fallback = t('关联失败，请核对来源和账户。', 'Check the statement source and account.')
       const detail = publicErrorMessage(failure, '')
       setError(detail && !(identifier && detail.includes(identifier)) ? t(detail, fallback) : fallback)
     } finally { sending.current = false; setBusy(false) }

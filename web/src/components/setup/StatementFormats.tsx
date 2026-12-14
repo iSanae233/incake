@@ -106,7 +106,6 @@ function FormatPanel({ mode, product, accountId, onSelect, scope, disabled, init
   const [done, setDone] = useState<Done | null>(null)
   const sending = useRef(false)
   const alive = useRef(true)
-  const checked = useRef(false)
   const first = useRef(true)
   const bundle = useRef<HTMLInputElement>(null)
   const current = () => alive.current && scope === readContext()
@@ -128,7 +127,7 @@ function FormatPanel({ mode, product, accountId, onSelect, scope, disabled, init
     void task().catch(reason => {
       if (current()) setFailure(reason instanceof ApiError && reason.status > 0 && reason.status < 500
         ? t(reason.detail, 'Check the selected account, format and month.')
-        : t('未能确认结果，请重新读取。', 'Could not verify the result. Reload to check.'))
+        : t('结果待核实，请刷新。', 'Refresh to verify the result.'))
     }).finally(() => {
       sending.current = false
       if (current()) setWorking(false)
@@ -136,7 +135,6 @@ function FormatPanel({ mode, product, accountId, onSelect, scope, disabled, init
   }
   const locked = disabled || working || reading
   const refresh = () => run(async () => {
-    checked.current = true
     try {
       await statementFormats.change('refresh')
       changed()
@@ -145,19 +143,16 @@ function FormatPanel({ mode, product, accountId, onSelect, scope, disabled, init
     }
   })
   useEffect(() => {
-    if (!data || reading || disabled || error || peekRead(directoryPath).loading) return
-    if (first.current) {
-      first.current = false
-      if (initial === 'pending' || initial === 'update') {
-        const suggested = initial === 'pending' ? pendingFormat(data, target)
-          : data.formats.find(f => newerForAccount(f, target) && available(f))
-        if (suggested) {
-          setKey(formatKey(suggested))
-          setStage('detail')
-        } else setFeedback(t('原格式已不可用，请重新选择。', 'The previous format is unavailable. Choose another.'))
-      }
-    }
-    if (!checked.current && initial !== 'stop' && (data.check_due || initial === 'check')) refresh()
+    if (!initial || !first.current || !data || reading || disabled || error || peekRead(directoryPath).loading) return
+    first.current = false
+    if (initial === 'check') return refresh()
+    if (initial === 'stop') return
+    const suggested = initial === 'pending' ? pendingFormat(data, target)
+      : data.formats.find(f => newerForAccount(f, target) && available(f))
+    if (suggested) {
+      setKey(formatKey(suggested))
+      setStage('detail')
+    } else setFeedback(t('原格式不可用，请重选。', 'Format unavailable. Choose another.'))
   }, [data, reading, disabled, error])
   const browse = () => {
     setKey('')
@@ -181,7 +176,7 @@ function FormatPanel({ mode, product, accountId, onSelect, scope, disabled, init
     {stage === 'stop' || stage === 'remove' ? t('取消', 'Cancel') : t('返回', 'Back')}
   </Button>
   const missing = <p role="alert" className="m-0 text-sm text-warn">
-    {t('账户或格式已变化，请重新选择。', 'The account or format changed. Choose again.')}
+    {t('账户或格式已变更，请重选。', 'Account or format changed. Choose again.')}
   </p>
   const mutate = (f: StatementFormat, action: 'install' | 'remove') => run(async () => {
     await statementFormats.change(action, f)
@@ -193,14 +188,15 @@ function FormatPanel({ mode, product, accountId, onSelect, scope, disabled, init
   const finish = (href: string) => { close(); navigate(href) }
   const status = data?.status
   const unavailable = status === 'unconfigured'
-    ? t('社区目录尚未上线', 'The community directory is not live yet')
-    : status && ['offline', 'expired', 'unavailable'].includes(status)
+    ? t('暂时无法获取目录', 'Catalog unavailable')
+    : status === 'expired' ? t('目录已过期', 'Catalog expired')
+    : status && ['offline', 'unavailable'].includes(status)
       ? t('暂时无法检查新格式', 'Cannot check for new formats right now') : ''
   const manual = <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
     <Button type="button" size="sm" variant="outline" disabled={working} onClick={close}>{t('继续手动记录', 'Continue manually')}</Button>
     <Button type="button" size="sm" variant="link" className="px-0" disabled={working} onClick={() => run(async () => {
       const state = await manualTemplate(locale === 'en' ? 'en' : 'zh')
-      if (state === 'error' || state === 'exists') setFailure(t('未保存标准表，请重新选择文件名。', 'Choose a new name to save the template.'))
+      if (state === 'error' || state === 'exists') setFailure(t('标准表未保存，请更换文件名。', 'Template not saved. Choose a different file name.'))
     })}>{t('下载标准表', 'Download template')}</Button>
     <a className="text-sm text-forest hover:underline" target="_blank" rel="noreferrer noopener"
       href="https://github.com/leslieeeth/incake-connectors/blob/main/GUIDE.md">{t('贡献指南', 'Contribute a format')}</a>
@@ -234,7 +230,8 @@ function FormatPanel({ mode, product, accountId, onSelect, scope, disabled, init
       [f.name, f.name_en, ...f.aliases, f.region, f.export_name, f.export_name_en, productLabel(f.product, t), 'CSV']
         .some(s => s && normalize(s).includes(q)))
   }).sort((a, b) => Number(available(b)) - Number(available(a)) || Number(installed(b)) - Number(installed(a)))
-  const emptyLabel = unavailable || error ? '' : tab === 'updates' ? t('暂无更新', 'No updates available')
+  const emptyLabel = unavailable || error ? '' : status === 'empty' && tab !== 'installed'
+    ? t('尚未下载目录', 'Catalog not downloaded') : tab === 'updates' ? t('暂无更新', 'No updates available')
     : tab === 'installed' ? t('尚未安装账单格式', 'No formats installed')
       : search.trim() ? t('暂未支持这家机构', 'This institution is not supported yet')
         : t('暂无匹配的账单格式', 'No matching statement formats')
@@ -352,7 +349,7 @@ function FormatPanel({ mode, product, accountId, onSelect, scope, disabled, init
             </>}
           </dl>
           {!available(row) && <p role="status" className="m-0 text-sm text-warn">
-            {row.withdrawn ? t('此格式已撤回', 'This format was withdrawn') : t('请先更新应用', 'Update the app first')}
+            {row.withdrawn ? t('此格式已撤回', 'This format was withdrawn') : t('先更新应用', 'Update the app first')}
           </p>}
           {!fixed && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 empty:hidden">
             {available(row) && !installed(row) && <Button type="button" size="sm" variant="outline"
@@ -367,7 +364,7 @@ function FormatPanel({ mode, product, accountId, onSelect, scope, disabled, init
               onClick={() => { onSelect(row); close() }}>{t('使用此格式', 'Use this format')}</Button></div>}
           </> : <>
             {!fixed && candidates.length > accountOptions.length && <p className="m-0 text-sm text-ink-2">
-              {t('同名账户请从账户详情关联。', 'For accounts with identical names, link from account details.')}
+              {t('同名账户请从详情页关联。', 'Link identical names from account details.')}
             </p>}
             {!fixed && accountOptions.length > 0 && <Field label={t('关联到已有账户', 'Link to an existing account')}>
               <FilterSelect className="w-full" size="default" wrapLabels value={selected} disabled={locked || !!error}
@@ -380,7 +377,7 @@ function FormatPanel({ mode, product, accountId, onSelect, scope, disabled, init
                 {!target.can_link || target.product !== row.product
                   ? <p className="m-0 text-sm text-warn">{t(target.reason || '当前账户不支持此格式。', 'This account cannot use this format.')}</p>
                   : target.binding && target.binding.provider !== row.provider
-                    ? <p className="m-0 text-sm text-ink-2">{t('请先在账户详情停用原格式。', 'Stop the current format in account details first.')}</p>
+                    ? <p className="m-0 text-sm text-ink-2">{t('先在账户详情停用原格式。', 'Stop the old format in account details first.')}</p>
                   : target.binding && target.binding.mapping_revision >= row.revision
                     ? <p className="m-0 text-sm text-ink-2">{target.binding.mapping_revision === row.revision
                       ? t('此账户已使用该版本。', 'This account already uses this version.')

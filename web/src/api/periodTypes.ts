@@ -1,4 +1,3 @@
- 
 export interface PeriodEligibility {
   today: string
   as_of: string | null

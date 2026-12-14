@@ -17,7 +17,7 @@ from core.contracts import request_memo
 from core.contracts.account_declaration_rows import MEASUREMENT_FIELDS
 from core.contracts.archive_paths import archive_dir
 from core.contracts.period import month_last_day
-from core.domain.accounting_policy import unit_cost, with_measurement_bindings
+from core.domain.accounting_policy import functional_currency, unit_cost, with_measurement_bindings
 from core.domain.account_vocabulary import is_fvadj
 
 
@@ -67,7 +67,7 @@ def recovered(root, month, entries, policy):
         return {}
     truncated = {p.account for entry in entries if isinstance(entry, Transaction) and entry.date <= day
                  and "fv-auto" in (entry.tags or ()) for p in entry.postings
-                 if p.account in candidates and getattr(p.units, "currency", None) == "CNY"}
+                 if p.account in candidates and getattr(p.units, "currency", None) == functional_currency(policy)}
     if not truncated:
         return {}
     frozen = _chart(_frozen_chart(root, month), day)

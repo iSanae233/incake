@@ -1,4 +1,5 @@
- 
+import { useFunctionalCurrency } from '../hooks/useFunctionalCurrency'
+
 import { cashPeriodLabel, feedKindLabel, sourceLabel, transactionKindLabel } from '../lib/ledgerLanguage'
 import { ManualCsv } from '../components/ManualCsv'
 import { useI18n } from "../i18n"
@@ -41,20 +42,12 @@ import { DEFAULT_PAGE_SIZE, Pager, SERVER_PAGE_SIZES } from '../components/Pager
 import { Input } from '../components/ui/input'
 import { Skeleton } from '../components/ui/skeleton'
 
-
-
-
-
 const CAT_COLORS = [
   'var(--color-cat-1)', 'var(--color-cat-2)', 'var(--color-cat-3)',
   'var(--color-cat-4)', 'var(--color-cat-5)', 'var(--color-cat-6)',
 ]
 
-
-
 const SUB_ALPHA = 0.42
-
-
 
 function CatRow({ name, v, max, color, sub }: {
   name: string; v: number; max: number
@@ -67,8 +60,7 @@ function CatRow({ name, v, max, color, sub }: {
         sub ? 'text-ink-2' : 'text-ink'}`}>
         {name}
       </span>
-      {
-}
+
       <span aria-hidden="true"
             className="col-span-full row-start-2 h-1.5 overflow-hidden rounded-pill bg-bg-neutral @min-[25rem]:col-auto @min-[25rem]:row-auto">
         <span className="block h-full transition-[width] duration-base ease-soft"
@@ -82,9 +74,6 @@ function CatRow({ name, v, max, color, sub }: {
   )
 }
 
- 
-
- 
 interface Filters {
   kind: string; account: string; account_id: string; q: string
 }
@@ -110,12 +99,11 @@ export function SpendingPage() {
   }, [f.q, appliedQ])
   const query = { ...actualPeriod, ...f, q: appliedQ, include_transactions: 1 as const, page, size }
   const hasFilters = Boolean(query.kind || query.account_id || query.account || query.q.trim())
-   
+
   const stats = useRead(readPath(dailyViewPath(query)), () => reportsApi.dailyView(query))
   const previous = useRef<{ ledger: number; period: string; value: DailyView } | null>(null)
   if (stats.data) previous.current = { ledger: readContext(), period: periodKey, value: stats.data }
-   
-   
+
   const s = stats.data ?? (previous.current?.ledger === readContext() && previous.current.period === periodKey ? previous.current.value : null)
   const u = s?.flow, d = stats.data?.transactions ?? null
   const busy = stats.busy
@@ -128,8 +116,7 @@ export function SpendingPage() {
       ? { ...old, account_id: '', account: '', [key]: value } : { ...old, [key]: value })
     if (key !== 'q') setPage(1)
   }
-   
-   
+
   const wrote = () => {}
   const smax = u ? Math.max(...u.spend_cats.map(c => Math.abs(c.v)), 1) : 1
   const imax = u ? Math.max(...u.income_cats.map(c => Math.abs(c.v)), 1) : 1
@@ -140,7 +127,6 @@ export function SpendingPage() {
       data-daily-from={stats.data?.period.from ?? undefined} data-daily-to={stats.data?.period.to ?? undefined}>
       <DailyPeriodControls state={period} period={s?.period} showPeriodLabel={false} onChange={() => setPage(1)} />
 
-      { }
       <Section id="sp-pulse">
         <SectionHead title={uiText("日常收付", "Cash activity")} meta={s && <span className="flex flex-wrap gap-x-3">
           <span>{cashPeriodLabel(s.period, uiText)}</span><span>{s.currency}</span>
@@ -150,7 +136,7 @@ export function SpendingPage() {
           <NewEntryButton onDone={wrote} />
         </SectionHead>
         <SectionBody className={busyFade(busy && !s)}>
-          { }
+
           <ReadNotice error={stats.error} retained={Boolean(s)} retry={stats.retry} />
           <ActualCashNotice flow={u} />
           {(u || !stats.error) && <DailyCashTotals totals={u} busy={busy} />}
@@ -168,7 +154,7 @@ export function SpendingPage() {
                 return (
                   <div key={c.name}>
                     <CatRow name={c.name} v={c.v} max={smax} color={color} />
-                    { }
+
                     {(c.children ?? []).filter(child => child.name !== c.name || child.v !== c.v).map((ch) => (
                       <CatRow key={ch.account ?? ch.name} name={ch.name} v={ch.v} max={smax}
                               color={color} sub />
@@ -195,7 +181,6 @@ export function SpendingPage() {
         </div>
       )}
 
-      { }
       <Section id="sp-feed">
         <SectionHead title={uiText("收付流水", "Cash transactions")}
                      meta={!busy && !searchPending && d && d.total > 0 ? uiText(`共 ${d.total} 笔`, `${d.total} ${d.total === 1 ? 'transaction' : 'transactions'}`) : undefined}>
@@ -203,8 +188,7 @@ export function SpendingPage() {
         </SectionHead>
 
         <SectionBody>
-          {
-}
+
           <div role="search" aria-label={uiText("流水筛选", "Filter transactions")} className="mb-4 grid grid-cols-2 items-end gap-3 py-3 xl:grid-cols-[minmax(8rem,1fr)_minmax(10rem,1.2fr)_minmax(14rem,1.5fr)]">
             <div className="min-w-0"><span className="mb-1 block text-min text-ink-3">{uiText("类型", "Type")}</span>
             <FilterSelect value={f.kind} onChange={(v) => set('kind', v)}
@@ -225,7 +209,7 @@ export function SpendingPage() {
 
           <div className={busyFade(busy || searchPending)} aria-busy={busy || searchPending}
                inert={busy || searchPending}>
-            {!d && stats.error ? null : !d && s && !busy ? <Banner>{uiText("该期间暂未提供流水。", "Transactions unavailable for this period.")}<Button variant="outline" size="sm" onClick={stats.retry}>{uiText("重新读取", "Reload")}</Button></Banner>
+            {!d && stats.error ? null : !d && s && !busy ? <Banner>{uiText("本期流水暂不可用。", "Transactions unavailable for this period.")}<Button variant="outline" size="sm" onClick={stats.retry}>{uiText("重新读取", "Reload")}</Button></Banner>
               : <Feed d={d} hasFilters={hasFilters} pending={busy || searchPending} onWrote={wrote} />}
           </div>
           {d && !busy && !searchPending && (
@@ -242,18 +226,6 @@ export function SpendingPage() {
   )
 }
 
- 
-
-
-
-
-
-
-
-
-
-
-
 function markOf(r: FeedRow) {
   return r.channel_id
     ? <ChannelLogo id={r.channel_id} size={30} />
@@ -263,6 +235,7 @@ function markOf(r: FeedRow) {
 function CashMovements({ movements, details }: {
   movements: NonNullable<FeedRow['cash_movements']>; details?: boolean
 }) {
+  const base = useFunctionalCurrency()
   return <span data-cash-movements className={`flex min-w-0 max-w-full flex-col gap-1 ${details ? 'items-start' : 'items-end'}`}>
     {movements.map((movement, index) => (
       <span key={index} className="min-w-0 max-w-full">
@@ -273,8 +246,8 @@ function CashMovements({ movements, details }: {
         <Amount raw={movement.amount} value={movement.amount_cny} ccy={movement.currency}
           size="table" tone="cash" align={details ? 'left' : 'right'}
           overflow={details && movement.amount.length > 20 ? 'scroll' : undefined}
-          subValue={movement.currency === 'CNY' ? undefined : movement.amount_cny}
-          subCcy="CNY" subApprox subFormat={signed} subTone="cash" />
+          subValue={movement.currency === base ? undefined : movement.amount_cny}
+          subCcy={base} subApprox subFormat={signed} subTone="cash" />
       </span>
     ))}
   </span>
@@ -287,13 +260,11 @@ function Feed({ d, hasFilters, pending, onWrote }: {
   onWrote: () => void
 }) {
   const { t: uiText } = useI18n()
-  
 
   const [open, setOpen] = useState<string | null>(null)
 
   if (!d) {
-     
-     
+
     return (
       <div aria-busy>
         <div className="pb-1.5"><Skeleton className="h-4 w-24" /></div>
@@ -314,7 +285,7 @@ function Feed({ d, hasFilters, pending, onWrote }: {
     if (pending) return null
     return <p className={`m-0 ${EMPTY_BOX}`}>{d.total > 0
       ? uiText("此页没有交易", "No transactions on this page")
-      : hasFilters ? uiText("无符合条件的交易", "No matching transactions")
+      : hasFilters ? uiText("无匹配交易", "No matching transactions")
         : uiText("本期暂无交易", "No transactions this period")}</p>
   }
 
@@ -332,8 +303,7 @@ function Feed({ d, hasFilters, pending, onWrote }: {
             </time>}
             <FeedLine r={r} open={open === key}
                       onToggle={() => setOpen(open === key ? null : key)} />
-            {
-}
+
             <Collapse open={open === key}>
               <RowDetail r={r} open={open === key} onWrote={onWrote} />
             </Collapse>
@@ -381,8 +351,9 @@ function FeedLine({ r, open, onToggle }: {
 
   const { text } = wiseAmount(r.amt, r.kind)
   const security = isSecurityTrade(r)
+  const base = useFunctionalCurrency()
   const cny = r.period_amt_cny === undefined ? r.amt_cny : r.period_amt_cny
-  const showCny = cny !== null && r.ccy !== 'CNY'
+  const showConverted = cny !== null && r.ccy !== base
   const movements = r.cash_movements ?? []
   const cashCategories = [...new Set(movements.map(movement => movement.category))].filter(Boolean).join('、')
   const approved = isApprovedPurpose(r)
@@ -391,9 +362,9 @@ function FeedLine({ r, open, onToggle }: {
     ? <CashMovements movements={movements} />
     : r.cash_unresolved ? <span className="text-min text-warn">{uiText("收付待核实", "Verify cash activity")}</span>
       : <TransactionMoney value={r} cny={r.cash_movements ? undefined : cny} nature={security ? 'security' : 'cash'} fallback={<>
-        {security && <span className="block text-tiny text-ink-3">{uiText("资金变动", "Movement of funds")}</span>}
+        {security && <span className="block text-tiny text-ink-3">{uiText("资金变动", "Cash movements")}</span>}
         <Amount value={r.amt} size="table" tone="cash" ccy={r.ccy} subTone="cash"
-                subValue={showCny && !r.cash_movements ? cny : undefined} subCcy="CNY" subApprox
+                subValue={showConverted && !r.cash_movements ? cny : undefined} subCcy={base} subApprox
                 subFormat={(v) => (v === null || v === undefined
                   ? '—' : security ? signed(v) : wiseAmount(v, r.kind).text)}>
           {security ? signed(r.amt) : text}
@@ -414,8 +385,7 @@ function FeedLine({ r, open, onToggle }: {
             {category && <span className="min-w-0 max-w-full">{category}</span>}
           </span>
         </span>
-        {
-}
+
         {!r.is_noncash && !cashSplit && <span ref={inlineMoney} data-feed-inline-money
           style={{ maxWidth: INLINE_MONEY_WIDTH + '%' }} className="block min-w-0 shrink-0 overflow-hidden text-right">
           <span className="block w-max min-w-full">{money}</span>
@@ -435,9 +405,6 @@ function FeedLine({ r, open, onToggle }: {
   </>
 }
 
-
-
-
 function Cell({ k, children }: { k: string; children: React.ReactNode }) {
   return (
     <div>
@@ -447,7 +414,6 @@ function Cell({ k, children }: { k: string; children: React.ReactNode }) {
   )
 }
 
- 
 function RowDetail({ r, open, onWrote }: { r: FeedRow; open: boolean; onWrote: () => void }) {
   const { t: uiText } = useI18n()
   const security = isSecurityTrade(r)
@@ -455,10 +421,10 @@ function RowDetail({ r, open, onWrote }: { r: FeedRow; open: boolean; onWrote: (
   const approved = isApprovedPurpose(r)
   const lookupLegacyManual = open && !approved && !r.is_noncash && !r.voucher_ref && r.source === 'manual' && Boolean(r.id)
   const canEdit = r.editable && !!r.id && (!(approved || r.is_noncash) || r.allowed_actions?.includes('edit_note') && r.editable_fields.includes('note'))
-   
-   
+
+  const base = useFunctionalCurrency()
   const cny = r.period_amt_cny === undefined ? r.amt_cny : r.period_amt_cny
-  const showCny = !r.cash_movements && cny !== null && r.ccy !== 'CNY'
+  const showConverted = !r.cash_movements && cny !== null && r.ccy !== base
   const specialKind = r.transaction_kind === 'repayment'
     || r.transaction_kind === 'external_purpose'
     || r.transaction_kind === 'legacy_liability_transfer'
@@ -479,18 +445,18 @@ function RowDetail({ r, open, onWrote }: { r: FeedRow; open: boolean; onWrote: (
           </Cell>}
         <Cell k={uiText("账户", "Accounts")}>{dash(r.account)}</Cell>
         {r.channel && r.channel !== r.account && <Cell k={uiText("渠道", "Channel")}>{r.channel}</Cell>}
-        { }
+
         {!approved && r.tags && <Cell k={uiText("标签", "Tags")}><EntryTags tags={r.tags} /></Cell>}
-        <Cell k={r.cash_movements?.length || r.cash_unresolved ? '实际收付' : security ? uiText("资金变动", "Movement of funds") : r.is_noncash ? '资产变动' : hasTransactionMoney(r) ? '资金明细' : r.transaction_kind === 'repayment' ? '银行扣款金额' : uiText("金额", "Amount")}>
+        <Cell k={r.cash_movements?.length || r.cash_unresolved ? uiText('实际收付', 'Cash activity') : security ? uiText("资金变动", "Cash movements") : r.is_noncash ? uiText('资产变动', 'Asset changes') : hasTransactionMoney(r) ? uiText('资金明细', 'Cash details') : r.transaction_kind === 'repayment' ? uiText('银行扣款金额', 'Bank debit') : uiText("金额", "Amount")}>
           {r.cash_movements?.length
             ? <CashMovements movements={r.cash_movements} details />
             : !r.cash_unresolved && <TransactionMoney value={r} details cny={r.cash_movements ? undefined : cny} nature={security ? 'security' : 'cash'} align="left"
                 fallback={<Amount value={r.amt} ccy={r.ccy} format={signed} tone="cash" align="none" overflow="scroll" />} />}
           {r.cash_unresolved && <span className="block text-min text-warn">{uiText("收付待核实", "Verify cash activity")}</span>}
         </Cell>
-        {showCny && !hasTransactionMoney(r) && (
-          <Cell k={uiText("折算 CNY", "CNY equivalent")}>
-            <Amount value={cny} ccy="CNY" tone="cash" align="none" />
+        {showConverted && !hasTransactionMoney(r) && (
+          <Cell k={uiText(`折算 ${base}`, `${base} equivalent`)}>
+            <Amount value={cny} ccy={base} tone="cash" align="none" />
           </Cell>
         )}
         <Cell k={uiText("来源", "Source")}>{sourceLabel(r.source, uiText)}</Cell>
@@ -498,7 +464,7 @@ function RowDetail({ r, open, onWrote }: { r: FeedRow; open: boolean; onWrote: (
 
       {(r.cash_unresolved || Boolean(r.cash_movements?.length && hasTransactionMoney(r))) && (
         <details className="mt-3 text-min text-ink-3">
-          <summary className="cursor-pointer">{uiText("查看原交易资金明细", "View original cash movements")}</summary>
+          <summary className="cursor-pointer">{uiText("原交易资金明细", "Original cash movements")}</summary>
           <div className="mt-2"><TransactionMoney value={r} details nature={security ? 'security' : 'cash'} align="left"
             fallback={<Amount value={r.amt} ccy={r.ccy} format={signed} tone="cash" align="none" overflow="scroll" />} /></div>
         </details>
@@ -515,7 +481,7 @@ function RowDetail({ r, open, onWrote }: { r: FeedRow; open: boolean; onWrote: (
         <TransactionEvidence payee={r.payee} narration={r.narration} bankNarration={r.bank_narration}
           displayTitle={r.display_title}
           displayNarration={r.display_narration} who={r.who} sub={r.sub}
-          counterparty={r.counterparty} evidence={r.description_evidence}>{approved && (r.approved_purpose || r.tags) && <><ApprovedDecisionHistory purpose={r.approved_purpose}/>{r.tags && <div>{uiText("原始标签：", "Original label:")}<EntryTags tags={r.tags}/></div>}</>}</TransactionEvidence>
+          counterparty={r.counterparty} evidence={r.description_evidence}>{approved && (r.approved_purpose || r.tags) && <><ApprovedDecisionHistory purpose={r.approved_purpose}/>{r.tags && <div>{uiText("原始标签 ", "Original tags")}<EntryTags tags={r.tags}/></div>}</>}</TransactionEvidence>
       </div>
 
       {(canEdit || r.voucher_ref || lookupLegacyManual) && (
@@ -526,10 +492,6 @@ function RowDetail({ r, open, onWrote }: { r: FeedRow; open: boolean; onWrote: (
         </div>
       )}
 
-      {
-
-
-}
       {!approved && !r.is_noncash && r.voucher_ref && r.source === 'bill' && <div className="mt-3"><WhyNoDelete /></div>}
     </div>
   )

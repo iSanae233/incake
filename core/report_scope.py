@@ -1,4 +1,5 @@
 """Read-only, source-bound report components. Never a client-supplied account filter."""
+from core.domain.accounting_policy import base_of
 from core.number_codec import num
 from collections import defaultdict
 from datetime import date,timedelta
@@ -104,7 +105,7 @@ class Model:
         if valuation:
             for item in valuation:
                 member = self._member(account, item["value"], None, kind="fair_value", symbol=item["symbol"],
-                                      currency="CNY", amount=item["value"])
+                                      currency=base_of(self.selected.currencies), amount=item["value"])
                 member["owner"] = item["account"]
                 tagged.append((item["classification"], group, member))
         elif valid_components:
@@ -118,7 +119,7 @@ class Model:
                     native_currency=symbol;native_amount=sum((p.units.number for _,_,p in refs),ZERO)
                     kind='fiat';ticker=None
                 elif account in self.adjustments:
-                    kind='fair_value';ticker=symbol;native_currency='CNY';native_amount=item['value']
+                    kind='fair_value';ticker=symbol;native_currency=base_of(self.selected.currencies);native_amount=item['value']
                 else:
                     refs=[(t,i,p) for t,i,p in self.postings[account] if p.cost and p.units.currency==symbol]
                     kind='cost';ticker=symbol
@@ -321,7 +322,7 @@ def frozen_scope_payload(selected,model,table,row,column,cap, *, queries, valida
     payload=dict(schema_version=1,origin=dict(table=table,row_id=row['id'],title=row['label'],column=column,
         period_label=selected.month,as_of=(selected.cutoff-timedelta(days=1)).isoformat(),
         source=selected.kind,archive=selected.archive,revision=cap['revision']),
-        measure='closing_balance' if table=='bs' else 'period_flow',currency='CNY',
+        measure='closing_balance' if table=='bs' else 'period_flow',currency=base_of(selected.currencies),
         reconcile=dict(expected=num(value),actual=num(actual+rounding),rounding=num(rounding),difference=0,complete=True),
         rows=rows,completeness=dict(complete=True,issues=[]))
     journal=_journal(selected,members) if value else None

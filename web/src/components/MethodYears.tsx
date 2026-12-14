@@ -1,14 +1,3 @@
-
-
-
-
-
-
-
-
-
-
-
 import { useI18n } from "../i18n"
 import { Input } from './ui/input'
 import {
@@ -18,8 +7,6 @@ import { METHOD_CN, RESIDUAL_RATE_MAX } from '../api/labels'
 import type { Method } from '../api/labels'
 import { InfoTip } from './ui/InfoTip'
 
- 
- 
 export type { Method }
 export { METHOD_CN }
 
@@ -28,8 +15,8 @@ function MethodTip() {
   return (
     <InfoTip label={uiText("折旧方法说明", "Depreciation methods")}>
       <ol className="m-0 list-decimal space-y-1.5 pl-4 leading-notes">
-        <li>{uiText("直线法：按使用年限分摊，末期可因尾差调整", "Straight-line spreads cost over the useful life. The final charge may include rounding.")}</li>
-        <li>{uiText("双倍余额递减：前期计提较多", "Double declining balance charges more in the early years.")}</li>
+        <li>{uiText("直线法，按使用年限均摊", "Straight line over the useful life")}</li>
+        <li>{uiText("双倍余额递减法，前期多提", "Double declining balance, higher early charges")}</li>
         <li>{uiText("残值率：期末残值占原价比例", "Residual value as a percentage of original cost")}</li>
       </ol>
     </InfoTip>
@@ -37,10 +24,6 @@ function MethodTip() {
 }
 
 const YEARS = [1, 2, 3, 4, 5, 6, 8, 10]
-
-
-
-
 
 export const isResidualValid = (value: string) =>
   /^[0-9]+(\.[0-9]+)?$/.test(value) && Number(value) <= RESIDUAL_RATE_MAX

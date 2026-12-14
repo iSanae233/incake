@@ -19,9 +19,9 @@ import { uploadName } from './uploadLanguage'
 export function EnrichRow({ month, row, pickers, onChanged, statements }: {
   month: string
   row: EnrichmentRow
-   
+
   pickers: Pickers
-   
+
   onChanged: (changed: boolean) => void
   statements?: EnrichmentRow[]
 }) {
@@ -50,14 +50,12 @@ export function EnrichRow({ month, row, pickers, onChanged, statements }: {
     return () => { for (const k of keys) pickers.delete(k) }
   }, [names, pickers])
 
-  
-
   const sendAll = async (files: File[], replacement?: UploadOriginal) => {
     if (!files.length || busy) return
     setBusy(true); setNotes([]); setPending(null)
     const out: Note[] = []
     const many = files.length > 1
-     
+
     let changed = false
     let attempted = false
     for (const [i, file] of files.entries()) {
@@ -74,7 +72,7 @@ export function EnrichRow({ month, row, pickers, onChanged, statements }: {
         continue
       }
       attempted = true
-       
+
       const original = replacement ?? (statement ? row.files.find(item => item.name === file.name)
         : !row.multi && row.files.length === 1 ? row.files[0] : null)
       try {

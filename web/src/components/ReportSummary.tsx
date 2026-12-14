@@ -9,8 +9,6 @@ import { Section, SectionBody, SectionHead } from './layout/Section'
 import { ArrowUpRight } from 'lucide-react'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table'
 
-
-
 export function ReportSummary({ id, title, rows, columns, currency, range, onDrill, contextKey }: {
   id: string; title: string; rows: ReportViewRow[]; columns: ReportColumn[]
   currency: string; range: boolean; onDrill?: (scope: DrillCapability) => void

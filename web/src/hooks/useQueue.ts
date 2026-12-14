@@ -1,5 +1,3 @@
- 
-
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useCorrectionRead } from './useCorrectionRead'
 import { useCorrectionIntent, correctionRequired } from './useCorrectionIntent'
@@ -77,7 +75,7 @@ export function useQueue(month: string, draftScope?: { correctionId: string | nu
   const [saveErr, setSaveErr] = useState<string | null>(null)
   const [saveField, setSaveField] = useState<string | null>(null)
   const [echo, setEcho] = useState<QueueWriteEcho | null>(null)
-   
+
   const scope = useMemo(() => ({
     active: false,
     doc: null as QueueDoc | null,
@@ -124,7 +122,6 @@ export function useQueue(month: string, draftScope?: { correctionId: string | nu
     adopt(next)
   }, [month, scope, includeClassified, adopt])
 
-   
   const reload = useCallback(() => {
     let resolveResult: (doc: QueueDoc | null) => void = () => {}
     const result = new Promise<QueueDoc | null>((resolve) => { resolveResult = resolve })
@@ -165,7 +162,7 @@ export function useQueue(month: string, draftScope?: { correctionId: string | nu
     accepted?: () => void) => {
     if (correctionId && (receipt.current.id !== correctionId || !receipt.current.current)) return Promise.resolve(false)
     if (explicitId && (!currentCorrection.current?.allowed_actions.includes('edit') || !currentQueueOperation() && !currentQueueOperation('queue_balances'))) {
-      setSaveErr('该更正草稿目前不可修订，请返回更正记录核对。'); return Promise.resolve(false)
+      setSaveErr('草稿无法编辑，请查看更正记录。'); return Promise.resolve(false)
     }
     if (scope.refreshFailed) return Promise.resolve(false)
     const generation = scope.generation
@@ -176,18 +173,17 @@ export function useQueue(month: string, draftScope?: { correctionId: string | nu
     if (!scope.accepted) setEcho(null)
     let succeeded = false
     const operation = enqueue(async () => {
-       
+
       if (generation !== scope.generation || scope.refreshFailed) {
         scope.pending -= 1
         return
       }
       if (correctionId && (receipt.current.id !== correctionId || !receipt.current.current)) {
-         
-         
+
         scope.pending -= 1
         scope.generation += 1
         setSave(scope.accepted ? 'refresh_error' : 'error')
-        setSaveErr('更正结果尚待核实，请重新读取后再保存。')
+        setSaveErr('更正结果未确认，请刷新后再保存。')
         return
       }
       let writeAccepted = false
@@ -204,8 +200,7 @@ export function useQueue(month: string, draftScope?: { correctionId: string | nu
         accepted?.()
         setEcho(receipt)
         setSave('refreshing')
-         
-         
+
         if (receipt?.committedView) adopt(receipt.committedView)
         else await read()
         if (scope.active && scope.doc) {
@@ -222,7 +217,7 @@ export function useQueue(month: string, draftScope?: { correctionId: string | nu
             if (currentCorrection.current) {
               const existing = currentCorrection.current
               const matching = existing.operations.filter(operation => operation.type === suggested.type && 'month' in operation && 'month' in suggested && operation.month === suggested.month && (!operationId || operation.operation_id === operationId))
-              if (matching.length > 1) throw new ApiError(409, '本批有多个同月事项，请从更正记录选择要修订的项目。')
+              if (matching.length > 1) throw new ApiError(409, '同月有多项更正，请从更正记录中选择。')
               const original = matching[0]
               let replacement = suggested
               if (original?.type === 'queue_balances' && suggested.type === 'queue_balances') replacement = { ...suggested, balances: { ...original.balances, ...suggested.balances } }
@@ -255,7 +250,7 @@ export function useQueue(month: string, draftScope?: { correctionId: string | nu
           || (!body?.code && body?.reason === 'conflict'))
         setSave(conflict ? 'conflict' : 'error')
         setSaveErr(conflict && (typeof body?.detail !== 'string' || !body.detail.trim())
-          ? '这条记录已更新，请核对最新内容后再保存。'
+          ? '记录已更新，请核对后再保存。'
           : readableError(e))
         setSaveField((ae.body as { field?: string } | null)?.field ?? null)
         try { await read() } catch (failure) {
@@ -265,12 +260,10 @@ export function useQueue(month: string, draftScope?: { correctionId: string | nu
         scope.pending -= 1
       }
     })
-     
-     
+
     return operation.then(() => succeeded, () => false)
   }, [enqueue, read, adopt, scope, correctionId, explicitId, operationId, saveCorrection, context, month])
 
-   
   const patch = useCallback((id: string, d: Decision | null, accepted?: () => void) => write(async (rev) => {
     const operation = currentQueueOperation()
     const decisions = operation?.type === 'queue_decisions' ? { ...operation.decisions, [id]: d } : { [id]: d }
@@ -287,8 +280,6 @@ export function useQueue(month: string, draftScope?: { correctionId: string | nu
       ruleEffects: out.rule_effects, rule: Boolean(d?.add_rule?.length) }
   }, accepted), [month, write, correctionId, includeClassified])
 
-   
-   
   const saveBridge = useCallback((preview: BridgePreview) => {
     if (correctionId) return Promise.resolve(false)
     return write(async () => {
@@ -310,7 +301,7 @@ export function useQueue(month: string, draftScope?: { correctionId: string | nu
 
   const pendingReceipt = useCallback(() => scope.active && scope.accepted ? scope.receiptIdentity : null, [scope])
   const currentReceipt = useCallback(() => scope.active && !currentCorrection.current ? scope.receiptIdentity : null, [scope])
-  return { pendingReceipt, currentReceipt, doc: doc === scope.doc ? doc : scope.lastGood, err: err ?? (correctionId ? correction.error : null) ?? (explicitId && correction.data && !staged && !stagedBalances ? '当前草稿没有对应的确认或余额项目，请返回更正记录核对。' : null), save, saveErr, saveField, echo,
+  return { pendingReceipt, currentReceipt, doc: doc === scope.doc ? doc : scope.lastGood, err: err ?? (correctionId ? correction.error : null) ?? (explicitId && correction.data && !staged && !stagedBalances ? '草稿中找不到这笔记录，请查看更正记录。' : null), save, saveErr, saveField, echo,
            staging: Boolean(explicitId), draftMode: Boolean(correctionId), stagedDecisions: staged?.type === 'queue_decisions' ? staged.decisions : null,
            stagedBalances: stagedBalances?.type === 'queue_balances' ? stagedBalances.balances : null, draftSaved: currentCorrection.current?.id === correctionId ? correctionId : null,
            readState: correctionId && correction.busy ? 'loading' : readState.scope === scope ? readState.status : 'loading',

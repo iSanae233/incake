@@ -159,11 +159,14 @@ class PolicyError(Exception):
 
 
 def require_supported_currency(pol):
-    """Reporting and remeasurement currently convert to CNY."""
-    if functional_currency(pol) != "CNY":
-        raise PolicyError("当前报表只支持人民币记账本位币，请核对账本政策 functional_currency。")
-    if "CNY" not in currencies(pol):
-        raise PolicyError("账本政策 currencies 必须包含记账本位币 CNY。")
+    from datetime import date
+    from core.domain.account_vocabulary import legal_tender
+
+    base = functional_currency(pol)
+    if not isinstance(base, str) or base not in legal_tender(date.today()):
+        raise PolicyError("请选用有效法币作为记账本位币。")
+    if base not in currencies(pol):
+        raise PolicyError(f"账本政策 currencies 必须包含记账本位币 {base}。")
 
 
 def validate(pol):

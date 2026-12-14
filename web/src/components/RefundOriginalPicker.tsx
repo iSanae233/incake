@@ -75,8 +75,8 @@ function SourceDetails({ candidate, mode = 'candidate' }: { candidate: RefundOri
       </div>}
       {provenance && <div className="space-y-1" data-original-currency-source={provenance.kind}>
         <p className="m-0 text-ink">{provenance.kind === 'supplemental'
-          ? provider ? uiText(`原币来自 ${provider} 原始记录补充`, `Original currency supplied by ${provider}`) : uiText("原币来自补充记录", "Currency from supporting records")
-          : provider ? uiText(`原币来源：${provider} 原始交易凭证`, `Currency source: original ${provider} receipt`) : uiText("原币来自原始交易凭证", "Currency from the original transaction")}</p>
+          ? provider ? uiText(`原币依据为 ${provider} 原始记录`, `Original currency from ${provider}`) : uiText("原币来自补充记录", "Currency from supporting records")
+          : provider ? uiText(`原币依据为 ${provider} 交易凭证`, `Original currency from the ${provider} receipt`) : uiText("原币来自原始交易凭证", "Currency from the original transaction")}</p>
         {provenance.kind === 'supplemental' && <p className="m-0">{uiText("银行实扣金额沿用原账单。", "The bank charge comes from the original statement.")}</p>}
         <p className="m-0 whitespace-pre-wrap">{provenance.detail}</p>
       </div>}
@@ -106,7 +106,7 @@ function CandidateSummary({ candidate, mode = 'candidate' }: { candidate: Refund
       {candidate.recommendation_reason != null && <span className="block">{candidate.recommendation_reason}</span>}
     </span>}
     {mode === 'candidate' && !candidate.selectable &&
-      <span className={'block text-min ' + (candidate.reason ? 'text-neg' : 'text-ink-3')}>{candidate.reason || uiText("原件未核对：当前不可选择。", "Verify the source before selecting.")}</span>}
+      <span className={'block text-min ' + (candidate.reason ? 'text-neg' : 'text-ink-3')}>{candidate.reason || uiText("原件未核对，不可选。", "Verify the original first.")}</span>}
   </span>
 }
 
@@ -116,7 +116,7 @@ function SavedSnapshot({ original, summary }: { original: RefundOriginalRef; sum
     <h4 className="m-0 text-sm font-bold text-ink">{uiText("已保存的原支出", "Saved original expense")}</h4>
     {summary
       ? <><CandidateSummary candidate={summary} mode="saved" /><SourceDetails candidate={summary} mode="saved" /></>
-      : <div className="space-y-1 text-min text-ink-3"><time dateTime={original.month}>{original.month}</time><p className="m-0">{uiText("保存的来源摘要未提供。", "Original memo unavailable.")}</p></div>}
+      : <div className="space-y-1 text-min text-ink-3"><time dateTime={original.month}>{original.month}</time><p className="m-0">{uiText("缺少原支出摘要。", "Original description unavailable.")}</p></div>}
   </section>
 }
 
@@ -147,10 +147,10 @@ export function RefundOriginalPicker({
   return <section className="flex min-w-0 flex-col gap-3 bg-bg" aria-labelledby={`${groupId}-title`}>
     <div>
       <h3 id={`${groupId}-title`} className="m-0 text-body font-bold text-ink">{uiText("这笔退款对应哪笔支出？", "Which expense was refunded?")}</h3>
-      <p className="mt-1 mb-0 text-tiny text-ink-3">{uiText("关联后继承原费用类别，下次入账生效。", "The refund will use the original expense category when next posted.")}</p>
+      <p className="mt-1 mb-0 text-tiny text-ink-3">{uiText("下次入账沿用原费用类别。", "Uses the original expense category at next posting.")}</p>
     </div>
 
-    {data && <section className="min-w-0 space-y-2 [overflow-wrap:anywhere]" aria-label={uiText("本次退款事实", "Refund details")}>
+    {data && <section className="min-w-0 space-y-2 [overflow-wrap:anywhere]" aria-label={uiText("退款记录", "Refund details")}>
       <h4 className="m-0 text-sm font-bold text-ink">{uiText("本次退款", "Refund")}</h4>
       <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-2">
         <FactAmount label={uiText("银行到账", "Bank credit")} amount={data.refund.amount} currency={data.refund.currency} />
@@ -171,7 +171,7 @@ export function RefundOriginalPicker({
     </div>}
 
     {draft && <p className="m-0 text-sm text-ink-2" role="status">
-      {accepted ? uiText("关联已保存，正在读取最新结果。", "Match saved. Loading the latest result.") : uiText("当前选择尚未保存。", "Selection not saved.")}
+      {accepted ? uiText("关联已保存，正在刷新…", "Link saved. Refreshing…") : uiText("当前选择尚未保存。", "Selection not saved.")}
     </p>}
 
     {fieldError && <div className="text-sm text-neg" role="alert">{fieldError}</div>}
@@ -198,7 +198,7 @@ export function RefundOriginalPicker({
 
       <div role="radiogroup" aria-labelledby={`${groupId}-title`} className="max-h-96 min-w-0 overflow-y-auto scrollbar-thin">
         {filtered.length === 0 && <p className="m-0 py-2 text-sm text-ink-3">
-          {candidates.length ? uiText("没有符合筛选词的原支出。", "No matching expenses.") : uiText("当前没有可显示的原支出候选。", "No eligible original expenses.")}
+          {candidates.length ? uiText("没有符合筛选词的原支出。", "No matching expenses.") : uiText("暂无可选原支出。", "No matching expenses.")}
         </p>}
         {page.rows.map((candidate, index) => {
           const checked = sameRef(value, candidate.original)

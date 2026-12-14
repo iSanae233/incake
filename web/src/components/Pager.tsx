@@ -1,24 +1,3 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import { useI18n } from "../i18n"
 import { useMemo, useState } from 'react'
 
@@ -27,18 +6,6 @@ import { Button } from './ui/button'
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from './ui/select'
-
-
-
-
-
-
-
-
-
-
-
-
 
 function scrollTopIfNeeded(topId: string | undefined) {
   const el = topId ? document.getElementById(topId) : null
@@ -54,16 +21,12 @@ function scrollTopIfNeeded(topId: string | undefined) {
   scrollElementIntoView(el, { block: 'start' })
 }
 
- 
 export const PAGE_ALL = 0
 
- 
 export const CLIENT_PAGE_SIZES = [20, 50, 200, PAGE_ALL]
 
- 
 export const SERVER_PAGE_SIZES = [20, 50, 200]
 
- 
 export const DEFAULT_PAGE_SIZE = 20
 
 const PAGE_UNITS = {
@@ -83,24 +46,21 @@ export function Pager({
   page, pages, total, size, sizes = CLIENT_PAGE_SIZES,
   unit = 'item', className = '', topId, onPage, onSize, showTotal = true,
 }: {
-   
+
   page: number
-   
+
   pages: number
-   
+
   total: number
-   
+
   size: number
-   
+
   sizes?: number[]
-   
+
   unit?: keyof typeof PAGE_UNITS
-   
+
   className?: string
   showTotal?: boolean
-  
-
-
 
   topId?: string
   onPage: (p: number) => void
@@ -116,8 +76,6 @@ export function Pager({
   const totalLabel = uiText(`共 ${zhCount}`, `Total ${enCount}`)
   const sizeLabel = (n: number) => n === PAGE_ALL ? uiText('全部', 'All') : String(n)
   const items = sizes.map((n) => ({ value: String(n), label: sizeLabel(n) }))
-
-  
 
   const jumpPage = (v: number) => { onPage(v); scrollTopIfNeeded(topId) }
   const jumpSize = (v: number) => { onSize(v); scrollTopIfNeeded(topId) }
@@ -161,32 +119,29 @@ export function Pager({
   )
 }
 
-
-
-
 export function usePaged<T>(rows: T[], initialSize: number = DEFAULT_PAGE_SIZE) {
   const [page, setPage] = useState(1)
   const [size, setSize] = useState(initialSize)
 
   const total = rows.length
   const pages = size === PAGE_ALL ? 1 : Math.max(Math.ceil(total / size), 1)
-   
+
   const p = Math.min(page, pages)
   const slice = useMemo(
     () => (size === PAGE_ALL ? rows : rows.slice((p - 1) * size, p * size)),
     [rows, p, size])
 
   return {
-     
+
     rows: slice,
     total,
-     
+
     pager: {
       page: p, pages, total, size,
       onPage: setPage,
       onSize: (n: number) => { setSize(n); setPage(1) },
     },
-     
+
     reset: () => setPage(1),
   }
 }

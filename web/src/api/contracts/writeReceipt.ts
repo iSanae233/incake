@@ -3,7 +3,7 @@ export interface ReceiptExpectation { ledger:string;intent_id:string;command:str
 type WriteEffect = 'financial'|'metadata'|'draft'|'preview'|'none'
 interface Invalidation { domain:'queue'|'month'|'vouchers'|'corrections'|'reports'|'sources'|'accounts'|'policy'|'workspace'|'all';scope:string;revision:string }
 export interface WriteReceipt { schema:'ledger.write.v1';ledger:string;intent_id:string;command:string;target:{kind:string;id:string};outcome:'accepted'|'committed'|'rejected';effect:WriteEffect;execution_id:string|null;revision:string|null;invalidations:Invalidation[];error:{code:string;detail:string;field:string|null}|null }
- 
+
 export function decodeWriteReceipt(value:unknown, expected:ReceiptExpectation):DecodeResult<WriteReceipt> {
   if(!fields(expected,['ledger','intent_id','command','target','execution_id']) || ![expected.ledger,expected.intent_id,expected.command].every(token) || !fields(expected.target,['kind','id']) || ![expected.target.kind,expected.target.id].every(token) || !nullableToken(expected.execution_id))return fail('receipt.expectation')
   if(!fields(value,['schema','ledger','intent_id','command','target','outcome','effect','execution_id','revision','invalidations','error']) || value.schema !== 'ledger.write.v1' || ![value.ledger,value.intent_id,value.command].every(token)
@@ -19,7 +19,7 @@ export function decodeWriteReceipt(value:unknown, expected:ReceiptExpectation):D
 }
 
 export interface ReadObservation {schema:'ledger.read-observation.v1';ledger:string;target:{kind:string;id:string};revision:string;disposition:'present'|'deleted';covers:{intent_id:string;command:string;execution_id:string|null;revision:string}[]}
- 
+
 export function decodeReadObservation(value:unknown,expected:Pick<ReceiptExpectation,'ledger'|'target'>):DecodeResult<ReadObservation>{
   if(!fields(expected,['ledger','target']) || !token(expected.ledger) || !fields(expected.target,['kind','id']) || ![expected.target.kind,expected.target.id].every(token))return fail('observation.expectation')
   if(!fields(value,['schema','ledger','target','revision','disposition','covers']) || value.schema!=='ledger.read-observation.v1' || !token(value.ledger) || !fields(value.target,['kind','id']) || ![value.target.kind,value.target.id].every(token) || !token(value.revision) || !['present','deleted'].includes(value.disposition as string) || !Array.isArray(value.covers))return fail('observation')
@@ -30,7 +30,6 @@ export function decodeReadObservation(value:unknown,expected:Pick<ReceiptExpecta
 function coversCommit(receipt:WriteReceipt,revision:string,observation:ReadObservation){
   return observation.revision===revision || observation.covers.some(c=>c.intent_id===receipt.intent_id && c.command===receipt.command && c.execution_id===receipt.execution_id && c.revision===revision)
 }
-
 
 export function targetReadbackSatisfied(receipt:WriteReceipt,observation:ReadObservation):boolean{
   const decoded=decodeReadObservation(observation,{ledger:receipt.ledger,target:receipt.target})

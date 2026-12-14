@@ -133,7 +133,7 @@ def _registration(root, month, policy_files):
     return declared, document, measurement, measured_brokers, snapshots, chart_rows
 
 
-def _eligible_adjustment(account, declared, snapshots, chart_rows):
+def _eligible_adjustment(account, declared, snapshots, chart_rows, document):
     adj = fvadj_sibling(account)
     if (any(account == target or account.startswith(target + ':') for target in snapshots)
             or declared.get(account, {}).get('cn_l1', '交易性金融资产') != '交易性金融资产'):
@@ -142,7 +142,7 @@ def _eligible_adjustment(account, declared, snapshots, chart_rows):
         return True
     row = declared[adj]
     opens = [entry for entry in chart_rows if isinstance(entry, Open) and entry.account == adj]
-    return (len(opens) == 1 and not row['closed'] and row['currencies'] == ['CNY']
+    return (len(opens) == 1 and not row['closed'] and row['currencies'] == [accounting_policy.functional_currency(document)]
             and row['cn_l1'] == '交易性金融资产'
             and not opens[0].meta.keys() & set(MEASUREMENT_FIELDS))
 
@@ -158,7 +158,7 @@ def register_first_positions(root, month, transactions, source_index, *, writer,
     declared, document, measurement, measured_brokers, snapshots, chart_rows = _registration(root, month, policy_files)
     def new_adjustment(account):
         return (account not in measurement and fvadj_sibling(account) not in declared
-                and _eligible_adjustment(account, declared, snapshots, chart_rows))
+                and _eligible_adjustment(account, declared, snapshots, chart_rows, document))
 
     pending = [txn for txn in transactions if any(p.cost is not None and (p.account not in declared
                  or new_adjustment(p.account) or (p.account in measurement and measurement[p.account][1] not in declared))
@@ -209,7 +209,7 @@ def register_first_positions(root, month, transactions, source_index, *, writer,
             adj = configured[1]
             if adj != fvadj_sibling(account):
                 raise CloseError(f'证券计量去向 {adj} 尚未登记，请核对现行会计策略。')
-            additions[adj] = ('CNY', day, symbol + ' 公允价值调整')
+            additions[adj] = (accounting_policy.functional_currency(document), day, symbol + ' 公允价值调整')
     return _publish(path, root, additions, metadata, writer=writer) if additions or metadata else []
 
 
@@ -394,7 +394,7 @@ def position_reviews(root, month, entries, *, queries):
                       and sum(_posted_trade(entry, trade, tools) for entry in entries if isinstance(entry, Transaction)) == 1}
         quotes &= set(accounting_policy.currencies(document))
         if (len(quotes) == 1 and first and not later_issued and fvadj_sibling(account) not in used_adjustments
-                and _eligible_adjustment(account, declared, snapshots, chart_rows)):
+                and _eligible_adjustment(account, declared, snapshots, chart_rows, document)):
             quote = next(iter(quotes))
             effective = max(first, inception)
             row['confirmation'] = dict(kind='position_measurement', account=account, symbol=symbol, currency=quote,
@@ -412,7 +412,7 @@ def position_reviews(root, month, entries, *, queries):
     return result + position_measurement.reviews(
         root, month, valuation_entries, queries=queries, unregistered=custom, declared=declared, document=current_policy,
         chart_rows=chart_rows, later_issued=later_issued,
-        eligible_adjustment=lambda account: _eligible_adjustment(account, declared, snapshots, chart_rows))
+        eligible_adjustment=lambda account: _eligible_adjustment(account, declared, snapshots, chart_rows, document))
 
 
 def confirm_position_measurement(root, month, body, *, queries):
@@ -448,7 +448,7 @@ def confirm_position_measurement(root, month, body, *, queries):
     first = target['date']
     path = Path(root) / 'accounts.bean'
     additions = {} if any(isinstance(entry, Open) and entry.account == adj for entry in entries) else {
-        adj: ('CNY', first, target['symbol'] + ' 公允价值调整')}
+        adj: (accounting_policy.base_of(queries.report_files.policy_files.currencies(root)), first, target['symbol'] + ' 公允价值调整')}
     metadata = {adj: {**_measurement_meta(account, currency, first), 'measurement_receipt': body['revision']}}
     if (observed := target.get('observation')) is not None:
         metadata[adj].update({market_prices.LISTING_META: observed.listing.key,

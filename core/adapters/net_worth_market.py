@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 from core.adapters.market_quotes import CRYPTO_PAIRS, EQUITY_QUOTE, _KRAKEN_OHLC_KEYS
 from core.contracts.source_errors import SourceError
 from core.domain.net_worth_trend import Observation
+from core.domain.account_vocabulary import legal_tender
 from core.online_fetch import json_request
 
 
@@ -77,12 +78,12 @@ def _crypto(pair, first, last, now, deadline):
     return {pair: tuple(rows.values())}
 
 
-def _fiat(currencies, first, last, now, deadline):
+def _fiat(base, currencies, first, last, now, deadline):
     rates = {}
-    params = {'base': 'CNY', 'symbols': ','.join(currencies)}
+    params = {'base': base, 'symbols': ','.join(currencies)}
     body = json_request('get', f'https://api.frankfurter.dev/v1/{first}..{last}', params=params,
                         channel='Frankfurter', phase='每日估值汇率', deadline=deadline)
-    if body.get('base') != 'CNY' or _number(body.get('amount', 1)) != 1:
+    if body.get('base') != base or _number(body.get('amount', 1)) != 1:
         return {}
     for raw_day, observations in body['rates'].items():
         day = date.fromisoformat(raw_day)
@@ -100,7 +101,7 @@ def _fiat(currencies, first, last, now, deadline):
             break
         try:
             official = json_request('get', f'https://api.frankfurter.dev/v2/providers/{provider}/rates',
-                                    params={'base': 'CNY', 'from': first.isoformat(), 'to': last.isoformat(),
+                                    params={'base': base, 'from': first.isoformat(), 'to': last.isoformat(),
                                             'quotes': ','.join(missing), 'expand': 'providers'},
                                     channel='Frankfurter', phase='每日官方参考汇率', deadline=deadline)
             for row in official:
@@ -110,26 +111,29 @@ def _fiat(currencies, first, last, now, deadline):
                 # Official reference-rate series do not guarantee a precise
                 # publication hour. Apply them from the next calendar day.
                 available = day + timedelta(days=1)
-                if (row['base'] == 'CNY' and currency in missing and first <= day <= last and available <= last
+                if (row['base'] == base and currency in missing and first <= day <= last and available <= last
                         and proof['key'] == provider and proof['date'] == row['date'] and not proof.get('excluded')
                         and _number(row['rate']) == _number(proof['rate'])):
                     rates.setdefault((currency, day), Observation(day, available, Decimal(1) / _number(row['rate']),
                                                                   'Frankfurter ' + provider))
         except (SourceError, ValueError, KeyError, TypeError, InvalidOperation):
             continue
-    return {(currency, 'CNY'): tuple(row for (ccy, _), row in rates.items() if ccy == currency)
+    return {(currency, base): tuple(row for (ccy, _), row in rates.items() if ccy == currency)
             for currency in currencies}
 
 
 def fetch(pairs, first, last, *, now=None):
     now = now or datetime.now(timezone.utc)
     deadline = monotonic_time.monotonic() + 15
-    equities = sorted({pair for pair in pairs if pair[1] == EQUITY_QUOTE and re.fullmatch(r'[A-Z][A-Z0-9.-]{0,15}', pair[0])})
-    crypto = sorted({pair for pair in pairs if pair[1] == 'EUR' and pair[0] in CRYPTO_PAIRS.values()})
-    fiat = sorted({symbol for symbol, quote in pairs if quote == 'CNY' and re.fullmatch(r'[A-Z]{3}', symbol)})
+    tender = legal_tender(last)
+    fiat = {(symbol, quote) for symbol, quote in pairs if symbol in tender and quote in tender}
+    equities = sorted(pair for pair in pairs - fiat
+                      if pair[1] == EQUITY_QUOTE and re.fullmatch(r'[A-Z][A-Z0-9.-]{0,15}', pair[0]))
+    crypto = sorted(pair for pair in pairs if pair[1] == 'EUR' and pair[0] in CRYPTO_PAIRS.values())
     tasks = []
-    if fiat:
-        tasks.append(_reads.submit(_fiat, fiat, first, last, now, deadline))
+    for base in sorted({quote for _, quote in fiat}):
+        currencies = sorted(symbol for symbol, quote in fiat if quote == base)
+        tasks.append(_reads.submit(_fiat, base, currencies, first, last, now, deadline))
     for pair in equities:
         tasks.append(_reads.submit(_equity, pair, first, last, now, deadline))
     for pair in crypto:

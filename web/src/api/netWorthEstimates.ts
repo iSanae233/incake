@@ -20,7 +20,7 @@ export function readNetWorthEstimate(path: string) {
     if (typeof data?.ledger !== 'string' || typeof data?.refresh_needed !== 'boolean'
       || typeof data?.has_market !== 'boolean' || !chart.ok || chart.value.kind !== 'trend'
       || chart.value.scope.ledger !== data.ledger) {
-      throw new ApiError(502, '估值趋势依据不完整，请重新读取。')
+      throw new ApiError(502, '估值数据不完整，请刷新。')
     }
     return { ...data, chart: chart.value }
   })

@@ -29,7 +29,8 @@ def initial_policy(document, start_month, settings):
     if not isinstance(current, dict):
         thresholds = {currency: current for currency in currencies(result)} if current is not None else {}
         set_dotted(result, "fixed_assets.capitalize_min", thresholds)
-    set_dotted(result, "fixed_assets.capitalize_min.CNY", settings["capitalize_min"])
+    if settings["capitalize_min"]:
+        set_dotted(result, "fixed_assets.capitalize_min." + functional_currency(result), settings["capitalize_min"])
     set_dotted(result, "crypto.measurement", settings["crypto_measurement"])
     return result
 
@@ -266,9 +267,24 @@ def setting(document, dotted, default=None):
     return cur
 
 
-def currencies(pol) -> list:
+class CurrencyScope(list):
+    def __init__(self, codes, base):
+        super().__init__(codes)
+        self.base = base
+
+
+def base_of(scope):
+    return getattr(scope, "base", "CNY")
+
+
+def currency_metadata(scope):
+    base = base_of(scope)
+    return {} if base == "CNY" else {"functional_currency": base}
+
+
+def currencies(pol) -> CurrencyScope:
     """报表与计量遍历的法币集合。坑 18：不在此列的币种会被静默丢弃。"""
-    return list(setting(pol, "currencies", ["CNY", "HKD", "USD", "EUR"]))
+    return CurrencyScope(setting(pol, "currencies", ["CNY", "HKD", "USD", "EUR"]), functional_currency(pol))
 
 
 def functional_currency(pol) -> str:

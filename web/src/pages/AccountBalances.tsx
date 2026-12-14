@@ -62,8 +62,7 @@ function BalancesReader({ journal }: { journal: boolean }) {
   const [scope] = useViewState<ReportDrilldown | null>('reports.drill', null)
   const [journalAccounts, setJournalAccounts] = useViewState<string[]>('reports.journalAccounts', [])
   const [balanceUnit, setBalanceUnit] = useViewState<'cny' | 'native'>('reports.balanceUnit', 'cny')
-   
-   
+
   const missingScope = drill
   const missingJournalScope = journalMode && scopedJournal && journalAccounts.length === 0
   const requestQuery = journalMode ? { ...query, include_journal: 1 as const } : query
@@ -94,20 +93,20 @@ function BalancesReader({ journal }: { journal: boolean }) {
     {scopedJournal && <div><Button variant="outline" className="text-ink-2" size="sm" onClick={() => window.history.back()}>{uiText("返回科目余额表", "Back to trial balance")}</Button></div>}
     <ReportPeriodControls state={state} asOf={data?.as_of} sources={data?[{key:'balance',month:data.as_of.slice(0,7),label:'',as_of:data.as_of,source:data.source,archive:data.archive}]:undefined} />
     {error && <Banner tone="bad">{error}</Banner>}
-    {(missingScope || missingJournalScope) && <Banner>{uiText("关联范围已失效，请从科目余额表重新定位。", "This selection expired. Return to the trial balance.")}</Banner>}
+    {(missingScope || missingJournalScope) && <Banner>{uiText("选项已失效，请重新选择科目。", "Selection expired. Select the accounts again.")}</Banner>}
     {(missingScope || missingJournalScope) && <Button variant="outline" className="text-ink-2" size="sm" onClick={() => navigate(BASE + '/books/account-balances')}>{uiText("查看完整科目余额表", "View full trial balance")}</Button>}
     <ReadNotice error={read.failure ?? read.error} retained={Boolean(data)} retry={read.retry} />
     {data && <ReportCompleteness value={data.completeness} onRetry={read.retry} />}
     {data?.journal ? <div className={SECTION_GAP + ' ' + busyFade(read.busy)} aria-busy={read.busy}>
       <Journal key={readPath(accountBalancesPath(requestQuery))+JSON.stringify(scopedJournal?journalAccounts:[])} months={data.journal.months} contextKey={'balance:'+readPath(accountBalancesPath(requestQuery))} initialAccounts={scopedJournal ? journalAccounts : []} actions={<AdjustmentButton/>}/>
-    </div> : data ? <Banner>{uiText("此口径未提供凭证。", "No entries for this basis.")}</Banner>
+    </div> : data ? <Banner>{uiText("当前视图无凭证。", "No entries in this view.")}</Banner>
       : !error && !missingScope && !missingJournalScope && !read.error ? <Skeleton className="h-32 w-full" /> : null}
   </div>
   return <div className={SECTION_GAP}>
     <ReportPeriodControls state={state} asOf={data?.as_of}
       sources={data?[{key:'balance',month:data.as_of.slice(0,7),label:'',as_of:data.as_of,source:data.source,archive:data.archive}]:undefined}>
       <span className="text-min text-ink-3">{uiText("科目余额", "Account balances")}
-        {balanceUnit === 'native' ? uiText(" 按行内币种", " In each row’s currency") : data?.currency && ' ' + data.currency}
+        {balanceUnit === 'native' ? uiText(" 原币", " Original currency") : data?.currency && ' ' + data.currency}
       </span>
       <ExportButton mode={selection.mode} month={selection.month} from={selection.from} to={selection.to}
         disabled={Boolean(error || read.busy || read.failure || !data)}
@@ -115,7 +114,7 @@ function BalancesReader({ journal }: { journal: boolean }) {
         initialTables={['balances']} />
     </ReportPeriodControls>
     {error && <p role="alert" className="text-neg">{error}</p>}
-    {missingScope && <Banner>{uiText("此范围已失效，请从报表项目重新进入。", "This selection expired. Open the report item again.")}</Banner>}
+    {missingScope && <Banner>{uiText("请重新打开报表项目。", "Reopen the report item.")}</Banner>}
     <ReadNotice error={read.failure ?? read.error} retained={Boolean(data)} retry={read.retry} />
     {read.error && <Button variant="outline" className="text-ink-2" size="sm" onClick={() => navigate(BASE + '/spending')}>{uiText("查看原始流水", "View original transactions")}</Button>}
     {drill && <div><Button variant="outline" className="text-ink-2" size="sm" onClick={() => navigate(BASE + '/books/account-balances')}>{uiText("查看完整科目余额表", "View full trial balance")}</Button>

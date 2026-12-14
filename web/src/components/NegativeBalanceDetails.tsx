@@ -30,7 +30,6 @@ function BasisLines({ evidence }: { evidence: string[] | undefined }) {
   </ul>
 }
 
- 
 export function NegativeBalanceDetails({ recon }: { recon: Pick<Recon, 'neg_details' | 'explained_opening'> }) {
   const { t: uiText } = useI18n()
   const [open, setOpen] = useState(false)

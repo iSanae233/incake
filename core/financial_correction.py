@@ -82,7 +82,7 @@ def prepare(root,workspace,approval, *, queries):
         funding=[p for p in txn.postings if p.account==row['funding_account'] and p.units]
         if len(funding)!=1:raise ValueError('代付来源资金腿不唯一')
         ccy=funding[0].units.currency
-        rate=exchange_rates(es,month_last_day(month)+timedelta(days=1),currencies_of(root)).get(ccy)
+        rate=exchange_rates(es,month_last_day(month)+timedelta(days=1),currencies_of(root), base="CNY").get(ccy)
         if not rate or rate<=0:raise ValueError('缺少原入账月份汇率')
         records.append(advances.build_record(txn,month,row['entry_id'],row['kind'],row['funding_account'],
             row['receivable_account'],rate,row['evidence']))

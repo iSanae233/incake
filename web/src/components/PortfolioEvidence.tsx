@@ -30,7 +30,7 @@ export function QuoteReviews({ reviews }: { reviews: QuoteReview[] }) {
       await reportsApi.resolveQuoteReview(row.review_id, decision)
     } catch (error) {
       if (readContext() === context) {
-        setFailure({ id: row.review_id, detail: publicErrorMessage(error, t('这笔行情未处理，请重试。', 'Could not review this price. Try again.')) })
+        setFailure({ id: row.review_id, detail: publicErrorMessage(error, t('行情未处理，请重试。', 'Price not processed. Retry.')) })
       }
     } finally {
       working.current = false
@@ -47,7 +47,7 @@ export function QuoteReviews({ reviews }: { reviews: QuoteReview[] }) {
         </div>
         <p className="m-0 tnum">{t('原价', 'Previous price')} {row.old_price} <time dateTime={row.old_date}>{row.old_date}</time></p>
         <p className="m-0 tnum">{t('新价', 'New price')} {row.new_price} <time dateTime={row.date}>{row.date}</time></p>
-        {row.issued && <p className="m-0 text-min">{t('该行情属于已发行期间，可从更正记录核对。', 'This price is from an issued period. Review it in Corrections.')}</p>}
+        {row.issued && <p className="m-0 text-min">{t('已出报表，请在更正记录中核对行情。', 'Review this issued period’s price in Corrections.')}</p>}
         <div className="flex flex-wrap gap-2">
           {row.can_accept && <Button size="sm" variant="outline" loading={pending === row.review_id} disabled={Boolean(pending)}
             onClick={() => { void review(row, 'accept') }}>{t('采用新价', 'Use new price')}</Button>}
@@ -92,7 +92,7 @@ function SnapshotCorrection({ gap, onClose }: { gap: InvestValuationGap; onClose
       if (context === readContext()) { onClose(); goCorrection(result.correction.id) }
     } catch (failure) {
       if (context === readContext()) {
-        setError(publicErrorMessage(failure, t('未能保存更正草稿，请重试。', 'Could not save the correction draft. Try again.')))
+        setError(publicErrorMessage(failure, t('更正草稿保存失败，请重试。', 'Could not save the correction draft. Retry.')))
         if (failure instanceof ApiError && failure.status === 409) { command.current = null; read.retry() }
       }
     } finally {
@@ -108,7 +108,7 @@ function SnapshotCorrection({ gap, onClose }: { gap: InvestValuationGap; onClose
         {read.error && <Banner tone="bad">{read.error}
           <Button size="sm" variant="outline" onClick={read.retry}>{t('重新读取', 'Reload')}</Button></Banner>}
         {read.busy && <p role="status" className="text-sm text-ink-3">{t('正在核对该月余额清单…', 'Checking balances for this month…')}</p>}
-        {read.data && !read.busy && !row && <Banner>{t('该账户不在本月可抄录的净值清单。', 'This account has no NAV entry for this month.')}
+        {read.data && !read.busy && !row && <Banner>{t('本月无法录入该账户净值。', 'No NAV entry for this account this month.')}
           <Button size="sm" variant="outline" onClick={() => navigate(BASE + '/month/' + gap.month + '?step=1')}>{t('查看当月资料', 'Open monthly documents')}</Button>
         </Banner>}
         {row && <Field label={t(`结单净值（${gap.currency ?? ''}）`, `Statement NAV (${gap.currency ?? ''})`)}>
@@ -149,7 +149,7 @@ export function PortfolioValuationGaps({ gaps }: { gaps: InvestValuationGap[] })
       }, keys.current.get(month)!)
       if (context === readContext()) goCorrection(draft.correction.id)
     } catch (error) {
-      if (context === readContext()) setMarketError(publicErrorMessage(error, t('未能打开行情更正，请重试。', 'Could not open the price correction. Try again.')))
+      if (context === readContext()) setMarketError(publicErrorMessage(error, t('无法打开行情更正，请重试。', 'Could not open the price correction. Retry.')))
     } finally {
       working.current = false
     }

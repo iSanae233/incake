@@ -6,6 +6,7 @@ from operator import itemgetter
 from core.journal.core import data
 from core.journal.core.amount import Amount
 
+from core.domain.accounting_policy import base_of
 from core.domain.account_vocabulary import counterparty_identities, is_fvadj, legal_tender
 
 
@@ -59,16 +60,16 @@ def _side(currencies, sign):
 def _quote(currency, rates, day):
     rate = rates.get(currency, ZERO)
     if not rate.is_finite() or rate <= 0:
-        raise ValueError(f"缺少 {day} 月末 {currency}/CNY 汇率，往来尚未冲销。")
+        raise ValueError(f"缺少 {day} 月末 {currency}/{base_of(rates)} 汇率，往来尚未冲销。")
     return rate
 
 
-def _postings(side, limit, total, sign):
+def _postings(side, limit, total, sign, base):
 
 
     positions = ((row, row[-1]) for row in side) if limit == total else _limited(side, limit)
     return [data.Posting(account, Amount(-sign * portion, currency), None,
-                         None if currency == "CNY" else Amount(rate, "CNY"), None, None)
+                         None if currency == base else Amount(rate, base), None, None)
             for (currency, accounts, units, rate, value), matched in positions
             for quantity in (units if matched == value else min(units, matched / rate),)
             for (account, _), portion in _limited(accounts, quantity)]
@@ -88,10 +89,11 @@ def _transaction(owner, rows, day, rates):
     debit_total, credit_total = (sum((row[-1] for row in side), ZERO) for side in sides)
     shared = min(debit_total, credit_total)
     debit, credit = sides
+    base = base_of(rates)
     meta = data.new_metadata("ledger/fxreval.bean", 0, {"settlement_counterparty": owner})
     return data.Transaction(meta, day, "*", None, "往来月末原币冲销", frozenset((AUTO_TAG,)),
                             data.EMPTY_SET,
-                            _postings(debit, shared, debit_total, 1) + _postings(credit, shared, credit_total, -1))
+                            _postings(debit, shared, debit_total, 1, base) + _postings(credit, shared, credit_total, -1, base))
 
 
 class SettlementAccounts:

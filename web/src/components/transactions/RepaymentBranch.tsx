@@ -1,7 +1,6 @@
 import type { CardRepaymentCandidate, QueueActions, RepaymentDecision } from '../../api/types'
 import { RepaymentFields } from '../RepaymentFields'
 
- 
 export function RepaymentBranch({ value: repayment, candidates, actions, disabled, fieldError, onChange, onAddInterest }: {
  value: RepaymentDecision | null; candidates?: CardRepaymentCandidate[]; actions: QueueActions; disabled: boolean; fieldError: (field: string) => string | null; onChange: (value: RepaymentDecision) => void; onAddInterest: () => void
 }) {

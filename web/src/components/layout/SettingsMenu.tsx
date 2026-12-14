@@ -45,7 +45,7 @@ export function SettingsMenu({ appearanceOnly = false }: { appearanceOnly?: bool
           <PreferenceItem checked={theme === 'dark'} onPick={() => { preferencePicked.current = true; setTheme('dark') }}>{t('深色', 'Dark')}</PreferenceItem>
         </DropdownMenuGroup>
         {saveFailed && <>
-          <p role="alert" className="m-0 px-1.5 text-min text-neg">{t('当前语言和外观已生效，但未能保存。', 'Your language and appearance choices are in use but weren’t saved.')}</p>
+          <p role="alert" className="m-0 px-1.5 text-min text-neg">{t('偏好已应用，未保存。', 'Preferences applied but not saved.')}</p>
           <DropdownMenuItem closeOnClick={false} onClick={() => { preferencePicked.current = true; retrySave() }}>
             {t('重试保存偏好', 'Retry saving preferences')}
           </DropdownMenuItem>

@@ -8,7 +8,6 @@ let pageLedger = ''
 let primaryLedger = ''
 let suspended = false
 
- 
 async function selectedWorkspace() {
   const response = await fetch('/api/workspaces', { cache: 'no-store' })
   if (!response.ok) throw new Error('workspace unavailable')
@@ -54,12 +53,12 @@ export async function resumeWorkspace() {
 }
 
 export function requireReadContext(ticket: number) {
-  if (ticket !== readContext()) throw new ApiError(409, '账本已切换，请重新读取')
+  if (ticket !== readContext()) throw new ApiError(409, '账本已切换，请刷新')
 }
 
 async function readBody(response: Response): Promise<unknown> {
   const text = await response.text().catch(() => {
-    throw new ApiError(0, '未能读取处理结果，请重试。')
+    throw new ApiError(0, '结果未确认，请刷新核对。')
   })
   if (!text) return null
   try { return JSON.parse(text) } catch { return text }
@@ -84,20 +83,20 @@ async function exchange<T>(
   try {
     response = await fetch(path, init)
   } catch {
-    throw new ApiError(0, '连不上本地服务，请确认「incake」还在运行')
+    throw new ApiError(0, '连接失败，请确认 incake 正在运行')
   }
   if (!response.ok) {
     const body = await readBody(response)
     if ((body as {code?:string} | null)?.code === 'workspace_changed') suspendWorkspace()
     const detail = (body as { detail?: string } | null)?.detail
-    const message = response.status >= 500 ? '服务暂时无法完成此操作，请稍后重试。'
+    const message = response.status >= 500 ? '服务暂不可用，请稍后重试。'
       : typeof detail === 'string' && detail.trim() ? detail : failure + '，请重试。'
     throw new ApiError(response.status, message, body)
   }
   let result: T
   try { result = await decode(response) }
   catch (failure) {
-    throw failure instanceof ApiError ? failure : new ApiError(502, '读取的数据不完整，请重试。')
+    throw failure instanceof ApiError ? failure : new ApiError(502, '数据不完整，请重试。')
   }
   requireReadContext(ticket)
   if (switching) {
@@ -115,18 +114,16 @@ export function requestJson<T>(path: string, init?: RequestInit, onSuccess?: () 
   return exchange(path, jsonHeaders(init), response => readBody(response) as Promise<T>, '请求失败', onSuccess)
 }
 
- 
 export function cachedJson<T>(path: string, decode?: (value: unknown) => T): Promise<T> {
   return cachedRead(path, () => decode ? requestJson(path).then(decode) : requestJson<T>(path))
 }
 
- 
 export function writeJson<T>(path: string, init: RequestInit, invalidation: 'all' | 'ledger' | 'none'): Promise<T> {
   return requestJson(path, init, invalidation === 'none' ? undefined : () => invalidateReads(invalidation === 'ledger'))
 }
 
 export function postForm<T>(path: string, form: FormData, onSuccess: (result: T) => void): Promise<T> {
-   
+
   return exchange(path, { method: 'POST', body: form }, response => readBody(response) as Promise<T>, '上传失败', onSuccess)
 }
 

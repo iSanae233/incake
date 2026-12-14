@@ -48,7 +48,6 @@ function useManualVoid(manual?: SourceReviewManualRef, canRead?: () => boolean) 
 type Selection = { item: SourceReviewItem; candidate: LinkCandidate | null; decision: 'same_transaction' | 'keep_both' | 'not_in_statement' | 'manual_void' | null; scope: string; context: number; reviewContext: SourceReviewContext | null; draftRevision: string | null }
 interface SourceReviewDraft { correction_id: string; draft_revision: string }
 
- 
 export function SourceReviewPanel({ month, disabled, draftContext, initialReason, onAppend, canRead, compact = false, onWriteGuard, onWriteIssue, onDeleted, hasDraftLink }: {
   month: string; disabled?: boolean; draftContext?: SourceReviewDraft; initialReason?: CorrectionReason
   onAppend?: (operation: SourceReviewOperation, reason: CorrectionReason, revision: string) => Promise<void>
@@ -185,7 +184,7 @@ export function SourceReviewPanel({ month, disabled, draftContext, initialReason
     {read.error && <Banner tone="warn">{read.error}<Button variant="outline" size="sm" onClick={read.retry}>{uiText("重试", "Retry")}</Button></Banner>}
     {!read.data && !read.error && <p role="status" className="text-min text-ink-3">{uiText("正在读取手工记录…", "Loading manual entries…")}</p>}
     {read.data && <div className="space-y-5" id={panelId + '-items'}>
-      {search && !read.data.items.length && <p className="text-sm text-ink-3">{uiText("没有找到记录，请调整查找条件。", "No results. Try different search criteria.")}</p>}
+      {search && !read.data.items.length && <p className="text-sm text-ink-3">{uiText("无匹配记录，请调整搜索条件。", "No matches. Adjust the search.")}</p>}
       {read.data.identity_conflicts.map((conflict, index) => <Banner key={index} tone={conflict.blocking ? 'bad' : 'warn'}>{conflict.source_name}：{conflict.detail}
         <details><summary className="cursor-pointer">{uiText("查看相关记录", "View related entries")}</summary><ul>{conflict.entries.map((entry, i) => <li key={i}>{entry.summary}</li>)}</ul></details>
         {conflict.action && appHref(conflict.action.href) && <Button variant="outline" size="sm" onClick={() => navigate(appHref(conflict.action!.href)!)}>{conflict.action.label}</Button>}
@@ -209,12 +208,12 @@ export function SourceReviewPanel({ month, disabled, draftContext, initialReason
           {selected.decision === 'not_in_statement' && <p className="text-sm font-bold">{uiText("本次账单未包含这笔", "Missing from this statement")}</p>}
           {selected.decision === 'same_transaction' && selected.candidate?.use_source_decision_allowed && <label className="flex items-center gap-2 text-body"><Checkbox checked={useSource} onCheckedChange={checked => setUseSource(checked === true)} disabled={busy}/>{uiText("采用账单的记账方式", "Use statement treatment")}</label>}
           {selected.candidate?.blocked_reason && <Banner tone="warn">{selected.candidate.blocked_reason}</Banner>}
-          {deleting && deletion.operation && <p className="text-sm text-ink-2">{directDelete ? uiText("确认后，这笔手工记录会从账本移除。", "Confirming removes the manual entry from the ledger.") : uiText("保存撤销操作后，可在更正草稿中预览影响。", "Save the reversal to preview its impact in the correction draft.")}</p>}
-          {deleting && draftContext && hasDraftLink?.(selected.item.manual.locator) && <p className="text-sm text-ink-2">{uiText("此草稿中这笔记录的核对选择将由撤销操作取代。", "This reversal replaces the previous match in this draft.")}</p>}
+          {deleting && deletion.operation && <p className="text-sm text-ink-2">{directDelete ? uiText("将从账本删除这笔手工记录。", "Deletes this manual entry from the ledger.") : uiText("保存后可预览撤销影响。", "Save to preview the reversal.")}</p>}
+          {deleting && draftContext && hasDraftLink?.(selected.item.manual.locator) && <p className="text-sm text-ink-2">{uiText("撤销将替代草稿中已有的核对选择。", "Reversal replaces the previous review choice.")}</p>}
           {deleting && deletion.read.error && <Banner tone="warn">{deletion.read.error}<Button variant="outline" size="sm" onClick={deletion.read.retry}>{uiText("重试读取凭证", "Reload entry")}</Button></Banner>}
           {needsReason && options.data && !(draftContext && initialReason?.confirmed && initialReason.code) && <ReasonPicker value={reason} onChange={setReason} options={options.data} disabled={busy}/>}</>}
         {needsReason && options.error && <Banner tone="warn">{options.error}<Button variant="outline" size="sm" onClick={options.retry}>{uiText("重试读取原因", "Reload reasons")}</Button></Banner>}
-        {stale && <Banner tone="warn">{uiText("记录已变化，请重新选择。当前输入仍保留。", "Entry changed. Select again. Your input is retained.")}</Banner>}
+        {stale && <Banner tone="warn">{uiText("记录已变更，请重选。输入已保留。", "Entry changed. Choose again. Your input is kept.")}</Banner>}
         {error && <Banner tone="bad">{error}</Banner>}
       </div><DialogFooter><Button variant="outline" disabled={busy} onClick={() => setSelection(null)}>{uiText("取消", "Cancel")}</Button><Button variant={directDelete ? 'danger-solid' : 'default'} loading={busy} disabled={!ready || busy} onClick={() => { void save() }}>{saveLabel}</Button></DialogFooter>
     </DialogContent></Dialog>
@@ -230,7 +229,7 @@ function ReviewItem({ item, expanded, blocked, valid, onToggle, searchControls, 
   const deletion = useManualVoid(expanded ? item.manual : undefined, canReadVoucher)
   return <div className="min-w-0 space-y-2 pl-3" data-source-review-item={item.review_id}>
     <JournalText label={uiText("手工记录", "Manual entry")} preview={item.manual_summary}>{item.manual_summary}</JournalText>
-    {!valid && <Banner tone="warn">{uiText("这条记录已变化，请保存修改后重新核对。", "Entry changed. Save your edits and review again.")}</Banner>}
+    {!valid && <Banner tone="warn">{uiText("记录已变更，保存后请重新核对。", "Entry changed. Save and recheck.")}</Banner>}
     <div className="flex flex-wrap items-center gap-2"><span className="text-min text-ink-3">{item.status === 'resolved' ? uiText("已核对", "Reviewed") : item.status === 'stale' ? uiText("记录有变，需重新核对", "Changed, review again") : item.required ? uiText("待核对", "Needs review") : uiText("可选核对", "Optional review")}</span>
       <Button variant="outline" size="sm" data-source-review-toggle aria-expanded={expanded} onClick={onToggle}><CollapseChevron open={expanded}/>{uiText("核对记录", "Review entries")}</Button>
       {expanded && deletion.operation && <Button variant="danger" size="sm" disabled={blocked || !valid} onClick={onDelete}>{uiText("删除手工记录", "Delete manual entry")}</Button>}</div>
@@ -245,7 +244,7 @@ function ReviewItem({ item, expanded, blocked, valid, onToggle, searchControls, 
           <Button variant="outline" size="sm" data-source-candidate-action disabled={blocked || !valid || !candidate.allowed_decisions.some(decision => decision === 'same_transaction' || decision === 'keep_both')} onClick={() => onCandidate(candidate)}>{uiText("核对这笔", "Review entry")}</Button></div>
         {candidate.blocked_reason && <JournalText label={uiText("当前限制", "Current limits")} preview={candidate.blocked_reason}>{candidate.blocked_reason}</JournalText>}
       </div>)}
-      {!candidates.total && <p className="text-min text-ink-3">{item.can_search ? uiText("没有建议配对，可查找其他账单。", "No suggested match. Search other statements.") : uiText("没有可配对的账单。", "No matching statement transactions.")}</p>}
+      {!candidates.total && <p className="text-min text-ink-3">{item.can_search ? uiText("暂无配对，可查找其他账单。", "No match. Search other statements.") : uiText("没有可配对的账单。", "No matching statement transactions.")}</p>}
       {candidates.total > 0 && <Pager {...candidates.pager} showTotal={candidates.total > DEFAULT_PAGE_SIZE} unit="statementEntry" topId={topId} className="pt-2"/>}
       <details className="text-min text-ink-3"><summary className="cursor-pointer">{uiText("为什么需要核对", "Why review is needed")}</summary><p>{item.scope_reason}</p></details>
     </div></Collapse>

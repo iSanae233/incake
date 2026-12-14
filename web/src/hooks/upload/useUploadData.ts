@@ -7,8 +7,6 @@ import { useReadRefresh } from '../../api/useRead'
 import type { IdentifyResult, UploadMonthState } from '../../api/types'
 import type { HostedIdentify } from '../../components/upload/uploadModel'
 
-
-
 export function useUploadData(month: string, showStandaloneNext: boolean, identify?: HostedIdentify, onChanged?: (changed:boolean)=>void) {
   const contextAtRender=readContext(),uploadKey=`${contextAtRender}:${month}`
   const [read,setRead]=useState<{key:string;data?:UploadMonthState;error?:string;loading:boolean}>()

@@ -1,24 +1,3 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 type DeviceAppearanceBridge = (value?: { locale: 'zh-CN' | 'en'; theme: 'light' | 'dark' }) => Promise<unknown>
 
 type PickSaveResult =
@@ -40,15 +19,12 @@ declare global {
   interface Window { pywebview?: PywebviewBridge }
 }
 
-
-
-
 export async function pickSavePath(suggested: string): Promise<PickSaveResult> {
   const fn = window.pywebview?.api?.pick_save_path
   if (typeof fn !== 'function') return { ok: false, reason: 'unavailable' }
   try {
     const r = await fn(suggested)
-     
+
     if (r && typeof r === 'object' && 'ok' in r) return r
   } catch {   }
   return { ok: false, reason: 'error' }

@@ -22,7 +22,7 @@ function key(ledger: string, issue: ReportingCurrencyIssue) {
 function failureMessage(error: unknown, issue: ReportingCurrencyIssue) {
   const fixing = issue.use.fetch!
   if (error instanceof ApiError && (error.body as { code?: string } | null)?.code === 'historical_rate_unavailable') {
-    return `暂未取得 ${fixing.date} 的 ${issue.use.currency}/${fixing.quote_currency} 汇率。请稍后再试。`
+    return `缺少 ${fixing.date} 的 ${issue.use.currency}/${fixing.quote_currency} 汇率，请稍后重试。`
   }
   return publicErrorMessage(error, '汇率未能补齐，请重试。')
 }
@@ -55,8 +55,6 @@ function start(ledger: string, issue: ReportingCurrencyIssue, context: number, o
   })
 }
 
-
-
 export function useReportingRateRecovery({ ledger, issues, enabled, readKey, settled }: {
   ledger: string | undefined; issues: ReportingCurrencyIssue[]; enabled: boolean; readKey: string; settled: boolean
 }) {
@@ -73,8 +71,7 @@ export function useReportingRateRecovery({ ledger, issues, enabled, readKey, set
       attempts.clear()
       observedGaps.clear()
     }
-     
-     
+
     const known = observedGaps.get(readKey) ?? new Set<string>()
     const seen = new Set(ledger ? issues.filter(eligible).map(issue => key(ledger, issue)) : [])
     let changed = false

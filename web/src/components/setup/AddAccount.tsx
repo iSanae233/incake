@@ -46,10 +46,9 @@ export function AddAccount({ cat, st, onAdded }: {
   const capability = st.managed_accounts
   const options = availableInstitutions(cat, st.assets)
   const chosen = options.find((o) => o.key === pick)
-   
-   
+
   const needs = chosen ? instanceNeeds(chosen.channel).filter((n) => !n.secret) : []
-   
+
   const acceptsFunding = needs.some(field => field.key === 'funding_account_id')
   const missing = needs.some((n) => !n.optional && !(fields[n.key] ?? '').trim())
     || !fields.opened_on
@@ -103,8 +102,7 @@ export function AddAccount({ cat, st, onAdded }: {
         toast.add({ type: 'success', timeout: TOAST_SHORT, title: uiText('账户已添加', 'Account added') })
         setOpen(false); reset(); onAdded()
       }).catch((e: ApiError) => {
-         
-         
+
         if (e.status === 409) { attempts.current.delete(key); onAdded() }
         setErr(e.detail); toastUnexpectedFailure(e, '账户没添上')
       }).finally(() => setBusy(false))
@@ -112,20 +110,18 @@ export function AddAccount({ cat, st, onAdded }: {
     }
     const one: Record<string, unknown> = { channel: chosen.channel.id }
     if (chosen.slot) one.slot = chosen.slot
-     
+
     for (const n of needs) {
       const v = (fields[n.key] ?? '').trim()
       if (v || !n.optional) one[n.key] = v
     }
     const label = (fields.label ?? '').trim()
     if (label) one.label = label
-     
-     
+
     accountsApi.putSetup([...st.assets.map(payloadOf), one],
                  { createAccounts: true, openedOn: fields.opened_on! })
       .then((r) => {
-         
-         
+
         const snippet = r.accounts?.mode === 'snippet'
         toast.add({ type: snippet ? 'warning' : 'success',
                     timeout: snippet ? TOAST_LONG : TOAST_SHORT,
@@ -133,9 +129,7 @@ export function AddAccount({ cat, st, onAdded }: {
         setOpen(false); reset(); onAdded()
       })
       .catch((e: ApiError) => {
-         
-         
-         
+
         const b = (e.body ?? {}) as { saved?: boolean }
         if (b.saved) {
           toast.add({ type: 'warning', timeout: TOAST_LONG, title: e.detail })
@@ -159,7 +153,7 @@ export function AddAccount({ cat, st, onAdded }: {
         <DialogContent showCloseButton={!saving} className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{uiText("添加账户", "Add account")}</DialogTitle>
-            <DialogDescription className="sr-only">{uiText("选择银行或机构并填写账户信息", "Choose an institution and enter account details")}</DialogDescription>
+            <DialogDescription className="sr-only">{uiText("选择机构并填写账户信息", "Choose an institution and enter account details")}</DialogDescription>
           </DialogHeader>
 
           <form {...enterSubmits(submit, blocked)} className="contents">

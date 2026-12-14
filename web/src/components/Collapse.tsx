@@ -1,99 +1,37 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import { useEffect, useRef, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
-
-
-
 
 const FALLBACK_MS = 400
 
 export function Collapse({ open, children, className, innerClassName, overflow = 'hidden' }: {
   open: boolean
   children: React.ReactNode
-   
+
   className?: string
-  
 
   innerClassName?: string
-   
+
   overflow?: 'hidden' | 'clip'
 }) {
   const ref = useRef<HTMLDivElement>(null)
-
-  
 
   const [exiting, setExiting] = useState(false)
   const prevOpen = useRef(open)
   if (prevOpen.current !== open) {
     prevOpen.current = open
-     
-     
-     
+
     setExiting(!open)
   }
   const mounted = open || exiting
 
   useEffect(() => {
-    if (open) return undefined    
+    if (open) return undefined
     const el = ref.current
     if (!el) { setExiting(false); return undefined }
     let done = false
     const finish = () => { if (!done) { done = true; setExiting(false) } }
     const onEnd = (e: TransitionEvent) => {
-       
-       
+
       if (e.target === el && e.propertyName === 'grid-template-rows') finish()
     }
     el.addEventListener('transitionend', onEnd)
@@ -114,11 +52,6 @@ export function Collapse({ open, children, className, innerClassName, overflow =
     </div>
   )
 }
-
-
-
-
-
 
 export function CollapseChevron({ open, className }: {
   open: boolean

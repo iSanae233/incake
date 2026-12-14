@@ -7,9 +7,6 @@ import { scrollElementIntoView } from '../../lib/scroll'
 import { useQueue } from '../useQueue'
 import type { BridgePreview } from '../../api/transferBridges'
 
-
-
-
 export function useReviewDraftSession({q,formScope,onChanged,onWriteGuard,onWriteIssue,onOpen,onReveal}: {
   q: ReturnType<typeof useQueue>; formScope: string; onChanged?:()=>void;
   onWriteGuard?:(guard:ReviewWriteGuard|null)=>void; onWriteIssue?:(issue:ReviewWriteIssue|null)=>void;
@@ -57,16 +54,16 @@ export function useReviewDraftSession({q,formScope,onChanged,onWriteGuard,onWrit
   const readOrdinary = (bridgeReadback = false): ReviewWriteIssue | null => {
       const { q: queue, monthDrafts: drafts } = writeState.current
       if (localWrites.current || queue.save === 'saving' || queue.save === 'refreshing')
-        return { kind: 'saving', message: '正在保存本页修改，请稍候。' }
+        return { kind: 'saving', message: '正在保存…' }
       if (queue.refreshRequired || queue.save === 'refresh_error')
-        return { kind: 'readback', message: '保存结果尚待核实，请先重新读取核对记录。' }
+        return { kind: 'readback', message: '保存结果未确认，请刷新核对记录。' }
       const entry = [...drafts].find(
         ([, draft]) => draft.dirty || draft.conflict || draft.readbackMissing
       )
       if (entry)
         return {
           kind: entry[1].conflict ? 'conflict' : 'dirty',
-          message: '先保存本页修改。',
+          message: '请先保存修改。',
           target: entry[0]
         }
       const balance = balanceGuard.current?.read()
@@ -74,9 +71,9 @@ export function useReviewDraftSession({q,formScope,onChanged,onWriteGuard,onWrit
       const source = sourceGuard.current?.read()
       if (source) return source
       if (queue.err || (queue.save === 'conflict' && !(bridgeReadback && queue.currentDoc())))
-        return { kind: 'readback', message: '请先核对最新记录，再继续入账。' }
+        return { kind: 'readback', message: '请核对最新记录后再入账。' }
       if (!queue.doc || queue.readState !== 'ready')
-        return { kind: 'loading', message: '正在读取核对记录，请稍候。' }
+        return { kind: 'loading', message: '正在读取核对记录…' }
       return null
   }
   const guard = useRef<ReviewWriteGuard>({

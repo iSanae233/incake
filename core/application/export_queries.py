@@ -1,4 +1,5 @@
 """Resolve current or issued accounting facts before workbook rendering."""
+from core.domain.accounting_policy import CurrencyScope, base_of
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -53,7 +54,9 @@ def detail_months(root, months, tables, live_entries, *, files, locale="zh-CN"):
         issued = archived["statements"] if archived else None
         models = {}
         if need_models:
-            currencies = list(issued["rates"]) if issued else files.policy_files.currencies(book)
+            currencies = files.policy_files.currencies(book)
+            if issued:
+                currencies = CurrencyScope(issued["rates"], base_of(currencies))
             cutoff = date.fromisoformat(issued["cutoff"]) if issued else cutoff_of(month)
             models = statement_models.full_month(entries, month, currencies,
                 files.policy_files.technical_equity(book), files.accounting_version(book),

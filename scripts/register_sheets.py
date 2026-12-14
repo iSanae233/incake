@@ -65,6 +65,7 @@ def fixed_assets_sheet(ws, model, *, locale="zh-CN"):
 
 
 def investments_sheet(ws, model, *, locale="zh-CN"):
+    base = model.functional_currency
     r = put(ws, 1, [bilingual(locale, f"投资与加密资产台账（截至 {model.date}）",
                               f"Investment and Crypto Asset Register | {cutoff_title(str(model.date))}")], TITLE)
     r = put(ws, r, [model.subtitle], SUB)
@@ -73,12 +74,12 @@ def investments_sheet(ws, model, *, locale="zh-CN"):
     # ---- 单位成本模式 ----
     r = put(ws, r, [bilingual(locale, "一、单位成本持仓与市场行情", "1. Unit-cost holdings and market quotes")], BOLD)
     headers = ["科目", "代码/币种", "数量", "成本合计", "计价币", "月末价",
-               "市值", "汇率→CNY", "市值CNY", "成本CNY", "累计公允调整CNY",
+               "市值", f"汇率→{base}", f"市值{base}", f"成本{base}", f"累计公允调整{base}",
                f"批次法成本（{model.cost_method}）",
                "与账面成本差异"]
     if locale == "en":
         headers = ["Account", "Symbol / currency", "Quantity", "Total cost", "Quote currency", "Closing price",
-                   "Market value", "Rate to CNY", "Market value (CNY)", "Cost (CNY)", "Cumulative FV adjustment (CNY)",
+                   "Market value", f"Rate to {base}", f"Market value ({base})", f"Cost ({base})", f"Cumulative FV adjustment ({base})",
                    f"Register cost ({model.cost_method})", "Difference from booked cost"]
     r = put(ws, r, headers, BOLD, HEADER_FILL)
     nf = {3: "#,##0.00000000", 4: NUMFMT, 6: NUMFMT, 7: NUMFMT,

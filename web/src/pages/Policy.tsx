@@ -111,13 +111,13 @@ function LedgerPolicy() {
       if (owner !== readContext()) return
       const info = await policyApi.policy(month || undefined)
       if (owner !== readContext()) return
-      if (!info.amendments.some(decision => decision.id === outcome.id)) throw new ApiError(0, '登记结果尚未读回。')
+      if (!info.amendments.some(decision => decision.id === outcome.id)) throw new ApiError(0, uiText('尚未查到变更记录。', 'Change record unavailable.'))
       acceptRead(path, info)
-      setSaved('已登记 ' + outcome.id)
+      setSaved(uiText('政策修订已登记', 'Policy change recorded'))
       closeDraft()
     } catch (error) {
       if (owner === readContext()) {
-        setRecoveryError(publicErrorMessage(error, '未能完成修订，请重新读取。'))
+        setRecoveryError(publicErrorMessage(error, uiText('修订未完成，请刷新。', 'Amendment incomplete. Reload to check.')))
         invalidateReadPaths('/api/policy')
       }
     } finally {
@@ -126,14 +126,14 @@ function LedgerPolicy() {
   }
 
   if (recoveryRequired(read.failure)) return <Section>
-    <SectionHead title={uiText("待完成的政策修订", "Pending policy amendment")}/>
+    <SectionHead title={uiText("待完成的修订", "Pending policy amendment")}/>
     {recovery.error && <ReadNotice error={recovery.error} retry={recovery.retry}/>}
     {recoveryError && <Banner tone="warn">{recoveryError}</Banner>}
     {!recovery.error && (recovery.busy ? <Skeleton className="h-20 w-full"/> : recovery.data?.pending ? <div className="mt-2 space-y-2 text-sm">
       <p className="m-0">{recovery.data.pending.summary}</p>
       <p className="m-0 text-min text-ink-3">{recovery.data.pending.effective_from} {uiText("生效", "Effective")}</p>
       <Button type="button" loading={busy} disabled={busy}
-        onClick={() => { void completeRecovery(recovery.data!.pending!.token) }}>{uiText("完成已确认的修订", "Complete confirmed amendment")}</Button>
+        onClick={() => { void completeRecovery(recovery.data!.pending!.token) }}>{uiText("完成修订", "Complete amendment")}</Button>
     </div> : <ReadNotice error={read.error} retry={read.retry}/>)}
   </Section>
 
@@ -172,11 +172,11 @@ function LedgerPolicy() {
           <p className="m-0 mb-1 text-min text-ink-3">{uiText("查看月份", "View month")}</p>
           <MonthInput value={month || active.value_month} onChange={value => { if (!writeGuard.current) setMonth(value) }} placeholder={uiText("查看月份", "View month")}/>
         </div>
-        {month && <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setMonth('')}>{uiText("最近口径", "Latest policy")}</Button>}
+        {month && <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setMonth('')}>{uiText("最新政策", "Latest policy")}</Button>}
       </div>
       {!read.busy && (catalog?.last_issued_month || earliestAvailable) && <p className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-ink-3">
         {catalog?.last_issued_month && <span>{uiText("报表已出到", "Reports issued through")} {catalog.last_issued_month}</span>}
-        {earliestAvailable && <span>{uiText("一般变更最早生效", "Changes effective from")} <time dateTime={earliestAvailable}>{earliestAvailable}</time></span>}
+        {earliestAvailable && <span>{uiText("一般变更最早生效月", "Changes effective from")} <time dateTime={earliestAvailable}>{earliestAvailable}</time></span>}
       </p>}
       {read.busy && <p role="status" className="m-0 text-sm text-ink-3">{uiText("正在读取所选月份…", "Loading selected month…")}</p>}
       {read.error && <ReadNotice error={read.error} retained={Boolean(catalog)} retry={read.retry}/>}
@@ -199,20 +199,20 @@ function LedgerPolicy() {
           const owner = readContext()
           const fresh = await policyApi.policy(month || undefined)
           if (owner !== readContext()) return
-          if (!fresh.amendments.some(row => row.id === receipt.id)) throw new ApiError(0, '已收到登记回执，请重新读取变更记录。')
+          if (!fresh.amendments.some(row => row.id === receipt.id)) throw new ApiError(0, uiText('已收到确认，请刷新变更记录。', 'Change confirmed. Reload the history.'))
           acceptRead(path, fresh)
           closeDraft()
-          setSaved('已登记 ' + receipt.id)
+          setSaved(uiText('政策修订已登记', 'Policy change recorded'))
         }}/>
     </div>}
 
     {catalog && <>
       {editable.length === 0 && <div className="flex flex-wrap items-center gap-3">
         <p className="m-0 text-sm text-ink-2">
-          {baselineNeeded ? uiText("确认建账口径后可调整会计政策。", "Confirm the opening basis before editing policies.") : uiText("当前没有可调整的会计政策。", "No policies available to change.")}
+          {baselineNeeded ? uiText("请先确认建账政策。", "Confirm opening policies first.") : uiText("暂无可调整的政策。", "No policies available to change.")}
         </p>
         {baselineNeeded && <Button type="button" variant="outline" size="sm"
-          onClick={() => navigate(BASE + '/booking')}>{uiText("前往建账登记", "Go to opening balances")}</Button>}
+          onClick={() => navigate(BASE + '/booking')}>{uiText("建账登记", "Go to opening balances")}</Button>}
       </div>}
       {sections(editable.filter(item => item.tier !== 'technical'))}
       {advanced.length > 0 && <details className="max-w-3xl" data-policy-advanced>
@@ -221,7 +221,7 @@ function LedgerPolicy() {
       </details>}
       {issuedMeasurement && <section className="@container/policy w-full max-w-3xl">
         <CatalogRow item={issuedMeasurement}
-          action={<span className="text-min text-ink-3">{uiText("发行后固定", "Locked after issue")}</span>}/>
+          action={<span className="text-min text-ink-3">{uiText("出表后锁定", "Locked after reports are issued")}</span>}/>
       </section>}
       <PolicyHistory snapshot={catalog} catalog={keys}/>
     </>}

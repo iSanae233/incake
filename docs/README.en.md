@@ -1,25 +1,37 @@
-# incake
+# <img src="../web/src/assets/incake-mark.svg" width="38" alt=""> incake
 
-Local double-entry bookkeeping for personal finances. Import bank, wallet and investment statements, reconcile balances, then close the month and review your financial statements.
+**One ledger for your bank accounts, wallets and investments on Mac.**
 
-[Download the Mac beta](https://github.com/leslieeeth/incake/releases/tag/v0.1.0-beta.2) · [Installation](install.md#english) · [Website](https://incake.app/) · [中文](../README.md)
+incake is an open-source, local-first double-entry bookkeeping app. Import statements, reconcile each account and see how your spending and investment returns changed your net worth.
 
-**0.1.0-beta.2** runs on Apple Silicon Macs. The app is not notarized by Apple. Choose the file ending in `macos-arm64.zip`. No separate Python or Node installation is required.
+[**Download for Mac**](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.3/incake-0.1.0-beta.3-macos-arm64.zip)　[Installation](install.md#english)　[Website](https://incake.app/)　[中文](../README.md)
+
+Apple Silicon　0.1.0-beta.3
+
+## How much did you spend?
+
+Suppose you move $5,000 to your brokerage account and buy shares. Here’s how the month adds up.
+
+| Activity | Net everyday cash flow | Change in net worth |
+| --- | ---: | ---: |
+| Transfer $5,000 from your bank to your brokerage | $0 | $0 |
+| Buy $5,000 in shares and pay a $5 fee | −$5 | −$5 |
+| Shares rise to $5,300 at month-end | $0 | +$300 |
+| Pay $80 for dinner from your wallet | −$80 | −$80 |
+| **Total** | **−$85** | **+$215** |
+
+Open **Cash activity** for payments and receipts, or **Investments** for holdings and returns. After closing the month, trace amounts on your balance sheet, income statement and cash flow statement back to journal entries.
 
 ## Your first month
 
-Select **Try the demo ledger** to explore with sample data.
+1. **Create a ledger.** Choose CNY, HKD, USD or EUR for reporting. Each account keeps its original currency. To explore first, choose **Try the demo ledger**.
+2. **Import statements.** Open **Month-end close** or [add transactions from CSV](statements.md#english). Select **Accounts → Statement formats → Check for updates** to download the community catalog. Search runs locally.
+3. **Reconcile balances.** Review entries and close the month. If you find a missing payment later, preview its effect on subsequent months before reissuing reports.
 
-1. Create a ledger, add your accounts and choose a starting month. You can hold foreign currencies. The reporting currency is CNY.
-2. Import supported statements under **Month-end close** or choose **Cash activity → Add transaction**. Use **Add from CSV** for a batch.
-3. Check each closing balance, confirm the entries and close the month. For a missed transaction in a closed month, review the affected reports before reissuing them.
+Your books and statements stay on your Mac. [Data and privacy](../SECURITY.md)
 
-If your bank is missing, choose **Add another bank or institution** and start manually. The community catalog is not live yet. Once a compatible format is available, [link it to your existing account](statements.md#english).
+## Contribute
 
-## Privacy and contributions
+[Add a statement format](https://github.com/leslieeeth/incake-connectors)　[Report an issue](https://github.com/leslieeeth/incake/issues)　[Build from source](build.md)
 
-Books stay on your Mac. Connected accounts, prices, exchange rates and format updates use the network. Use invented examples in [issues](https://github.com/leslieeeth/incake/issues). Never attach personal statements, books or credentials. See [privacy and reporting](../SECURITY.md).
-
-[Contribute a statement format](https://github.com/leslieeeth/incake-connectors) or [build and test the app](build.md).
-
-The app uses [AGPL-3.0-only](../LICENSE) and the connectors use [MIT](../incake_connectors/LICENSE). See [third-party notices](../THIRD_PARTY_NOTICES.txt), [license details](../NOTICE.md) and [brand guidance](../BRANDING.md).
+[AGPL-3.0-only](../LICENSE)　[MIT connectors](../incake_connectors/LICENSE)　[Third-party notices](../THIRD_PARTY_NOTICES.txt)　[Branding](../BRANDING.md)

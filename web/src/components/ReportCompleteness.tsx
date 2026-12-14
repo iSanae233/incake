@@ -3,7 +3,6 @@ import type { ReportCompleteness as Completeness, ReportDrilldown } from '../api
 import { Banner } from './layout/Banner'
 import { Button } from './ui/button'
 
- 
 export function ReportCompleteness({ value, onDrill, onRetry }: {
   value: Completeness; onDrill?: (scope: ReportDrilldown) => void; onRetry?: () => void
 }) {
@@ -11,7 +10,7 @@ export function ReportCompleteness({ value, onDrill, onRetry }: {
   const causes = value.complete ? value.issues.filter(issue => issue.severity === 'error') : value.issues
   if (value.complete && !causes.length) return null
   return <Banner tone="bad" className="[overflow-wrap:anywhere]">
-    {!causes.length && <div>{uiText("部分金额资料不完整，请处理后重试。", "Some amounts are missing. Resolve them and try again.")}</div>}
+    {!causes.length && <div>{uiText("金额不完整，请补齐后重试。", "Complete missing amounts and retry.")}</div>}
     {causes.length > 0 && <ul className="m-0 list-none space-y-2 p-0">{causes.map((issue,index)=><li key={issue.code+index}>
       {issue.message}
       {Boolean(issue.currencies?.length) && <span className="ml-1">（{issue.currencies!.join('、')}）</span>}

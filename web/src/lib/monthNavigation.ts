@@ -33,7 +33,6 @@ export function issuedReportHref(month: string, archive?: string | null) {
   return BASE + '/statements?' + query
 }
 
- 
 export function monthListEntry(month: MonthListing) {
   if ('href' in month) {
     const href = appHref(month.href) ?? BASE + '/month/' + month.month
@@ -57,7 +56,6 @@ export function monthListEntry(month: MonthListing) {
   }
 }
 
- 
 export function currentClosingMonth(data: MonthIndex | null) {
   const month = data?.current_month
   if (!month || !MONTH_RE.test(month)) return null

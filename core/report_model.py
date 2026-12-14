@@ -22,6 +22,7 @@
 
 
 
+from core.domain.accounting_policy import base_of
 
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -241,6 +242,7 @@ class Journal:
     lines: tuple
     warnings: tuple = ()
     currencies: Optional[tuple] = field(default=None, compare=False, repr=False)
+    functional_currency: str = "CNY"
 
 
 # ── 底层原语 ────────────────────────────────────────────────────
@@ -475,9 +477,9 @@ def balance_sheet(entries, cn, end, rates, currencies, rates_of,
         fixed += -v * rates_of(mk)[c]
     hist_month = min((mk for (mk, _) in eq), default=None)
     hist_rates = rates_of(hist_month) if hist_month else rates
-    noncny_months = tuple(sorted({mk for (mk, c) in eq if c != "CNY"}))
+    noncny_months = tuple(sorted({mk for (mk, c) in eq if c != base_of(rates)}))
     if len(noncny_months) > 1:
-        warnings.append("非 CNY 权益跨多个入账月，期初权益 F 列退化为精确常数")
+        warnings.append("外币权益跨多个入账月，期初权益按各月汇率折算")
 
     pnl = defaultdict(Decimal)
     for a, b in bals.items():

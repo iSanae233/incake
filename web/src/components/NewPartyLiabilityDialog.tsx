@@ -53,14 +53,14 @@ export function NewPartyLiabilityDialog({ onClose, isCurrent, onCreated }: {
   return <Dialog open onOpenChange={(open) => { if (!open && !busy) onClose() }}>
     <DialogContent className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-md">
       <DialogHeader><DialogTitle>{uiText("新建借款账户", "New loan account")}</DialogTitle>
-        <DialogDescription>{uiText("填写中文名称和说明，创建后仍需选择账户并保存本笔借入决定。", "Enter a Chinese name and description. Then select the account and save the loan details.")}</DialogDescription>
+        <DialogDescription>{uiText("填写中文名称和说明，创建后选中账户并保存借入。", "Enter a Chinese name and description, then select the new account and save the loan.")}</DialogDescription>
       </DialogHeader>
       <form className="contents" {...enterSubmits(() => { void submit() }, busy || !name.trim() || Boolean(result))}><TransactionForm className="min-h-0 overflow-y-auto scrollbar-thin" data-transaction-form-body>
         {error && (!error.field || !['name', 'note'].includes(error.field) || error.status === 409)
           && <Banner tone={error.status === 409 ? 'warn' : 'bad'}>{error.detail}</Banner>}
         {result ? result.created && result.mode === 'written'
-          ? <p role="status">{feedback || uiText("账户已创建，正在刷新可用候选…", "Account created. Refreshing options…")}</p>
-          : <><Banner tone="warn">{uiText("账户尚未写入，不能选择。请保留以下登记片段。", "Account not saved. Keep the registration text below.")}</Banner>
+          ? <p role="status">{feedback || uiText("账户已创建，正在刷新…", "Account created. Refreshing…")}</p>
+          : <><Banner tone="warn">{uiText("账户未写入，请保留下方登记内容。", "Account not saved. Keep the registration text below.")}</Banner>
             <pre className="max-w-full overflow-x-auto text-tiny">{result.snippet ?? ''}</pre></>
           : <>
             <Field label={uiText("中文名称", "Chinese name")} error={error?.field === 'name' && error.status !== 409 ? error.detail : undefined}>

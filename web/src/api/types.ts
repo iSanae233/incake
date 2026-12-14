@@ -1,5 +1,5 @@
 import type { CommunityFormat, N26StatementSummary, StatementProduct, StatementSummary } from './sourceTypes'
- 
+
 import type { ExtractionOutcome, SourceCompleteness } from './sourceTypes'
 
 export type Stage = 'extract' | 'apply' | 'close' | 'book' | 'all'
@@ -8,58 +8,41 @@ type MonthState =
   | 'empty' | 'collecting' | 'extracted' | 'reviewed' | 'applied' | 'closed'
 
 export interface NextAction {
-   
+
   stage: Stage | null
   label: string
   enabled: boolean
   reason: string | null
-   
+
   goto: 'upload' | 'month' | 'review' | 'statements' | 'corrections'
-   
+
   href?: string
 }
 
-
-
-
-
 interface FirstCloseHint {
   is_first_close: boolean
-   
+
   durables_count: number
-   
+
   has_opening: boolean
 }
 
-
-
-
-
-
-
-
-
- 
 interface StaleExtract {
   flag: boolean
   why: '账单有变动' | 'AlipayHK 核对依据有变动' | '钱包辅助描述依据有变动' | '辅助核对依据有变动' | '识别程序已更新' | '识别版本依据不完整' | null
-  
 
   basis: 'snapshot' | 'sequence' | 'none' | 'absent'
-   
+
   changes: { added: string[]; removed: string[]; replaced: string[] }
 }
-
-
 
 interface StaleApply {
   flag: boolean
   why: '上次入账未完成' | '识别结果有更新' | '确认有改动' | '有改判待生效' | null
-   
+
   basis: 'incomplete' | 'stamp' | 'mtime' | null
 }
 
- 
 interface StaleClose {
   flag: boolean
   why: '会计政策已变更' | '账本已变动' | null
@@ -71,20 +54,17 @@ interface MonthStale {
   close: StaleClose
 }
 
-
-
 interface ReconcileSummary {
-   
+
   kept: number
-   
+
   invalidated: number
-   
+
   new: number
-   
+
   retired: number
 }
 
- 
 export type MonthStep = 1 | 2 | 3
 export interface MonthWorkflowAction {
   id: string; label: string; stage: 'extract' | 'apply' | 'close' | null
@@ -115,8 +95,6 @@ export interface MonthStatus {
   month: string
   state: MonthState
   counts: { files: number; items: number; unresolved: number; pending_balances: number; pending_valuation?: number }
-  
-
 
   flags: {
     blocked_manual: boolean
@@ -127,10 +105,9 @@ export interface MonthStatus {
     /** @deprecated 使用各步骤的 stale.*.why */
     stale_reason: '有新账单未入账' | '会计政策已变更' | '账本已变动' | null
   }
-  
 
   stale: MonthStale
-   
+
   reconcile: ReconcileSummary | null
   files: string[]
   pending_balances: string[]
@@ -152,9 +129,6 @@ export interface RunMeta extends ExtractionOutcome {
   cancellable: boolean
 }
 
-
-
-
 export interface MonthDetail extends MonthStatus { hint_scope?: string; runs: RunMeta[]; active_run: RunMeta | null }
 
 export interface RunReceipt extends ExtractionOutcome {
@@ -164,7 +138,6 @@ export interface RunReceipt extends ExtractionOutcome {
   cancelled: boolean
 }
 
- 
 type Reason = 'uncategorized' | 'durable-confirm' | 'confirm'
 
 export type QueueDirection = 'in' | 'out' | 'zero' | 'unknown'
@@ -173,7 +146,6 @@ type QueueAction =
   | 'category' | 'asset_transfer' | 'repayment' | 'external_purpose'
   | 'confirm' | 'durable' | 'refund' | 'borrowing' | 'prepaid'
 
- 
 interface QueueAccountCandidate {
   account: string
   name: string
@@ -321,7 +293,7 @@ interface WalletGroupMember {
   merchant: string
   narration: string
   account: string | null
-   
+
   account_cn?: string | null
   type: string
   refs: string[]
@@ -400,7 +372,7 @@ export interface RefundOriginalCandidate {
   reason: string | null
   recommended: boolean
   recommendation_reason: string | null
-   
+
   match_basis?: { same_original_amount: boolean; merchant: 'exact' | 'similar' | 'none'; reasons: string[] }
   original_currency_source?: null | { kind: 'transaction' | 'supplemental'; provider: string; provider_name?: string;
     evidence_id: string | null; detail: string }
@@ -437,20 +409,11 @@ export interface PrepaidPreview {
 
 export interface Decision {
   account?: string
-  
-
-
-
-
-
-
-
-
 
   transfer_account?: string
   durable?: boolean | null
   durable_name?: string
-   
+
   durable_life_months?: number | null
   durable_residual_rate?: number | null
   durable_method?: string | null
@@ -465,21 +428,19 @@ export interface Decision {
   prepaid?: PrepaidTerms | null
 }
 
- 
 export interface TransactionDisplayFields {
   voucher_ref?: import('./contracts/voucherReference').VoucherRef | null
-   
+
   source_account_id?: string | null
   display_title?: string
   suggested_keywords?: string[]
 }
 
- 
 interface CashComponent {
   currency: string
-   
+
   amount: number
-   
+
   fee: number | null
   purchase: number | null
 }
@@ -487,20 +448,19 @@ interface CashComponent {
 export interface TransactionMoneyFields {
   cash_components?: CashComponent[]
   merchant_money?: { amount: number; currency: string } | null
-   
+
   is_noncash?: boolean
   asset_changes?: { account: string; account_cn: string; currency: string; amount: string; direction: 'in' | 'out' }[]
   daily_effect?: { income: number; expense: number; included: boolean }
 }
 
- 
 export interface ApprovedPurpose {
   kind: 'advance_cny' | 'repayment_cny' | 'counterparty_native'
   label: string
   account: string
   account_cn: string
   currency: string
-   
+
   amount: string
   recognition_month: string
   recognition_rate: string | null
@@ -531,7 +491,7 @@ type AcquisitionRateBasis = 'source' | 'month_end' | 'transaction_date' | 'estim
 interface DurablePreview {
   cost: number
   ccy: string
-   
+
   monthly: number
   life_months: number
   residual_rate: number
@@ -586,103 +546,61 @@ export interface QueueGroup {
   resolved: boolean
   pending_valuation?: boolean
   rows: QueueRow[]
-   
+
   duplicate_count: number
   durable_preview: DurablePreview | null
   prepaid_preview?: PrepaidPreview | null
   durable_defaults?: Pick<DurablePreview, 'method' | 'life_months' | 'residual_rate'> | null
   default_durable_name: string | null
-  
-
-
-
-
-
 
   merge: { sources: string[]; round: MergeRound } | null
-  
-
 
   transfer_account_cn: string | null
-  
-
 
   enrich: { from: EnrichFrom; ref: string } | null
-  
-
-
 
   reconfirm: Reconfirm | null
 }
 
-
-
-
-
-
-
 export type ReconcileReason = 'removed' | 'replaced' | 'changed'
-
-
 
 export type ReconcilePrev =
   | { category_cn: string }
   | { transfer_account_cn: string }
   | null
 
- 
 export interface ReconcileInvalid {
-   
+
   id: string
-   
+
   kind: 'decision' | 'override'
   reason: ReconcileReason
-   
+
   source: string | null
   prev: ReconcilePrev
-   
+
   successor: string | null
 }
 
- 
 export interface ReconcileView {
-  
 
   prior_queue: boolean
   summary: ReconcileSummary
-   
+
   by_reason: { removed: number; replaced: number; changed: number }
-   
+
   invalidated: ReconcileInvalid[]
 }
 
- 
 interface Reconfirm {
   from_id: string
   reason: ReconcileReason
   prev: ReconcilePrev
 }
 
- 
 type EnrichFrom = 'wechathk_shot'
 
-
-
-
-
-
 export type MergeRound = 'serial' | 'transfer' | 'n26_bridge_receipt'
-
-
-
-
-
-
-
-
-
-
-
 
 interface TransferAccount {
   account: string
@@ -705,10 +623,6 @@ interface BalanceRow {
   multi: boolean
   value: string | string[]
   verification: BalanceVerification
-  
-
-
-
 
   measurement: 'snapshot' | 'plain'
 }
@@ -781,7 +695,7 @@ export interface QueueDoc {
   payment_reconciliation?: PaymentReconciliation | null
   month: string
   exists: boolean
-   
+
   rev: string
   source: string
   counts: {
@@ -790,20 +704,16 @@ export interface QueueDoc {
   }
   groups: QueueGroup[]
   manual_rows: BalanceRow[]
-   
+
   auto_rows: { account: string; cn: string; values: string[]
                measurement: 'snapshot' | 'plain' }[]
-  
-
 
   overrides_pending: { count: number; latest_decided_on: string | null }
-  
 
   transfer_accounts: TransferAccount[]
-  
 
   reconcile: ReconcileView | null
-   
+
   alipayhk_reconcile?: AlipayHKReconcileReport | null
 }
 
@@ -817,20 +727,17 @@ export interface BalanceWriteResult {
   }
 }
 
- 
 export interface QueuePatched {
   rev: string
   queue_view?: 'classified' | 'review'
   queue?: QueueDoc
   rule_effects?: RuleEffect[]
-   
+
   resolved: Record<string, boolean>
-   
+
   cleared: string[]
-  
 
   needs_reapply: boolean
-  
 
   counts: Pick<QueueDoc['counts'], 'unresolved' | 'pending_balances' | 'pending_valuation'>
 }
@@ -848,10 +755,6 @@ export interface AccountGroup {
   rows: AccountRow[]
 }
 
-
-
-
-
 export interface Vocab {
   exp: string[]
   inc: string[]
@@ -859,39 +762,30 @@ export interface Vocab {
 
 export type AccountCreationSide = 'exp' | 'inc' | 'counter'
 
-
-
 export type CreateAccountInput = (
   | { side: 'counter'; intent?: 'create_distinct' }
   | { side: 'exp' | 'inc'; cn_l1: string }
 ) & {
-   
+
   name: string
-   
+
   note?: string
 }
 
-
-
-
-
-
 export interface AccountCreated {
   counter_label?: string
-   
+
   account: string
   cn_l1: string
   cn_l2: string
   side: AccountCreationSide
   mode: 'written' | 'existing' | 'snippet'
-   
+
   created: boolean
-   
+
   snippet?: string
   reason?: string
 }
-
-
 
 export interface AccountBadRequest {
   error: string
@@ -904,7 +798,7 @@ export interface RulePreview {
   total: number
   taken_by_higher: number
   taken_by_same_earlier: number
-   
+
   effective: number
   duplicate_rule: boolean
   samples: {
@@ -926,74 +820,59 @@ export interface RulePreview {
   }[]
 }
 
- 
 interface BookBalance {
   book: Record<string, number>
-   
+
   dropped_ccys: string[]
-   
+
   manual_outside_block: boolean
 }
 export type BookBalances = Record<string, BookBalance>
-
- 
-
 
 export interface UploadOriginal {
   name: string
   size: number
   mtime: number
-   
+
   version: string
 }
 
- 
 export interface UnknownFile extends UploadOriginal {
   statement_error?: boolean
   owner: string | null
   reason: string
 }
 
-
 export interface UploadResult extends UploadOriginal {
   account_id?: string
   statement_summary?: StatementSummary
   channel: string
   replaced: boolean
-  
 
   seq?: number
-  
 
   unchanged?: boolean
-   
+
   duplicate_of?: string
 }
-
-
-
-
 
 export type IdentifyReasonCode =
   | 'ok' | 'pdf_locked' | 'xlsx_unparseable' | 'unsupported'
   | 'period_mismatch' | 'parse_failed' | 'ocr_unavailable'
 
-
-
 export type IdentifyAction = 'update_password' | 'reupload' | 'update_app'
 
 interface IdentifyReason {
   code: IdentifyReasonCode
-   
+
   detail: string
   action: IdentifyAction | null
-   
+
   channel?: string
-   
+
   log?: string
 }
 
- 
 interface IdentifyWindow {
   kept_txns: number
   other_month_txns: number
@@ -1001,16 +880,15 @@ interface IdentifyWindow {
   other_month_records: number
 }
 
- 
 type AlipayHKReconcileStatus =
   | 'matched' | 'amount_conflict' | 'refund_pending' | 'wallet_unmatched'
   | 'bank_unmatched' | 'ambiguous' | 'merchant_conflict'
 
 interface AlipayHKSourceFact {
-   
+
   account_cn?: string | null
   date: string
-   
+
   amount: string
   currency: string
   merchant: string
@@ -1018,13 +896,13 @@ interface AlipayHKSourceFact {
 }
 
 interface AlipayHKReconcileItem {
-   
+
   account_id?: string | null
   account_name?: string | null
   status: AlipayHKReconcileStatus
   wallet?: AlipayHKSourceFact
   bank?: AlipayHKSourceFact
-   
+
   needs_confirmation: boolean
 }
 
@@ -1038,28 +916,25 @@ interface AlipayHKReconcileReport {
   notice: string
   counts: Partial<Record<AlipayHKReconcileStatus, number>>
   items: AlipayHKReconcileItem[]
-   
+
   dependencies: Record<string, string>
 }
 
 export interface IdentifyFile extends UploadOriginal {
-   
+
   recognized: boolean
-   
+
   importer: string | null
   reason: IdentifyReason
-   
+
   window: IdentifyWindow | null
-   
+
   notice: string | null
-  
 
   role: ChannelRole
-  
-
 
   enrich: { items: number; partial: number; unreadable: number } | null
-   
+
   alipayhk_reconcile?: {
     blocking: boolean
     code: string
@@ -1068,38 +943,34 @@ export interface IdentifyFile extends UploadOriginal {
   } | null
 }
 
-
-
 interface ScreenshotEnrichSummary {
-   
+
   files: number
-   
+
   status: 'ok' | 'ocr_unavailable'
-   
+
   detail?: string
-   
+
   items: number
-   
+
   in_month: number
-   
+
   other_month: number
-   
+
   partial: number
-   
+
   unreadable: number
-   
+
   matched: number
-   
+
   unmatched: number
-   
+
   ambiguous: number
-   
+
   rows_total: number
-   
+
   rows_unmatched: number
 }
-
-
 
 interface WechatBillEnrichSummary {
   matched: number
@@ -1117,38 +988,30 @@ interface WechatBillEnrichSummary {
 
 export type EnrichSummary = ScreenshotEnrichSummary | WechatBillEnrichSummary
 
-
-
-
 export interface IdentifyResult {
   payment_reconciliation?: PaymentReconciliation | null
   month: string
-   
+
   ran: boolean
-   
+
   files: IdentifyFile[]
   blocking: boolean
-  
 
-   
   exit_code?: number
-  
 
   unrecognized?: string[]
-   
-  stderr_tail?: string
-   
-  detail?: string
-  
 
+  stderr_tail?: string
+
+  detail?: string
 
   enrich?: Record<string, EnrichSummary> | null
-   
+
   alipayhk_reconcile?: AlipayHKReconcileReport | null
 }
 
 interface PaymentIssue {
-   
+
   account_id?: string | null
   account_name?: string | null
   source: string
@@ -1190,13 +1053,6 @@ export interface PaymentReconciliation {
   groups?: PaymentEvidenceGroup[]
 }
 
-
-
-
-
-
-
-
 interface TrendGeom {
   w: number; h: number; poly: string; area: string
   dots: { x: number; y: number; label: string; val: string }[]
@@ -1220,7 +1076,7 @@ interface ExpoGeom {
   rows: {
     label: string; x: number; y: number; w: number; h: number
     color: string; vx: number; val: string; fill: string
-     
+
     anchor: 'start' | 'middle' | 'end'
   }[]
 }
@@ -1230,21 +1086,21 @@ interface Pool {
   v: number
   share: number | null
   color: string
-   
+
   pnl: number | null
 }
 
 interface Pulse {
   net: number; fv: number; fx: number
   income: number; expense: number
-   
+
   saving: number | null
   daily: number; debt: number; check: number
-   
+
   surplus: number
-   
+
   remeasure: number
-   
+
   bars: { fv: number; fx: number; remeasure: number }
 }
 
@@ -1252,9 +1108,9 @@ interface Holding {
   name: string; src: string; qty: string
   account_id?: string
   mkt: number
-   
+
   pnl: number | null
-   
+
   ret: number | null
   share: number
   measured: 'cost' | 'fair'
@@ -1268,23 +1124,23 @@ export interface Holdings {
   total: number; pnl: number
   market: Holding[]
   snapshot: SnapHolding[]
-   
+
   dust_n: number; dust_v: number
-   
+
   cost_measured_n: number
 }
 
 export interface FeedRow extends TransactionDisplayFields, TransactionMoneyFields {
   approved_purpose?: ApprovedPurpose
-   
+
   note?: string
   bank_narration?: string
   date: string; ym: string
   who: string; sub: string
-   
+
   payee: string
   narration: string
-   
+
   transaction_kind: string
   allowed_actions: string[]
   confirmation_target: { month: string; group_id: string } | null
@@ -1292,75 +1148,39 @@ export interface FeedRow extends TransactionDisplayFields, TransactionMoneyField
   kind: 'exp' | 'inc' | 'mut' | 'fin'
   chip: string; account: string
   account_ids?: string[]
-  
-
-
 
   channel: string
-  
-
-
-
 
   channel_id: string | null
   tags: string
   amt: number; ccy: string
-  
-
-
-
-
-
 
   amt_cny: number | null
-   
+
   period_amt_cny?: number | null
   cash_movements?: { account: string; account_cn?: string; currency: string; amount: string; amount_cny: number; category: string; counterparty_name?: string; counterparty_account?: string }[]
   cash_unresolved?: boolean
-  
 
   id: string | null
   display_narration: string
   counterparty: Counterparty
   description_evidence: DescriptionEvidence
-  
 
   source: 'manual' | 'bill' | 'other'
-  
 
   editable: boolean
-  
 
   editable_fields: string[]
-   
+
   version: string
-  
-
-
 
   closed_month: boolean
 
-  
-
-
-
-
-
-
-
-
-
-  
-
   category: string | null
-   
+
   category_cn: string | null
-  
 
   category_ambiguous: boolean
-  
-
-
 
   is_transfer: boolean
 }
@@ -1372,49 +1192,34 @@ export interface Transactions {
   facets: { months: string[]; accounts: string[]; account_options?: { value: string; label: string }[] }
 }
 
-
-
-
-
-
-
-
-
-
-
 export type EntryKind = 'expense' | 'income' | 'transfer'
 
 export interface CreateEntryInput {
   kind: EntryKind
-   
+
   date: string
-   
+
   account_id: string
-   
+
   sub_account?: string
-   
+
   amount: string
-   
+
   currency?: string
-   
+
   category?: string
   prepaid?: ManualPrepaidTerms | null
-   
+
   to_account_id?: string
   to_sub_account?: string
-   
+
   note?: string
-   
+
   payee?: string
 }
 
-
-
-
-
-
 export interface UpdateEntryInput {
-   
+
   version: string
   kind?: EntryKind
   account_id?: string
@@ -1428,142 +1233,91 @@ export interface UpdateEntryInput {
   to_sub_account?: string
   note?: string
   payee?: string
-  
-
-
 
   add_rule?: string[]
-  
-
-
-
-
-
-
-
-
-
 
   transfer_account_id?: string
-  
-
 
   transfer_sub_account?: string
 }
 
-
-
-
-
-
-
-
-
-
 export interface UndoEntryInput {
-   
+
   version: string
   undo: true
 }
-
-
-
 
 export interface EntryOption {
   account: string
   name: string
 }
 
- 
 export interface EntryBadRequest {
   error: string
   detail: string
-   
+
   field?: string
   options?: EntryOption[]
 }
-
-
-
-
-
-
 
 export interface EntryConflict {
   error: string
   reason?: 'closed_month' | 'conflict'
   detail?: string
-   
+
   month?: string
   next_action?: NextAction
-   
+
   version?: string
   entry?: unknown
 }
-
-
-
-
-
-
-
-
-
 
 export interface EntryWriteResult extends TransactionDisplayFields, TransactionMoneyFields {
   double_entry?: import('./doubleEntry').DoubleEntryInput
   approved_purpose?: ApprovedPurpose
   id?: string
-   
+
   month?: string
   source?: 'manual' | 'bill'
   date?: string
   payee?: string
-   
+
   note?: string
   postings?: { account: string; account_cn: string; amount: string; currency: string }[]
-  
-
 
   category?: string | null
-   
+
   category_cn?: string | null
-   
+
   category_ambiguous?: boolean
-   
+
   is_transfer?: boolean
-   
+
   version?: string
   editable?: boolean
   editable_fields?: string[]
-   
-  deleted?: boolean
-   
-  needs_reapply?: boolean
-  
 
+  deleted?: boolean
+
+  needs_reapply?: boolean
 
   prev_account?: string | null
-  
 
   pending?: {
     account?: string; transfer_account?: string
     note?: string; add_rule?: string[]
   }
-  
 
   cleared?: boolean
-   
+
   closed_month?: boolean
-   
+
   closed_months?: string[]
-   
+
   needs_reclose?: boolean
-   
+
   next_action?: NextAction
 }
-
- 
 
 type CcyDict = Record<string, number>
 
@@ -1593,9 +1347,6 @@ export interface NoteItem {
   }
 }
 
-
-
-
 export interface NoteSection {
   key: string; no: string; title: string; standard: string
   empty: boolean; note: string | null; items: NoteItem[]
@@ -1609,7 +1360,7 @@ export interface ReportNotes {
   summary: {
     events: number
     kinds: Record<string, number>
-     
+
     kind_sections?: Record<string, string>
   }
 }
@@ -1625,7 +1376,7 @@ export interface Statements {
     eq_ccy: CcyDict; fixed: number
     pnl_ccy: CcyDict; pnl_cny: number
     eq_total: number
-     
+
     check: number
   }
   is: {
@@ -1638,27 +1389,23 @@ export interface Statements {
   rates: CcyDict
   rates_open: CcyDict
   hist: { month: string; rates: CcyDict }
-   
+
   as_issued?: boolean
-   
+
   archive?: string
-   
+
   created_at?: string
-  
 
   notes?: ReportNotes
 }
 
- 
 export interface CloseArchive {
   month: string
-   
+
   archive: string
   created_at: string | null
   watermark: unknown
 }
-
-
 
 export interface Recon {
   checked_through?: string
@@ -1676,16 +1423,9 @@ export interface Summary {
   as_of: string
   month: string
   bal_errs: number
-   
+
   flow_month: string
   flow_live: boolean
-  
-
-
-
-
-
-
 
   requested_month?: string
   closed?: boolean
@@ -1706,17 +1446,14 @@ export interface Summary {
   }
 }
 
- 
 interface UnitReg {
   src: string; cmdty: string; qty: string
   cost: number; cost_ccy: string
-   
+
   px: number | null; mkt: number | null; mkt_ccy: string | null; mkt_cny: number
-   
+
   adj: number | null
   measured: 'cost' | 'fair'
-  
-
 
   cost_method: 'weighted_average' | 'fifo'
   lot_cost: number | null
@@ -1728,24 +1465,15 @@ interface FixedReg {
   monthly: number; k: number; accum: number; net: number
 }
 
-
-
-
-
-
-
-
-
-
 export interface InvestRealizedIssue {
   ref: string
   reason: string
-   
+
   transaction_cash: [account: string, currency: string, amount: string][]
 }
 
 interface InvestRealized {
-   
+
   realized_cumulative: number | null
   known_realized_cumulative?: number
   realized_issues?: InvestRealizedIssue[]
@@ -1755,20 +1483,17 @@ export interface InvestHoldingRow extends InvestRealized {
   account_id?: string
   kind: 'lots' | 'balance'
   symbol: string
-   
+
   account: string
-   
+
   qty: string | null
   cost: number
   cost_ccy: string
-   
+
   market_value: number | null
   unrealized: number | null
-   
+
   method: string | null
-  
-
-
 
   price_asof?: string
 }
@@ -1777,7 +1502,7 @@ interface InvestHoldings {
   rows: InvestHoldingRow[]
   total_market_value: number
   total_unrealized: number
-   
+
   total_realized: number | null
   known_realized?: number | null
 }
@@ -1785,13 +1510,13 @@ interface InvestHoldings {
 export interface InvestAllocationRow {
   group: string
   cny: number
-   
+
   share: number
 }
 
 export interface InvestReturnRow {
   month: string
-   
+
   r: number | null
   note: string | null
 }
@@ -1811,11 +1536,11 @@ interface InvestLineSeries {
 
 interface InvestReturnsChart {
   w: number; h: number
-   
+
   zero_y: number
   labels: string[]
   port: InvestLineSeries | null
-   
+
   bench: InvestLineSeries | null
 }
 
@@ -1834,7 +1559,7 @@ export interface ComparableInvestReturns {
 
 export interface InvestReturns {
   months: InvestReturnRow[]
-   
+
   twr: number | null
   chart: InvestReturnsChart | null
   comparable?: ComparableInvestReturns
@@ -1844,9 +1569,6 @@ export interface InvestSummary {
   requested_month?: string
   closed?: boolean
   as_of: string
-  
-
-
 
   prices_as_of: string | null
   holdings: InvestHoldings
@@ -1855,11 +1577,9 @@ export interface InvestSummary {
   selected_return?: InvestReturnRow
   allocation: InvestAllocationRow[]
   returns: InvestReturns
-   
+
   benchmark: InvestBenchmark | null
 }
-
- 
 
 export interface CredField {
   key: string
@@ -1867,7 +1587,7 @@ export interface CredField {
   placeholder?: string
   secret?: boolean
   hint?: string
-   
+
   optional?: boolean
 }
 
@@ -1877,7 +1597,6 @@ interface Howto {
   warn?: string
 }
 
- 
 export interface CatalogChannel {
   group?: string
   group_en?: string
@@ -1888,25 +1607,23 @@ export interface CatalogChannel {
   name: string
   region: string
   kind: 'file' | 'api'
-   
+
   source: string
   ext?: string[]
-   
+
   needs?: CredField[]
-   
+
   slots?: { key: string; name: string }[]
   creds?: CredField[]
   howto?: Howto
-  
 
   role: ChannelRole
-   
+
   enriches: string[] | null
-   
+
   multi: boolean
 }
 
- 
 type ChannelRole = 'source' | 'enrichment'
 
 export interface SelectedAsset {
@@ -1915,18 +1632,17 @@ export interface SelectedAsset {
   label: string
   tail?: string
   transfer_tail?: string | null
-   
+
   account_id?: string | null
   funding_account_id?: string | null
   funding_sub_account?: string | null
-   
+
   display_name?: string
-   
+
   secrets?: Record<string, boolean>
   [k: string]: unknown
 }
 
- 
 export type AccountType = 'cash' | 'bank' | 'broker' | 'crypto' | 'credit' | 'other'
 
 export type AccountDirectoryGroup = string
@@ -1937,11 +1653,6 @@ export type AccountDirectory =
       source_methods: { kind: 'local_statement' | 'online_connection' | 'manual'; label: string; channel?: string }[] }
   | { kind: 'member'; owner_id: string; role: 'investment' | 'receivable' | 'technical' | 'ledger' | 'balance' }
   | { kind: 'counterparty' | 'category' | 'ledger' }
-
-
-
-
-
 
 export interface StatementSourceProvider {
   institution?: {name:string;name_en:string;export_name:string;export_name_en:string;region?:string;aliases?:string[]}
@@ -1962,82 +1673,49 @@ export interface RegistryAccount {
   id: string
   name: string
   type: AccountType
-   
+
   directory?: AccountDirectory
   statement_sources?: StatementSourceProvider[]
-  
-
-
-
-
-
 
   measurement?: 'snapshot'
   currency: string
-   
+
   status: 'active' | 'closed' | 'deleted'
-   
+
   beancount_accounts: string[]
-   
+
   source: {
     kind: 'channel' | 'manual'
     channel?: string | null
     slot?: string | null
     tail?: string | null
   }
-   
+
   renamed: boolean
-   
+
   capabilities: AccountCapabilities
-  
-
-
-
-
 
   capability_reasons: Partial<Record<keyof AccountCapabilities, string>>
-  
-
-
-
-
-
 
   deleting?: boolean
 }
 
-
-
-
-
 interface AccountCapabilities {
   can_bind_n26_statement?: boolean
-   
+
   can_close: boolean
-   
+
   can_reopen: boolean
-   
+
   can_rename: boolean
-  
-
-
-
 
   can_delete: boolean
-  
-
-
-
-
 
   can_book: boolean
 }
 
-
-
 export type AccountActionCap = 'can_rename' | 'can_close' | 'can_reopen' | 'can_delete'
 
- 
 export interface CredentialVerification {
   state: 'unverified' | 'verified' | 'limited' | 'failed'
   checked_at: string | null
@@ -2056,24 +1734,21 @@ export interface CredStatus {
   howto?: Howto
 }
 
-
-
 export interface SetupAccounts {
-   
+
   mode: 'written' | 'snippet' | 'unchanged'
-   
+
   count: number
   path: string
-   
+
   created: string[]
-   
+
   skipped: string[]
-   
+
   snippet?: string
   reason?: string
 }
 
- 
 export interface SetupSaved {
   assets: SelectedAsset[]
   accounts: SetupAccounts | null
@@ -2094,11 +1769,6 @@ export interface SetupAssetCreated {
   revision: string
   created: true
 }
-
-
-
-
-
 
 export type SetupSaveMode =
   | { createAccounts: false }
@@ -2124,6 +1794,7 @@ export interface FundingAccount {
 }
 
 export interface SetupState {
+  functional_currency?: string
   managed_accounts?: import('./accountRegistration').ManagedAccountOptions
   account_groups?: AccountGroupDisplay[]
   n26_binding?: N26StatementBinding | null
@@ -2133,14 +1804,12 @@ export interface SetupState {
   configured: boolean
   credentials: CredStatus[]
   genesis: GenesisState
-   
+
   accounts: RegistryAccount[]
-   
+
   funding_accounts?: FundingAccount[]
   wallet_funding?: WalletFunding[]
 }
-
- 
 
 export interface BookAccount {
   account: string
@@ -2149,78 +1818,56 @@ export interface BookAccount {
   cn_l1: string
   cn_l2: string
   date: string | null
-   
+
   technical_open?: boolean
   closed: boolean
   closed_date: string | null
-   
-  status: 'active' | 'closed'
-   
-  deleted: boolean
-   
-  account_id: string | null
-   
-  display_name: string
-  
 
+  status: 'active' | 'closed'
+
+  deleted: boolean
+
+  account_id: string | null
+
+  display_name: string
 
   cn_l3: string | null
-   
+
   cn_l4: string | null
-  
 
   structural: boolean
-  
 
   l3_source?: string
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
 type TreeKind = 'l1' | 'l2' | 'l3' | 'attr'
 
 export interface TreeNode {
-   
+
   kind: TreeKind
-   
+
   label: string
   root: string
   root_cn: string
-   
+
   side?: 'exp' | 'inc'
-   
+
   children: TreeNode[]
-  
 
   account?: string
-  
 
   account_id?: string
-   
+
   display_name?: string
-   
+
   structural?: true
-   
+
   closed?: true
-  
 
   item_id?: string
-   
+
   source?: string
 }
-
-
 
 export interface AccountLevel {
   cn_l3: string | null
@@ -2234,77 +1881,49 @@ export interface AccountsTree {
   levels: Record<string, AccountLevel>
 }
 
-
-
-
-
-
-
-
-
-
- 
 export interface AccountBalance {
-  
-
-
-
 
   ccy: Record<string, number>
-  
 
   cny_by_ccy: Record<string, number | null>
-  
-
-
-
-
 
   cny: number
-  
 
   cny_missing?: string[]
 }
 
 export interface BalancesResp {
-   
+
   month: string
-   
+
   requested_month: string | null
-   
+
   closed: boolean
-   
+
   issued_archive?: string | null
-   
+
   basis: 'closed' | 'live'
-   
+
   as_of: string
-   
+
   cutoff: string
-   
+
   currencies: string[]
-  
 
   rates: Record<string, number>
-  
 
   unconvertible: string[]
-  
-
-
-
 
   accounts: Record<string, AccountBalance>
 }
 
- 
 interface DeletedAccount {
   account: string
-   
+
   date: string
-   
+
   deleted_at: string
-   
+
   entries: number
   months: string[]
   account_id: string | null
@@ -2317,10 +1936,10 @@ export interface GenesisState {
   month: string | null
   sha256: string | null
   current_sha256: string | null
-   
+
   drifted: boolean | null
   locked: string[]
-   
+
   drift_locked: { key: string; baseline: unknown; current: unknown }[]
 }
 
@@ -2328,17 +1947,16 @@ export interface BookingState {
   account_products?: { id: 'credit_card'; root: string; cn_l1: string; currencies: string[] }[]
   functional_currency?: string
   accounts: BookAccount[]
-   
+
   deleted: DeletedAccount[]
-   
+
   registry: RegistryAccount[]
   genesis: GenesisState
-   
+
   writable: { accounts: boolean; opening: boolean }
   equity_account: string
 }
 
- 
 export interface SaveResult {
   mode: 'written' | 'snippet'
   count: number
@@ -2348,9 +1966,6 @@ export interface SaveResult {
   reason?: string
 }
 
- 
-
- 
 type PolicyTier = 'immutable' | 'policy' | 'estimate' | 'technical'
 
 export interface PolicyKey {
@@ -2358,16 +1973,14 @@ export interface PolicyKey {
   value: unknown
   tier: PolicyTier
   tier_cn: string
-   
+
   basis: string
   editable: boolean
-   
+
   implemented: string[] | null
-   
+
   user_facing: boolean
 }
-
- 
 
 interface DurableEstimate {
   from: string
@@ -2376,7 +1989,7 @@ interface DurableEstimate {
   method?: string | null
   reason: string
   decided_on?: string
-   
+
   effect?: {
     monthly_before: number; monthly_after: number
     last_period_before: string | null; last_period_after: string | null
@@ -2397,7 +2010,7 @@ interface DurableSegment {
   life_months: number
   residual_rate: number
   method: string
-   
+
   monthly: number
 }
 
@@ -2407,7 +2020,7 @@ export interface DurableItem {
   date: string
   cost: number
   ccy: string
-   
+
   life_months: number
   residual_rate: number
   method: string
@@ -2448,13 +2061,11 @@ export interface DurablePreviewOut {
   save_blocker: { field: string; detail: string } | null
 }
 
- 
 interface PolicyChangeRow {
   key: string
-   
+
   from: unknown
   to: unknown
-  
 
   affected_accounts?: string[]
 }
@@ -2466,9 +2077,9 @@ export interface Amendment {
   apply: string
   reason: string
   set: Record<string, unknown>
-   
+
   summary: string
-   
+
   changes: PolicyChangeRow[]
 }
 
@@ -2494,20 +2105,19 @@ export interface PolicySnapshot {
   profile: string
   locked: string[]
   last_closed_month: string | null
-   
+
   earliest_effective: string | null
   keys: PolicyKey[]
-   
+
   genesis: { month: string | null; summary: string } | null
   amendments: Amendment[]
 }
 
- 
 interface RestateMonth {
   month: string
-   
+
   closed: boolean
-   
+
   available: boolean
   changed: boolean
   net_before: number | null
@@ -2518,8 +2128,6 @@ interface RestateMonth {
   equity_delta: number
 }
 
-
-
 export interface RestateReport {
   ok: boolean
   error: string | null
@@ -2527,14 +2135,13 @@ export interface RestateReport {
   closed_through: string | null
   affected_months: string[]
   changed: boolean
-   
+
   unavailable: string[]
   changes: {
     key: string; before: unknown; after: unknown
     tier: string; tier_cn: string; basis: string
   }[]
   months: RestateMonth[]
-  
 
   cumulative: {
     net_delta: number; assets_delta: number
@@ -2558,19 +2165,12 @@ export interface PolicyPreview {
     total_changed?: boolean
   }
   blocking: { code: string; key?: string; month?: string; msg: string }[]
-  
-
 
   restate: RestateReport | null
-  
-
-
 
   notes: { key: string; text: string }[]
   digest: string
 }
-
- 
 
 interface WorkspaceInfo {
   role: 'primary' | 'sample' | 'ledger'
@@ -2584,11 +2184,9 @@ interface WorkspaceInfo {
 export interface WorkspaceList {
   current: string
   workspaces: WorkspaceInfo[]
-  
 
   public_demo: boolean
 }
-
 
 export interface DemoProvisionResult {
   workspace: string
@@ -2599,9 +2197,6 @@ export interface DemoProvisionResult {
   durables: number
 }
 
- 
-
- 
 export interface LedgerRow {
   id: string
   name: string
@@ -2619,25 +2214,17 @@ export interface LedgerList {
   ledgers: LedgerListRow[]
 }
 
- 
 export interface LedgerDeleted {
   id: string
   name: string
   root: string
-   
+
   trashed: string | null
   deleted_dir: boolean
 }
 
- 
-
-
-
-
-
-
 export interface CloseAccountResult {
-   
+
   mode: 'written' | 'snippet' | 'unchanged'
   account: string
   closed_date: string | null
@@ -2646,7 +2233,7 @@ export interface CloseAccountResult {
   status?: string
   snippet?: string
   reason?: string
-   
+
   warnings: string[]
 }
 
@@ -2656,7 +2243,7 @@ interface EraseChannel {
   name: string
   label: string
   kind: string | null
-   
+
   shared_accounts: string[]
 }
 
@@ -2687,7 +2274,6 @@ interface EraseManualEntry {
   context: string
 }
 
- 
 export interface ErasePlan {
   account: string
   cn_l1: string
@@ -2715,146 +2301,118 @@ export interface EraseResult {
   manual_entries: EraseManualEntry[]
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 export interface AccountRenameResult {
   id: string
-   
+
   name: string
-   
+
   renamed: boolean
-   
+
   previous_name: string
 }
 
-
-
-
 export interface AccountCloseResult {
   account_id: string
-   
+
   display: string
-  
 
   mode: 'written' | 'snippet' | 'unchanged'
-   
+
   count: number
-   
+
   accounts: CloseAccountResult[]
-   
+
   warnings: string[]
 }
-
-
 
 interface InstancePlanView {
   channel: string | null
   slot: string | null
   tail: string | null
-   
+
   transfer_tail?: string | null
-   
+
   label: string
-   
+
   name: string
   kind: 'file' | 'api' | null
-   
+
   accounts: string[]
-   
+
   secrets: Record<string, boolean>
 }
 
- 
 export interface AccountPlanRow {
   account: string
   cn_l1: string
   cn_l2: string
-   
+
   opened: string
   closed: boolean
   closed_date: string | null
-   
+
   mode: 'drop' | 'forward'
   drops_declaration: boolean
   keeps_history: boolean
-   
+
   references: string[]
   months: string[]
   entries: number
-   
+
   balance: Record<string, string>
-   
+
   balance_gate: boolean
 }
 
- 
 interface CredentialPlan {
   channel: string
   name: string
-   
+
   file: string
-   
+
   present: boolean
 }
 
- 
 interface DeleteJournalView {
-   
+
   account: string
   display: string
   scope: 'account' | 'manual'
-   
+
   token: string
-   
+
   date: string
-   
+
   started_at: string
-   
+
   done: string[]
-   
+
   pending: string[]
-   
+
   steps: {
     id: string
     what: string
     state: 'pending' | 'done' | 'failed'
     detail?: string
   }[]
-   
+
   detail: string
 }
 
-
-
-
 export interface DeletePlan {
-   
+
   account: string
-  
 
   scope: 'account' | 'manual'
-   
+
   instance: InstancePlanView | null
-   
+
   display: string
   accounts: AccountPlanRow[]
-   
+
   credentials: CredentialPlan | null
-   
+
   unchecks_source: boolean
-  
 
   cn_l1: string
   cn_l2: string
@@ -2867,83 +2425,72 @@ export interface DeletePlan {
   references: string[]
   months: string[]
   entries: number
-  
 
   balance: Record<string, string>
   balance_gate: boolean
-   
+
   blocked: string | null
-  
 
   can_delete: boolean
-   
+
   notes: string[]
-   
+
   token: string
-   
+
   journal: DeleteJournalView | null
-  
 
   resumable: boolean
 }
 
- 
 interface DropResult {
-  
 
   mode: 'written' | 'absent' | 'manual'
   account: string
   count: number
-   
+
   path: string
-   
+
   status?: string
-   
+
   reason?: string
 }
 
- 
 interface AccountExecuteRow {
   account: string
   mode: 'drop' | 'forward'
-  
 
   dropped: DropResult | null
-   
+
   closed: CloseAccountResult | null
   kept_history: boolean
-   
+
   entries?: number
-   
+
   months?: string[]
 }
 
- 
 interface CredentialResult {
   channel: string
   name: string
   file: string
-   
+
   present: boolean
-   
+
   deleted: boolean
-   
+
   detail?: string
 }
 
- 
 interface FailedStep {
-   
+
   what: string
-   
+
   account: string | null
-   
+
   channel: string | null
-   
+
   detail: string
 }
-
-
 
 interface DeleteGroupResult {
   account: string
@@ -2951,58 +2498,48 @@ interface DeleteGroupResult {
   instance: InstancePlanView
   display: string
   mode: 'drop' | 'forward'
-   
+
   setup: { removed: boolean; remaining: number } | null
-   
+
   credentials: CredentialResult | null
-   
+
   accounts: AccountExecuteRow[]
   failed: FailedStep[]
-   
+
   deleted_at: string
   kept_history: boolean
-   
+
   entries: number
   months: string[]
-   
+
   resumed: boolean
-   
+
   incomplete: boolean
-   
+
   notes: string[]
 }
 
- 
 interface DeleteSingleResult {
   account: string
   scope: 'manual'
   mode: 'drop' | 'forward'
-   
+
   dropped: DropResult | null
-   
+
   closed: CloseAccountResult | null
-   
+
   deleted_at: string | null
   kept_history: boolean
   entries?: number
   months?: string[]
-   
+
   notes: string[]
   resumed: boolean
-   
+
   incomplete: boolean
 }
 
-
-
 export type DeleteResult = DeleteGroupResult | DeleteSingleResult
-
-
-
-
-
-
-
 
 interface UploadPresentation {
   strict_ext?: boolean
@@ -3016,8 +2553,6 @@ interface UploadPresentation {
   hint_en?: string
   recovery_action?: string
 }
-
-
 
 export interface UploadChannelRow {
   can_upload?: boolean
@@ -3036,144 +2571,102 @@ export interface UploadChannelRow {
   account_id?: string | null
   slot: string | null
   name: string
-   
-  kind: 'file' | 'api'
-  
 
+  kind: 'file' | 'api'
 
   source: string
-   
+
   ext: string[]
-   
+
   target: string | null
-   
+
   uploaded: boolean | null
   file: UploadOriginal | null
 }
 
- 
 export interface UploadMonthState {
   managed_sources?: import('./reconciliation').ManagedSource[]
   community_csv?: { formats: CommunityFormat[] }
   can_check_funding?: boolean
   month: string
-   
-  channels: UploadChannelRow[]
-   
-  api: UploadChannelRow[]
-   
-  unknown: UnknownFile[]
-  
 
+  channels: UploadChannelRow[]
+
+  api: UploadChannelRow[]
+
+  unknown: UnknownFile[]
 
   missing: { channel: string; slot: string | null; label: string }[]
-  
 
   skipped: { id: string; name: string; reason: string }[]
-   
+
   complete: boolean
-  
 
   enrichment: EnrichmentRow[]
 }
 
- 
 export interface EnrichmentRow {
   name_en?: string
   source_en?: string
   upload?: UploadPresentation
-   
+
   id: string
   name: string
   role: 'enrichment'
   kind: 'file'
-   
+
   multi: boolean
-   
+
   source: string
   ext: string[]
-   
+
   enriches: string[]
-   
+
   uploaded: boolean
-   
+
   files: UploadOriginal[]
 }
 
-
-
-
-
-
-
-
-
-
-
 export interface JournalLine {
   voucher_ref?: import('./contracts/voucherReference').VoucherRef | null
-  
 
   voucher: string
-   
+
   line: number
-   
+
   date: string
-   
+
   channel: string
-   
+
   payee: string
-   
+
   narration: string
-   
+
   payee_full?: string
   narration_full?: string
-   
+
   cat: string
-   
+
   l1: string
-   
+
   l2: string
-  
 
   acct: string
-   
+
   dr: number | null
-   
+
   dr_raw?: string | null
-   
+
   cr: number | null
   cr_raw?: string | null
   ccy: string
-   
+
   tags: string
-  
-
-
-
-
-
-
 
   entry_id?: string | null
-  
-
-
-
-
-
-
-
-
 
   reversal_pair?: string | null
 }
-
-
-
-
-
-
 
 export interface PolicyConflictBody {
   error: string
@@ -3188,13 +2681,6 @@ export interface DurableConflictBody {
   doc: DurablesSnapshot
 }
 
-
-
-
-
-
-
-
 export interface QuoteReview {
   review_id: string; symbol: string; quote: string; date: string; provider: string
   old_date: string; old_price: string; new_price: string; deviation: string
@@ -3202,78 +2688,56 @@ export interface QuoteReview {
 }
 
 export interface PricesRefreshResult {
-   
-  written: { symbol: string; date: string; price: string; ccy: string }[]
-   
-  skipped_same_day: { symbol: string; quote: string; date: string }[]
-  
 
+  written: { symbol: string; date: string; price: string; ccy: string }[]
+
+  skipped_same_day: { symbol: string; quote: string; date: string }[]
 
   warnings: {
     symbol: string; quote: string; old_date: string; old_price: string
     new_price: string; deviation: string; message: string
     review_id?: string
   }[]
-   
+
   prices_as_of: string
 }
 
-
-
-
-
-
-
-
-
-
-
 export interface Rule {
   starter?: boolean
-  
-
 
   index: number
-   
+
   keywords: string[]
-   
+
   account: string
-   
+
   priority: number
-   
+
   effective_from: string | null
-  
 
   recorded_on: string | null
-   
+
   learned_from: string | null
 }
 
 export interface RuleList {
-   
+
   rev: string
-   
+
   path: string
   count: number
-   
+
   rules: Rule[]
 }
 
- 
 export interface RuleDeleted {
-   
+
   deleted: Rule
-   
+
   rev: string
-   
+
   count: number
 }
-
-
-
-
-
-
 
 export interface RuleConflictBody {
   error: string
@@ -3283,45 +2747,27 @@ export interface RuleConflictBody {
   rules: RuleList
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 interface RangeCell<V> {
-   
+
   months: Record<string, V>
   total: V | null
 }
 
- 
 interface RangeAmount { ccy: CcyDict; cny: number }
 
 interface RangeRow extends RangeCell<RangeAmount> { label: string }
 
- 
 interface RangeGroup {
   group: string
   rows: RangeRow[]
   sub: RangeCell<RangeAmount>
 }
 
- 
 interface RangeISGroup extends RangeCell<RangeAmount> {
   group: string
   detail: RangeRow[]
 }
 
- 
 type CFRowKind =
   'opening' | 'flow' | 'net' | 'fx' | 'closing' | 'check' | 'unknown'
 
@@ -3330,24 +2776,21 @@ interface RangeCFRow extends RangeCell<RangeAmount> {
   kind: CFRowKind
 }
 
-
-
 interface RangeMonth {
   m: string
   closed: boolean
   cutoff: string
   source: 'as_issued' | 'live'
-   
+
   archive: string | null
   created_at: string | null
 }
 
 export interface StatementsRange {
-   
+
   from: string
   to: string
   requested: { from: string; to: string }
-  
 
   missing: string[]
   months: RangeMonth[]
@@ -3359,11 +2802,11 @@ export interface StatementsRange {
     equity: {
       opening: RangeCell<RangeAmount>
       pnl: RangeCell<RangeAmount>
-       
+
       total: RangeCell<number>
     }
     check: RangeCell<number>
-     
+
     total_note: string
   }
   is: {
@@ -3374,31 +2817,25 @@ export interface StatementsRange {
     net: RangeCell<number>
   }
   cf: { rows: RangeCFRow[] }
-   
+
   journal: { months: { m: string; rows: JournalLine[] }[] }
-   
+
   rates: Record<string, CcyDict>
   rates_open: Record<string, CcyDict>
 }
-
-
-
-
-
 
 interface InvestRangeMonth {
   m: string
   closed: boolean
   issued: boolean
   ended: boolean
-   
+
   as_of: string
 }
 
 export type InvestValuationIssue =
   | 'missing_price' | 'old_price' | 'missing_snapshot' | 'old_snapshot' | 'missing_fx' | 'old_fx'
 
- 
 interface InvestRangeCell extends InvestRealized {
   qty: string | null
   cost: number
@@ -3408,8 +2845,6 @@ interface InvestRangeCell extends InvestRealized {
   fx_as_of: string | null
   valuation_issue: InvestValuationIssue | null
 }
-
-
 
 interface InvestRangeRow {
   kind: 'lots' | 'balance'
@@ -3438,18 +2873,13 @@ interface InvestRangeTotals {
 export interface InvestRange {
   from: string
   to: string
-  
 
   requested: { from: string; to: string }
-  
-
-
-
 
   missing: string[]
   months: InvestRangeMonth[]
   holdings: {
-     
+
     rows: InvestRangeRow[]
     totals: Record<string, InvestRangeTotals>
     valuation_gaps?: InvestValuationGap[]
@@ -3458,13 +2888,6 @@ export interface InvestRange {
   benchmark: InvestBenchmark | null
 }
 
- 
-
-
-
-
-
-
 export type ExportTable = 'bs' | 'is' | 'cf' | 'equity' | 'balances' | 'rates' | 'journal' | 'registers'
 
 export interface ExportInput {
@@ -3472,35 +2895,31 @@ export interface ExportInput {
   layout?: 'summary'
   basis?: 'current' | 'as_issued' | 'period_defaults'
   asof?: string
-   
+
   month?: string
-   
+
   range?: { from: string; to: string }
   tables: ExportTable[]
-   
+
   save_to?: string
 }
 
- 
 interface ExportSource {
   month: string
   source: 'as_issued' | 'live'
   as_issued: string | null
 }
 
- 
 export interface ExportSaved {
   saved: true
-   
+
   path: string
   months: string[]
-   
+
   tables: ExportTable[]
   sheets: string[]
   sources: ExportSource[]
 }
-
-
 
 export interface ExportDownloaded {
   saved: false

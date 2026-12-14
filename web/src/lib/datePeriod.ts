@@ -1,4 +1,3 @@
- 
 export const MONTH_RE = /^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$/
 export const localDate = (date = new Date(Date.now())) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 export const localMonth = () => localDate().slice(0, 7)
@@ -15,9 +14,9 @@ const monthIndex = (month: string) => Number(month.slice(0, 4)) * 12 + Number(mo
 export const monthSpanLength = (from: string, to: string) => monthIndex(to) - monthIndex(from) + 1
 
 export function rangeError(from: string, to: string, t: (zh: string, en: string) => string = zh => zh) {
-  if (!MONTH_RE.test(from) || !MONTH_RE.test(to)) return t('请选择开始月份和结束月份。', 'Select a start and end month.')
-  if (to < from) return t('结束月份不能早于开始月份。', 'The end month cannot be before the start month.')
-  if (monthSpanLength(from, to) > 24) return t('一次最多查询 24 个月。', 'Select no more than 24 months.')
+  if (!MONTH_RE.test(from) || !MONTH_RE.test(to)) return t('请选择起止月份。', 'Select a start and end month.')
+  if (to < from) return t('结束月份不能早于开始月份。', 'End month must be on or after start month.')
+  if (monthSpanLength(from, to) > 24) return t('最多选择 24 个月。', 'Select no more than 24 months.')
   return null
 }
 

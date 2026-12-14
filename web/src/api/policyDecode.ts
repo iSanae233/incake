@@ -65,7 +65,7 @@ export function decodePolicyCatalog(value: unknown, expectedMonth?: string): Pol
         || value.policy_restatement.method !== 'POST' || value.policy_restatement.path !== '/api/corrections'
         || value.policy_restatement.operation_type !== 'policy_restatement' || !list(value.policy_restatement.available_months, month)
         || (value.policy_restatement.eligible_keys !== undefined && !list(value.policy_restatement.eligible_keys, text)))))
-    throw new ApiError(0, '政策目录未读取完整，请重新读取。')
+    throw new ApiError(0, '政策列表不完整，请刷新。')
   const keys = value.keys.map(row => {
     const specification = editor(row.editor)
     return { ...row, editor: specification, editable: row.editable && specification !== null }
@@ -96,24 +96,24 @@ export function decodePolicyPreview(value: unknown, proposal: PolicyProposal): P
         record(row) && month(row.month) && list(row.items, disclosureNote))))
       || !(value.restate === null || (record(value.restate) && typeof value.restate.ok === 'boolean'
         && Array.isArray(value.restate.months) && Array.isArray(value.restate.unavailable))))
-    throw new ApiError(0, '试算结果未读取完整，请重新试算。')
+    throw new ApiError(0, '结果不完整，请重新试算。')
   const offer = value.correction
   const hasOffer = offer !== undefined && offer !== null
   if (hasOffer && (!matchingOffer(offer, value.rev, proposal)
       || !value.blocking.length || value.blocking.some(item => item.code !== 'issued_policy_restatement')))
-    throw new ApiError(0, '更正草稿与当前试算不一致，请重新试算。')
+    throw new ApiError(0, '更正草稿已变动，请重新试算。')
   if ((hasOffer || value.blocking.length === 0) && (value.items.length !== Object.keys(proposal.set).length
       || new Set(value.items.map(item => item.key)).size !== value.items.length
       || value.items.some(item => {
         if (!Object.hasOwn(proposal.set, item.key)) return true
         return !sameProposalValue(item.after, proposal.set[item.key])
-      }))) throw new ApiError(0, '试算结果与当前草案不一致，请重新试算。')
+      }))) throw new ApiError(0, '草案已变动，请重新试算。')
   return { ...value, correction: offer ?? null, disclosure_notes: value.disclosure_notes ?? [] } as unknown as PolicyProposalPreview
 }
 
 export function decodePolicyReceipt(value: unknown): PolicyDecisionReceipt {
   if (!record(value) || !text(value.id) || !text(value.rev) || !record(value.amendment) || value.amendment.id !== value.id
       || !month(value.amendment.effective_from) || !Array.isArray(value.affected_months) || typeof value.restated !== 'boolean')
-    throw new ApiError(0, '未能确认登记结果，请重新读取政策。')
+    throw new ApiError(0, '登记结果未确认，请刷新政策。')
   return value as unknown as PolicyDecisionReceipt
 }

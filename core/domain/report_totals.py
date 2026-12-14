@@ -15,9 +15,10 @@ class RatesAt:
     entries: list
     cutoff: date
     currencies: tuple[str, ...]
+    base: str = "CNY"
 
     def __call__(self):
-        return rates(self.entries, self.cutoff, self.currencies)
+        return rates(self.entries, self.cutoff, self.currencies, base=self.base)
 
 
 @dataclass(frozen=True)

@@ -22,8 +22,10 @@ def valid_statement_format(value):
 
 def structure(value, *, source_parameters):
     fields={'ledger_name','start_month','accounts','policy','opening_balances'}
-    if not isinstance(value,dict) or set(value)-{'managed_accounts'}!=fields:
+    if not isinstance(value,dict) or set(value)-{'managed_accounts','functional_currency'}!=fields:
         raise InitializationError('请提交完整的建账草稿结构。','draft')
+    if 'functional_currency' in value and not isinstance(value['functional_currency'], str):
+        raise InitializationError('请选择本位币。', 'functional_currency')
     if not isinstance(value['ledger_name'],str) or not isinstance(value['start_month'],str):
         raise InitializationError('账本名称和月份应为文字。','draft')
     if not isinstance(value['accounts'],list) or len(value['accounts'])>100:

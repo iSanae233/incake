@@ -142,7 +142,7 @@ function ImportForm({ month, formats, channels, disabled, onChanged, context }: 
           if (!next) return
           clearMapping()
           if (!acceptsFile(next.name, ['.json']) || !next.size || next.size > 16 * 1024)
-            setMappingError(t('请选择不超过 16 KiB 的格式 JSON 文件。', 'Select a JSON mapping file up to 16 KiB.'))
+            setMappingError(t('格式文件须为 JSON，最大 16 KiB。', 'Choose a JSON file up to 16 KiB.'))
           else setMapping(next)
         }}/>
         <Button type="button" size="sm" variant="outline" disabled={locked} onClick={() => mappingPicker.current?.click()}>

@@ -120,7 +120,7 @@ def _carry_forward(current, anchor, scope, starts, accounts):
     return kept, carry, historical
 
 
-def _shared_owner_carry(historical, entries, anchor, owners, scope):
+def _shared_owner_carry(historical, entries, anchor, owners, scope, functional):
     """Recognize opening components only when their retained vouchers prove ownership."""
     if anchor is None or not owners:
         return {}
@@ -138,7 +138,7 @@ def _shared_owner_carry(historical, entries, anchor, owners, scope):
             if account not in owners:
                 continue
             if (entry.date > through or not isinstance(position, str) or position not in owners[account]
-                    or posting.units.currency != "CNY" or posting.cost is not None or posting.price is not None
+                    or posting.units.currency != functional or posting.cost is not None or posting.price is not None
                     or len(entry.postings) != 2):
                 unproved.add(account)
             else:
@@ -147,23 +147,23 @@ def _shared_owner_carry(historical, entries, anchor, owners, scope):
             if account in frozen_accounts and account not in unproved}
 
 
-def _append_unit_cost_entry(lines, day, adjustment, pnl, name, cumulative, delta, *, position=None, symbol=None):
+def _append_unit_cost_entry(lines, day, adjustment, pnl, name, cumulative, delta, functional, *, position=None, symbol=None):
     if not delta:
         return
     lines.append(
         f'{day.isoformat()} * "公允价值变动确认" '
-        f'"{name} FVTPL 月末计量（累计调整 {cumulative} CNY）" #fv-auto'
+        f'"{name} FVTPL 月末计量（累计调整 {cumulative} {functional}）" #fv-auto'
     )
     if position is not None:
         lines.append(f"  {POSITION_FIELD}: {json.dumps(position)}")
     if symbol is not None:
         lines.append(f"  {SYMBOL_FIELD}: {json.dumps(symbol)}")
     lines.extend([
-        f"  {adjustment}   {delta} CNY",
+        f"  {adjustment}   {delta} {functional}",
         f"  {pnl}",
         "",
     ])
-    print(f"{day} {name}: 累计调整 {cumulative} CNY，本月计提 {delta} CNY")
+    print(f"{day} {name}: 累计调整 {cumulative} {functional}，本月计提 {delta} {functional}")
 
 
 def run(root, month=None, *, files, from_month=None, history_root=None,
@@ -173,6 +173,7 @@ def run(root, month=None, *, files, from_month=None, history_root=None,
     target = month or date.today().isoformat()[:7]
     cfg, ccys = _configuration(root,policy_files=files.policy_files,missing_policy=missing_policy,
                               missing_currencies=missing_currencies)
+    functional = accounting_policy.base_of(ccys)
     first_month = cfg["first_month"]
     pnl_acct = cfg["pnl"]
     unit_cost = cfg["unit_cost"]
@@ -206,7 +207,7 @@ def run(root, month=None, *, files, from_month=None, history_root=None,
     restorable = {adj: start for adj, start in previous_adjustments.items() if adj not in shared_owners}
     current = files.current_fair_value(root)
     kept, carry, historical = _carry_forward(current, anchor, mutable_day, restorable, adjusted_accounts)
-    shared_carry = _shared_owner_carry(historical, entries, anchor, shared_owners, mutable_day)
+    shared_carry = _shared_owner_carry(historical, entries, anchor, shared_owners, mutable_day, functional)
     rates_cache = {}
 
     def rates(month):
@@ -218,7 +219,7 @@ def run(root, month=None, *, files, from_month=None, history_root=None,
 
     lines = [
         ";; 本文件由 scripts/fair_value.py 自动生成，勿手改",
-        ";; FVTPL 月末公允价值确认（CNY 计量）：",
+        f";; FVTPL 月末公允价值确认（{functional} 计量）：",
         ";;   单位成本模式 → FVAdj 兄弟科目 ↔ 公允价值变动损益",
         ";;   净值快照模式 → 持仓账户自身 ↔ 公允价值变动损益",
         "",
@@ -232,7 +233,7 @@ def run(root, month=None, *, files, from_month=None, history_root=None,
     # ---- 单位成本模式 ----
     # A pool with unattributed history has one opening balance, even when zero.
     pooled_targets = {account: defaultdict(Decimal) for account in shared_owners
-                      if (account, "CNY") in carry and account not in shared_carry}
+                      if (account, functional) in carry and account not in shared_carry}
     shared_vouchers = defaultdict(list)
     for base, (quote, adj_acct) in unit_cost.items():
         if crypto_measurement == "cost" and base.startswith(CRYPTO_PREFIX):
@@ -241,7 +242,7 @@ def run(root, month=None, *, files, from_month=None, history_root=None,
         name = base.split(":")[-1]
         pool = pooled_targets.get(adj_acct)
         prev = (shared_carry.get(adj_acct, {}).get(base, Decimal(0)) if adj_acct in shared_owners
-                else carry.get((adj_acct, "CNY"), Decimal(0)))
+                else carry.get((adj_acct, functional), Decimal(0)))
         for month in months:
             me = month_last_day(month)
             if base in starts and me < starts[base]:
@@ -257,15 +258,6 @@ def run(root, month=None, *, files, from_month=None, history_root=None,
                         continue
                     u = p.units
                     if u.number == 0 and p.cost is None:
-
-
-
-
-
-
-
-
-
                         continue
                     held[u.currency] = held.get(u.currency, Decimal("0")) + u.number
                     if p.cost is not None:
@@ -288,14 +280,14 @@ def run(root, month=None, *, files, from_month=None, history_root=None,
                     assert px is not None, f"{me} 缺 {c}/{quote} 价格"
                     market_ccy[quote] = market_ccy.get(quote, Decimal("0")) + units * px
 
-            def to_cny(amounts, r=r, me=me):
+            def converted(amounts, r=r, me=me):
                 total = Decimal("0")
                 for c, v in amounts.items():
-                    assert r.get(c, 0) > 0, f"{me} 缺 {c}→CNY 汇率"
+                    assert r.get(c, 0) > 0, f"{me} 缺 {c}→{functional} 汇率"
                     total += v * r[c]
                 return total
 
-            cum = (to_cny(market_ccy) - to_cny(cost_ccy)).quantize(D01)
+            cum = (converted(market_ccy) - converted(cost_ccy)).quantize(D01)
             if pool is not None:
                 # Sum the cent-rounded owner targets, as in the report proof.
                 pool[me] += cum
@@ -305,18 +297,18 @@ def run(root, month=None, *, files, from_month=None, history_root=None,
                     shared_vouchers[me].append((adj_acct, name, cum, cum - prev, base,
                                                 symbols[0] if len(symbols) == 1 else None))
                 else:
-                    _append_unit_cost_entry(lines, me, adj_acct, pnl_acct, name, cum, cum - prev)
+                    _append_unit_cost_entry(lines, me, adj_acct, pnl_acct, name, cum, cum - prev, functional)
                 prev = cum
 
     for adj_acct, targets in pooled_targets.items():
         name = adj_acct.split(":")[-1] + " 共享"
-        prev = carry[(adj_acct, "CNY")]
+        prev = carry[(adj_acct, functional)]
         for me, cum in sorted(targets.items()):
             shared_vouchers[me].append((adj_acct, name, cum, cum - prev, None, None))
             prev = cum
     for me, vouchers in sorted(shared_vouchers.items()):
         for adjustment, label, cumulative, delta, position, symbol in vouchers:
-            _append_unit_cost_entry(lines, me, adjustment, pnl_acct, label, cumulative, delta,
+            _append_unit_cost_entry(lines, me, adjustment, pnl_acct, label, cumulative, delta, functional,
                                     position=position, symbol=symbol)
 
     # ---- 净值快照模式 ----

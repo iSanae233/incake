@@ -27,7 +27,7 @@ export function operationTitle(operation: CorrectionOperation) {
 }
 export const correctionHref = (id?: string) => BASE + '/books/corrections' + (id ? '?' + new URLSearchParams({ correction: id }) : '')
 export function goCorrection(id?: string) { navigate(correctionHref(id)) }
- 
+
 export function appHref(href: unknown) {
   if (typeof href !== 'string' || !href.startsWith(BASE + '/') || /[\\\r\n]/.test(href)) return null
   try { const url = new URL(href, window.location.origin); return url.origin === window.location.origin && url.pathname.startsWith(BASE + '/') ? url.pathname + url.search + url.hash : null } catch { return null }

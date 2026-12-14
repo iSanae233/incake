@@ -1,9 +1,3 @@
-
-
-
-
-
-
 import { useEffect, useState } from 'react'
 import type { Locale } from './i18n'
 
@@ -19,20 +13,13 @@ export function usePath(): string {
   return path
 }
 
-
-
-
-
-
-
-
 export function useQueryParam(name: string): string | null {
   const [value, setValue] = useState(
     () => new URLSearchParams(window.location.search).get(name))
   useEffect(() => {
     const on = () => setValue(new URLSearchParams(window.location.search).get(name))
     window.addEventListener('popstate', on)
-     
+
     on()
     return () => window.removeEventListener('popstate', on)
   }, [name])
@@ -44,14 +31,13 @@ type NavigationOptions = { keepScroll?: boolean; replace?: boolean }
 export function navigate(to: string, opts?: NavigationOptions) {
   requestLeave(() => performNavigation(to, opts), to)
 }
- 
+
 export function requestLeave(proceed: () => unknown, to?: string) {
   const event = new CustomEvent('ledger:leave', { cancelable: true, detail: { proceed, to } })
   window.dispatchEvent(event)
   if (!event.defaultPrevented) proceed()
 }
- 
- 
+
 const HISTORY_INDEX = 'ledgerNavigationIndex'
 let historyPosition = typeof history.state?.[HISTORY_INDEX] === 'number' ? history.state[HISTORY_INDEX] as number : 0
 let restoringTraversal = false, resumeTraversal = false, allowedTraversal = false, traversalDelta = 0
@@ -88,23 +74,11 @@ function performNavigation(to: string, opts?: NavigationOptions) {
     stampHistory()
     window.history.pushState({ [HISTORY_INDEX]: ++historyPosition }, '', to)
   }
-   
-   
-   
-   
-   
-   
+
   if (!opts?.keepScroll && !to.includes('#')) window.scrollTo(0, 0)
-   
-   
-   
-   
+
   queueMicrotask(() => window.dispatchEvent(new PopStateEvent('popstate')))
 }
-
-
-
-
 
 export function parse(path: string): { page: string; month: string | null } {
   const rest = path.startsWith(BASE) ? path.slice(BASE.length) : path
@@ -115,15 +89,9 @@ export function parse(path: string): { page: string; month: string | null } {
 
 export const BRAND = 'incake'
 
-
-
-
-
-
-
 const PAGE_TITLE: Record<string, string> = {
   home: '',
-   
+
   overview: '总览',
   spending: '收支',
   months: '月结',
@@ -134,21 +102,21 @@ const PAGE_TITLE: Record<string, string> = {
   'book-report-drill': '项目构成',
   'book-corrections': '更正记录',
   portfolio: '投资',
-   
+
   setup: '账户',
   assets: '固定资产',
   policy: '会计政策',
   rules: '分类规则',
   booking: '建账登记',
-   
+
   month: '月结',
   upload: '账单上传',
   review: '确认',
-   
+
   login: '登录',
   onboarding: '建账',
   'demo-onboarding': '演示账本',
-   
+
   style: '组件样张',
 }
 
@@ -176,7 +144,6 @@ const ENGLISH_PAGE_TITLE: Record<string, string> = {
   'style': 'Component library',
 }
 
- 
 export function documentTitle(page: string, locale: Locale = 'zh-CN'): string {
   const titles = locale === 'en' ? ENGLISH_PAGE_TITLE : PAGE_TITLE
   const name = Object.hasOwn(titles, page) ? titles[page] : undefined

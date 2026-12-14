@@ -1,24 +1,3 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import { useEffect, useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import {
@@ -37,8 +16,6 @@ import { useI18n } from '../../i18n'
 import { Badge } from '../ui/badge'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 
-
-
 export const STMT_ANCHORS = [
   { id: 'stmt-bs', label: '资产负债表', en: 'Balance sheet' },
   { id: 'stmt-is', label: '利润表', en: 'Income statement' },
@@ -47,28 +24,9 @@ export const STMT_ANCHORS = [
   { id: 'stmt-notes', label: '附注', en: 'Notes' },
 ] as const
 
-
-
 const STMT_ANCHOR_IDS = STMT_ANCHORS.map((a) => a.id)
 
-
-
-
-
 const SPY_OFFSET = 72
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 function useScrollSpy(ids: readonly string[], enabled: boolean): string | null {
   const [cur, setCur] = useState<string | null>(null)
@@ -80,7 +38,6 @@ function useScrollSpy(ids: readonly string[], enabled: boolean): string | null {
     let bound = ''
     const offset = () => parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || SPY_OFFSET
 
-     
     const pick = () => {
       let hit: string | null = null
       let first: string | null = null
@@ -145,8 +102,6 @@ const NAV_PRO: NavItem[] = [
   { to: 'booking', label: '建账登记', en: 'Ledger setup', Icon: ClipboardList },
 ]
 
-
-
 const IN_FLOW = ['month', 'upload', 'review', 'months']
 
 const ITEM =
@@ -156,22 +111,13 @@ const ITEM =
 const ITEM_ON = 'bg-bg-neutral font-bold text-forest'
 const ITEM_OFF = 'text-ink-2 hover:bg-bg-neutral hover:text-forest'
 
-
-
 const ICON_ON = 'text-forest'
 const ICON_OFF = 'text-ink-3 group-hover:text-ink-2'
-
-
-
 
 const ANCHOR =
   'rounded-input px-2 py-1 text-min no-underline transition-colors'
   + ' focus-visible:ring-3 focus-visible:ring-bright focus-visible:outline-none'
 const ANCHOR_OFF = 'text-ink-3 hover:bg-bg-neutral hover:text-forest'
-
-
-
-
 
 function jumpTo(id: string) {
   scrollElementIntoView(document.getElementById(id), { block: 'start' })
@@ -179,14 +125,14 @@ function jumpTo(id: string) {
 
 export function Sidebar({ page, cur, closingHref = closingEntryPath, monthlyReport = false, collapsed, onToggle, onPick }: {
   page: string
-   
+
   cur: MonthListing | null
   closingHref?: string
   monthlyReport?: boolean
   collapsed: boolean
-   
+
   onToggle?: () => void
-   
+
   onPick?: () => void
 }) {
   const { t } = useI18n()
@@ -196,7 +142,6 @@ export function Sidebar({ page, cur, closingHref = closingEntryPath, monthlyRepo
   )
   const go = (to: string) => { navigate(`${BASE}/${to}`); onPick?.() }
 
-   
   const spy = useScrollSpy(STMT_ANCHOR_IDS, page === 'statements' && !collapsed)
 
   const item = (n: NavItem) => {
@@ -235,10 +180,7 @@ export function Sidebar({ page, cur, closingHref = closingEntryPath, monthlyRepo
 
     return (
       <div key={n.to}>
-        {
 
-
-}
         {collapsed
           ? (
             <Tooltip>

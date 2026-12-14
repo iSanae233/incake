@@ -1,4 +1,3 @@
- 
 import { useI18n } from "../i18n"
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
@@ -87,7 +86,7 @@ function Steps({ steps, at, maxDone, routeBase, disabled }: {
 }) {
   const { t: uiText } = useI18n()
   return (
-    <nav className="flex flex-wrap items-start gap-x-1 lg:sticky lg:top-20 lg:flex-col lg:gap-y-1" aria-label={uiText("初始化步骤", "Setup steps")}>
+    <nav className="flex flex-wrap items-start gap-x-1 lg:sticky lg:top-20 lg:flex-col lg:gap-y-1" aria-label={uiText("建账步骤", "Setup steps")}>
       {steps.map((s, i) => {
         const cur = i === at
         const clickable = !disabled && (i < at || i <= maxDone)
@@ -116,23 +115,11 @@ function BigOption({ selected, onClick, title }: {
   )
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
 function OnboardingSkeleton() {
   return (
     <div className={SECTION_GAP} aria-busy>
       <div><Skeleton className="h-5 w-20" /></div>
-      { }
+
       <div className="flex flex-wrap items-center gap-2.5 py-1.5">
         {STEPS.map((s) => (
           <span key={s.key} className="flex items-center gap-2">
@@ -237,7 +224,7 @@ export function OnboardingPage({ step, draftScope, sampleId, routeBase = BASE + 
     <div className="flex flex-wrap gap-3">
       <Button loading={opening} onClick={() => void openDemo(existing)}>{uiText('继续体验', 'Continue demo')}</Button>
       <Button variant="outline" disabled={opening} onClick={() => { setSettingUp(true); go('accounts') }}>
-        {uiText('重新设置演示账本', 'Set up demo again')}
+        {uiText('重设演示账本', 'Reset demo')}
       </Button>
     </div>
   </div>
@@ -282,8 +269,6 @@ export function OnboardingPage({ step, draftScope, sampleId, routeBase = BASE + 
   )
 }
 
- 
-
 interface Group { title: string; channels: CatalogChannel[] }
 
 function StepAccounts({ ob, setOb, groups, onNext }: {
@@ -301,7 +286,7 @@ function StepAccounts({ ob, setOb, groups, onNext }: {
       if (!has) {
         return { ...s, instances: [...s.instances, { channel: id, n: 1 }] }
       }
-       
+
       const gone = s.instances.filter((i) => i.channel === id).map(ikey)
       const names = { ...s.names }
       for (const k of gone) delete names[k]
@@ -351,12 +336,6 @@ function StepAccounts({ ob, setOb, groups, onNext }: {
     </>
   )
 }
-
-
-
-
-
- 
 
 function StepNaming({ ob, setOb, insts, defaultName, catalog, maxInstances, onBack, onNext }: {
   ob: ObState; setOb: (f: (s: ObState) => ObState) => void
@@ -418,11 +397,10 @@ function StepNaming({ ob, setOb, insts, defaultName, catalog, maxInstances, onBa
                          onChange={(e) => setOb((s) => ({
                            ...s, names: { ...s.names, [ikey(i)]: e.target.value },
                          }))} />
-                  {
-}
+
                   {cnt > 1 && isLast && (
                     <Button size="icon-xs" variant="ghost"
-                            aria-label={uiText("移除这个账户", "Remove account")} title={uiText("移除这个账户", "Remove account")}
+                            aria-label={uiText("移除账户", "Remove account")} title={uiText("移除账户", "Remove account")}
                             className="text-ink-3 hover:text-neg"
                             onClick={() => removeLast(i.channel)}>
                       <span aria-hidden="true">×</span>
@@ -449,8 +427,6 @@ function StepNaming({ ob, setOb, insts, defaultName, catalog, maxInstances, onBa
   )
 }
 
- 
-
 function StepPolicy({ ob, setOb, onBack, onNext }: {
   ob: ObState; setOb: (f: (s: ObState) => ObState) => void
   onBack: () => void; onNext: () => void
@@ -474,7 +450,6 @@ function StepPolicy({ ob, setOb, onBack, onNext }: {
             </div>
           </div>
 
-          { }
           <div className="pt-4">
             <div className="mb-2 text-sm font-bold text-ink">
               {uiText("大件购置", "Large purchases")}
@@ -525,10 +500,6 @@ function StepPolicy({ ob, setOb, onBack, onNext }: {
   )
 }
 
-
-
-
-
 const PRESETS = [['手机', 'Phone'], ['笔记本电脑', 'Laptop'], ['相机', 'Camera'], ['家用电器', 'Appliance']] as const
 
 function StepAssets({ ob, setOb, onBack, onNext }: {
@@ -552,19 +523,18 @@ function StepAssets({ ob, setOb, onBack, onNext }: {
   const dropItem = (i: number) =>
     setOb((s) => ({ ...s, opening: s.opening.filter((_, j) => j !== i) }))
 
-   
   const problems: string[] = []
   for (const x of ob.opening) {
     const who = x.name.trim() || uiText('未命名资产', 'Unnamed asset')
-    if (!x.name.trim()) problems.push(uiText('缺少资产名称', 'Missing asset name'))
+    if (!x.name.trim()) problems.push(uiText('请填写资产名称', 'Enter an asset name'))
     if (!/^[0-9]+(\.[0-9]+)?$/.test(x.cost) || Number(x.cost) <= 0) {
-      problems.push(uiText(`「${who}」缺买入价`, `Missing purchase price for ${who}`))
+      problems.push(uiText(`「${who}」买入价需大于 0`, `Enter a positive price for ${who}`))
     }
     if (!/^[0-9]{4}-[0-9]{2}$/.test(x.bought)) {
-      problems.push(uiText(`「${who}」缺购置月份`, `Missing purchase month for ${who}`))
+      problems.push(uiText(`请填写「${who}」购置月份`, `Missing purchase month for ${who}`))
     }
     if (!/^[0-9]+(\.[0-9]+)?$/.test(x.residual) || Number(x.residual) > RESIDUAL_RATE_MAX) {
-      problems.push(uiText(`「${who}」的残值率应在 0-${RESIDUAL_RATE_MAX} 之间`, `Residual rate for ${who} must be 0–${RESIDUAL_RATE_MAX}%`))
+      problems.push(uiText(`「${who}」残值率应为 0%–${RESIDUAL_RATE_MAX}%`, `Residual rate for ${who} must be 0–${RESIDUAL_RATE_MAX}%`))
     }
   }
 
@@ -605,7 +575,7 @@ function StepAssets({ ob, setOb, onBack, onNext }: {
                            onLifeMonths={(months) => patchItem(i, { years: months / 12 })}
                            onResidual={(r) => patchItem(i, { residual: r })} />
               <Button size="icon-xs" variant="ghost"
-                      aria-label={uiText("移除这一件", "Remove item")} title={uiText("移除这一件", "Remove item")}
+                      aria-label={uiText("移除资产", "Remove item")} title={uiText("移除资产", "Remove item")}
                       className="text-ink-3 hover:text-neg"
                       onClick={() => dropItem(i)}>
                 <span aria-hidden="true">×</span>
@@ -626,8 +596,6 @@ function StepAssets({ ob, setOb, onBack, onNext }: {
     </>
   )
 }
-
- 
 
 function StepDone({ ob, insts, nameOf, onBack, onErr, resetting, onExisting, onCreated, busy, setBusy }: {
   busy: boolean; setBusy: (busy: boolean) => void
@@ -701,8 +669,8 @@ function StepDone({ ob, insts, nameOf, onBack, onErr, resetting, onExisting, onC
             </>}
           </dl>
           {resetting && <Alert className="mt-6" tone="warn">{uiText(
-            "重置将清空当前演示账本中的所有记录和报表，无法撤销。",
-            "Resetting permanently removes all entries and reports from the current demo ledger."
+            "重置将永久删除当前演示账本的全部记录和报表。",
+            "Reset permanently deletes all records and reports in this demo ledger."
           )}</Alert>}
         </SectionBody>
       </Section>

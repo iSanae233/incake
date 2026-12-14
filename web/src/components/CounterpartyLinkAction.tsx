@@ -87,7 +87,7 @@ function LinkDialog({ candidates, onClose, onSaved }: {
     } catch (failure) {
       if (ledger === readContext()) {
         setPreview(null)
-        setError(publicErrorMessage(failure, t('往来关联未完成，请重新核对。', 'Linking failed. Review the accounts again.')))
+        setError(publicErrorMessage(failure, t('关联未完成，请核对。', 'Link incomplete. Review the accounts.')))
       }
     } finally {
       if (ledger === readContext()) setBusy(false)
@@ -115,10 +115,10 @@ function LinkDialog({ candidates, onClose, onSaved }: {
         </Field>
         {error && <Banner role="alert" tone="bad">{error}</Banner>}
         {preview?.mode === 'planned' && <p className="m-0 text-sm text-ink-2" role="status">
-          {preview.existing_members > 0 && t(`已关联的历史明细将从 ${preview.existing_members} 个增至 ${preview.existing_members + 1} 个。 `,
-            `Linked historical records: ${preview.existing_members} → ${preview.existing_members + 1}. `)}
-          {t(`此后以「${preview.primary_label}」记账，关联明细的余额按同一人核对。旧凭证保留原记录，已保存的关联没有撤销入口。`,
-            `New entries use ${preview.primary_label}. The linked balances are reviewed together. Prior vouchers retain their accounts. A saved link has no undo action.`)}
+          {preview.existing_members > 0 && t(`关联明细从 ${preview.existing_members} 条增至 ${preview.existing_members + 1} 条。`,
+            `Linked entries increase from ${preview.existing_members} to ${preview.existing_members + 1}. `)}
+          {t(`今后按「${preview.primary_label}」记账并合并核对余额。旧凭证不变，关联无法撤销。`,
+            `Future entries and balances use “${preview.primary_label}”. Past entries stay unchanged. Linking is permanent.`)}
         </p>}
         {preview?.mode === 'existing' && <p className="m-0 text-sm text-ink-2" role="status">
           {t('这两个明细已关联。', 'These accounts are already linked.')}

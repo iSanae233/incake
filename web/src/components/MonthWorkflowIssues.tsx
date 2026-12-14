@@ -73,7 +73,7 @@ export function MonthWorkflowIssues({
     groups.set(key, [...(groups.get(key) ?? []), item])
   }
   if (!groups.size) return null
-   
+
   const shownActions = new Set(primary ? [`${primary.id}:${primary.href ?? ''}`] : [])
   const button = (id: string | null, href: string | null) => {
     const action = workflow.actions.find((item) => item.id === id)

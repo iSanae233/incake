@@ -39,8 +39,10 @@ ROWS=(
 
 
 def declarations(currencies):
-    cny={'Equity:FXTranslation','Assets:FixedAssets:Cost','Assets:FixedAssets:AccumDep',
+    from core.domain.accounting_policy import base_of
+
+    measured={'Equity:FXTranslation','Assets:FixedAssets:Cost','Assets:FixedAssets:AccumDep',
          'Income:FairValueChange','Income:FXGainLoss','Expenses:Depreciation'}
-    return [dict(account=account,currencies=['CNY'] if account in cny else list(currencies),
+    return [dict(account=account,currencies=[base_of(currencies)] if account in measured else list(currencies),
                  cn_l1=l1,cn_l2=l2,date=TECHNICAL_OPEN,technical_open=True)
             for account,l1,l2 in ROWS]

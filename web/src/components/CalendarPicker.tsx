@@ -49,7 +49,6 @@ export function CalendarCell({ label, children, active, inRange, disabled, onPic
     onClick={onPick}>{children}</button>
 }
 
-
 export function CalendarTrigger({ value, placeholder, label, disabled, invalid, size }: {
   value: string; label: string; placeholder: string; disabled?: boolean; invalid?: boolean; size: 'default' | 'compact'
 }) {

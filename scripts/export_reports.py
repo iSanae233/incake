@@ -41,7 +41,7 @@ def build_models(entries, month, root=None):
     外币折算技术科目都按本次 root 读取，模型保存币种表供渲染器使用。
     """
     root = ROOT if root is None else Path(root)
-    currencies = tuple(currencies_of(root))
+    currencies = currencies_of(root)
     return full_month(entries, month, currencies, eq_tech_of(root), accounting_version.of_root(root))
 
 

@@ -162,7 +162,7 @@ export function useRegistration(onSaved: () => void) {
         setError(reason.detail)
       } else {
         setUncertain(true)
-        setError(t('保存结果尚未确认，请重试以核实。', 'Save not confirmed. Retry to check the result.'))
+        setError(t('保存结果待核实，请重试。', 'Retry to verify the save.'))
       }
     } finally {
       running.current = false

@@ -33,7 +33,7 @@ function Review({ draft, server, catalog }: { draft: InitDraft; server: Initiali
     <dl className={factsGrid}>
       <dt className="text-ink-3">{uiText("账本名称", "Ledger name")}</dt><dd className="m-0 wrap-anywhere font-bold">{draft.ledger_name}</dd>
       <dt className="text-ink-3">{uiText("开始月份", "First month")}</dt><dd className="m-0 tnum">{draft.start_month}</dd>
-      <dt className="text-ink-3">{uiText("记账本位币", "Functional currency")}</dt><dd className="m-0">{server.limits.functional_currency}</dd>
+      <dt className="text-ink-3">{uiText("记账本位币", "Functional currency")}</dt><dd className="m-0">{draft.functional_currency ?? server.limits.functional_currency}</dd>
     </dl>
     <Section><SectionHead title={uiText("账户", "Accounts")}/>
       {draft.accounts.length || managed.length ? <ul className="mt-2 mb-0 grid list-none gap-2 p-0">{draft.accounts.map(account => {
@@ -42,7 +42,7 @@ function Review({ draft, server, catalog }: { draft: InitDraft; server: Initiali
         return <li key={account.draft_id} className="flex items-start gap-2.5">
           <ChannelLogo id={account.channel} size={24}/>
           <div className="min-w-0 wrap-anywhere">
-            <span className="text-table">{account.label || source?.name || uiText("账户名称待核对", "Check account name")}</span>
+            <span className="text-table">{account.label || source?.name || uiText("请核对账户名", "Check account name")}</span>
             {source && !account.label.includes(source.name) && <span className="ml-2 text-min text-ink-3">{source.name}</span>}
             {account.params.tail && <p className="m-0 text-sm text-ink-2">{uiText("尾号", "Ending in")}　{account.params.tail}</p>}
             {account.params.transfer_tail && <p className="m-0 text-sm text-ink-2">{uiText("转账账号尾号", "Transfer account ending in")}　{account.params.transfer_tail}</p>}
@@ -66,16 +66,16 @@ function Review({ draft, server, catalog }: { draft: InitDraft; server: Initiali
           {selected && <p className="m-0 flex flex-wrap gap-x-2 text-ink-2">
             {label && label !== account.name && <span>{label}</span>}
             {format && <span>{uiText(format.export_name, format.export_name_en)}</span>}
-            <span>{uiText('待试读关联', 'Pending statement check')}</span>
+            <span>{uiText('待试读账单', 'Pending statement check')}</span>
           </p>}
         </li>
-      })}</ul> : <p className="mt-2 mb-0 text-table">{uiText("不添加账户", "No accounts")}</p>}
+      })}</ul> : <p className="mt-2 mb-0 text-table">{uiText("无账户", "No accounts")}</p>}
     </Section>
     {(draft.accounts.length > 0 || managed.length > 0) && <Section><SectionHead title={uiText("期初余额", "Opening balance")} meta={managed.length ? undefined : asOf}/>
       <div className="mt-2">{draft.opening_balances.length || managed.length
         ? <BalanceFacts draft={draft} server={server}/> : <span className="text-table">{uiText("未录入", "Not entered")}</span>}</div>
     </Section>}
-    <Section><SectionHead title={uiText("会计政策", "Accounting policies")}/><div className="mt-2"><PolicyFacts policy={draft.policy} server={server}/></div>
+    <Section><SectionHead title={uiText("会计政策", "Accounting policies")}/><div className="mt-2"><PolicyFacts draft={draft} server={server}/></div>
       <p className="mt-2 mb-0 text-table text-ink-2">{uiText('加密资产计量方式首次结账后锁定', 'Crypto valuation locks after the first close')}</p>
     </Section>
     <StarterRules server={server} compact/>
@@ -119,7 +119,7 @@ export function InitializationPage({ step }: { step: string }) {
   }, [server?.required])
 
   if (at > reached || form.loading && !server) return <CakeWait />
-  if (!server || !draft) return <Banner tone="warn">{form.error || uiText("无法完整读取建账状态。", "Could not load setup status.")} <Button variant="outline" size="sm" onClick={() => void form.reload()}>{uiText("重新读取", "Reload")}</Button></Banner>
+  if (!server || !draft) return <Banner tone="warn">{form.error || uiText("建账状态不可用。", "Could not load setup status.")} <Button variant="outline" size="sm" onClick={() => void form.reload()}>{uiText("重新读取", "Reload")}</Button></Banner>
   if (server.mode !== 'own' || !server.required) return <CakeWait />
 
   const recovering = server.status === 'recovery_required'
@@ -155,14 +155,14 @@ export function InitializationPage({ step }: { step: string }) {
     </nav>}
     <div className="min-w-0 lg:col-start-2">
       <div className="mb-6 flex min-h-10 max-w-4xl flex-wrap items-center justify-between gap-3 sm:mb-8">
-        <h1 ref={heading} tabIndex={-1} className="m-0 text-stat leading-tight font-bold text-ink outline-none">{recovering ? uiText("上次建账尚未完成", "Previous setup incomplete") : uiText(STEPS[at]!.title[0], STEPS[at]!.title[1])}</h1>
-        {!recovering && at === 0 && <Button type="button" variant="link" size="sm" className="px-0" disabled={disabled} onClick={() => navigate(BASE + '/demo-onboarding/accounts')}>{uiText("体验演示账本", "Try the demo ledger")}</Button>}
+        <h1 ref={heading} tabIndex={-1} className="m-0 text-stat leading-tight font-bold text-ink outline-none">{recovering ? uiText("建账未完成", "Setup incomplete") : uiText(STEPS[at]!.title[0], STEPS[at]!.title[1])}</h1>
+        {!recovering && at === 0 && <Button type="button" variant="link" size="sm" className="px-0" disabled={disabled} onClick={() => navigate(BASE + '/demo-onboarding/accounts')}>{uiText("试用演示账本", "Try the demo ledger")}</Button>}
       </div>
-      {form.error && (!form.fieldFailure || form.conflict || form.uncertain || at !== issueStep(form.fieldFailure.field) || !/^(ledger_name|accounts|policy\.|start_month|opening_balances\.|managed_accounts\.\d+\.opening_balance)/.test(form.fieldFailure.field)) && <Banner role="alert" tone="warn" className="mb-4">
+      {form.error && (!form.fieldFailure || form.conflict || form.uncertain || at !== issueStep(form.fieldFailure.field) || !/^(ledger_name|accounts|policy\.|start_month|functional_currency|opening_balances\.|managed_accounts\.\d+\.opening_balance)/.test(form.fieldFailure.field)) && <Banner role="alert" tone="warn" className="mb-4">
         {form.error}{' '}
         {form.conflict
           ? <Button size="sm" variant="outline" onClick={() => void form.reload(true)}>{uiText("载入已保存的草稿", "Load saved draft")}</Button>
-          : <Button size="sm" variant="outline" onClick={() => void form.reload()}>{uiText("读取实际状态", "Check current status")}</Button>}
+          : <Button size="sm" variant="outline" onClick={() => void form.reload()}>{uiText("核对状态", "Check status")}</Button>}
       </Banner>}
       {recovering ? <Button disabled={blocked || !server.allowed_actions.includes('recover')} loading={form.busy} onClick={() => void form.commit(true)}>{uiText("恢复上次建账", "Resume setup")}</Button> : <>
         <form className="max-w-4xl" {...enterSubmits(() => { if (at < 2) void go(at + 1) }, blocked || at === 2)}>
@@ -176,7 +176,7 @@ export function InitializationPage({ step }: { step: string }) {
             {at === 1 && <InitializationSettings draft={draft} server={server} issues={issues} onChange={form.change}/>}
             {at === 2 && <><Review draft={draft} server={server} catalog={form.catalog}/>
               {issues.length > 0 && <div className="mt-4 grid gap-2">{issues.map((issue, i) => <Banner key={i}>{issue.detail}{' '}
-                <Button type="button" variant="outline" size="sm" disabled={blocked} onClick={() => void go(issueStep(issue.field))}>{uiText("去修改", "Edit")}</Button>
+                <Button type="button" variant="outline" size="sm" disabled={blocked} onClick={() => void go(issueStep(issue.field))}>{uiText("修改", "Edit")}</Button>
               </Banner>)}</div>}
             </>}
           </div>
@@ -185,7 +185,7 @@ export function InitializationPage({ step }: { step: string }) {
             {at < 2
               ? <Button type="submit" size="lg" className="font-bold" disabled={blocked} loading={moving}>{at === 0 ? uiText("保存并继续", "Save and continue") : uiText("下一步", "Next")}</Button>
               : <Button type="button" size="lg" disabled={!canConfirm} loading={form.busy} onClick={() => void form.commit()}>{draft.accounts.length || draft.managed_accounts?.length ? uiText("确认建账", "Create ledger") : uiText("创建空账本", "Create empty ledger")}</Button>}
-            {!form.conflict && !form.uncertain && (form.saving || form.dirty || server.status === 'draft') && <span role="status" className="text-table text-ink-2">{form.saving ? uiText("正在保存草稿…", "Saving draft…") : form.dirty ? uiText("有未保存的更改", "Unsaved changes") : uiText("草稿已保存", "Draft saved")}</span>}
+            {!form.conflict && !form.uncertain && (form.saving || form.dirty || server.status === 'draft') && <span role="status" className="text-table text-ink-2">{form.saving ? uiText("正在保存草稿…", "Saving draft…") : form.dirty ? uiText("未保存", "Unsaved changes") : uiText("草稿已保存", "Draft saved")}</span>}
           </div>
         </form>
       </>}

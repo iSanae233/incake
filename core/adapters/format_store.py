@@ -14,7 +14,6 @@ from core.adapters.format_protocol import StoreError, canonical, digest, item_pi
 from core.adapters.root_lock import locked, RootLockTimeout
 from core.adapters.storage_atomic import replace_bytes
 
-_CHECK_INTERVAL = 86400
 _STATE_LIMIT = 2 * wire.CATALOG_LIMIT
 
 
@@ -210,7 +209,7 @@ def _transaction(source):
 
 
 def _empty(status):
-    return dict(formats=[], status=status, revision="", check_due=status == "empty")
+    return dict(formats=[], status=status, revision="")
 
 
 def _snapshot(state, status=None):
@@ -237,9 +236,7 @@ def _snapshot(state, status=None):
                 "changes": active["changes"], "guide": active["guide"], "withdrawn": active["withdrawn"]}
         rows.append(row)
     revision = digest(canonical([catalog.signed["sequence"], rows]))
-    due = expired or now < state.checked or now - state.checked >= _CHECK_INTERVAL
-    return dict(formats=rows, revision=revision, status="expired" if expired else status or "ready",
-                check_due=due)
+    return dict(formats=rows, revision=revision, status="expired" if expired else status or "ready")
 
 
 @_guard
@@ -249,10 +246,7 @@ def snapshot():
     source = _configured()
     try:
         state = _load(source, _directory(source))
-        result = _snapshot(state, "not_published" if source.read is None else None)
-        if source.read is None:
-            result["check_due"] = False
-        return result
+        return _snapshot(state, "not_published" if source.read is None else None)
     except StoreError as exc:
         if exc.code in ("invalid_state", "unsafe_path"):
             return _empty("invalid")

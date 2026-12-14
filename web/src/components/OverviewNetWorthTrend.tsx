@@ -78,7 +78,7 @@ function ScopedTrend({ book, from, to, currency, context, path }: TrendProps & {
   useEffect(() => {
     if (phase !== 'readback' || !refresh || read.busy || !current() || peekRead(path).loading) return
     setRefresh({ ...refresh, phase: 'done' })
-     
+
     read.retry()
   }, [phase, read.busy, generation, version])
 

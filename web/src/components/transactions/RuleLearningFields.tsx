@@ -2,20 +2,13 @@ import { useI18n } from "../../i18n"
 import { Input } from '../ui/input'
 import { RulePreview } from '../RulePreview'
 
- 
 export function RuleLearningFields({ teach, keyword, ruleTarget, allowed, disabled, error, month, groupId, queueRev, onToggle, onKeyword }: {
  teach: boolean; keyword: string; ruleTarget: string; allowed: boolean; disabled: boolean; error: string | null; month: string; groupId: string; queueRev: string; onToggle: (enabled: boolean) => void; onKeyword: (keyword: string) => void
 }) {
   const { t: uiText } = useI18n()
 
   return (<div>
-                    {
 
-
-
-
-
-}
                     {(() => {
                       const target = ruleTarget
                       return (
@@ -45,7 +38,7 @@ export function RuleLearningFields({ teach, keyword, ruleTarget, allowed, disabl
                                 placeholder={uiText("关键词", "Keywords")}
                                 onChange={event => onKeyword(event.target.value)}
                               />
-                              <span className="text-tiny text-ink-3">{uiText("随本次确认一起保存", "Save with this decision")}</span>
+                              <span className="text-tiny text-ink-3">{uiText("随本次确认保存", "Save with this decision")}</span>
                               {!target && (
                                 <span className="text-tiny text-ink-3">{uiText("先挑一个类别", "Choose a category first")}</span>
                               )}

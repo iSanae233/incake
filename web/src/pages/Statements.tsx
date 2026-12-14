@@ -1,6 +1,5 @@
 import { CakeWait } from '../components/CakeWait'
 
-
 import { reportLanguage, reportTableTitle } from '../lib/reportLanguage'
 import { useI18n } from "../i18n"
 import { useId } from 'react'
@@ -59,7 +58,6 @@ function TableSkeleton({ rows, cols = 3 }: { rows: number; cols?: number }) {
   )
 }
 
- 
 function SectionSkeleton({ rows, cols }: { rows: number; cols?: number }) {
   return (
     <div>
@@ -69,7 +67,6 @@ function SectionSkeleton({ rows, cols }: { rows: number; cols?: number }) {
   )
 }
 
- 
 function StatementsSkeleton() {
   return (
     <div className={SECTION_GAP} aria-busy>
@@ -85,9 +82,6 @@ function StatementsSkeleton() {
     </div>
   )
 }
-
-
- 
 
 const ENGLISH_MONTH = /(\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?) \d{4}\b)/g
 
@@ -136,9 +130,9 @@ function NotesBody({ notes, month, viewingArchive, idPrefix }: {
   const { t: uiText, locale } = useI18n()
   const reading = readReportNotes(notes, month)
   if (reading.status === 'absent') {
-    return <p className="m-0 text-sm text-ink-3">{viewingArchive ? uiText("该版本出具时尚无自动附注。", "Automatic notes were unavailable when this version was issued.") : uiText("本期没有附注。", "No notes for this period.")}</p>
+    return <p className="m-0 text-sm text-ink-3">{viewingArchive ? uiText("此版本不含自动附注。", "This version has no automatic notes.") : uiText("本期无附注。", "No notes for this period.")}</p>
   }
-  if (reading.status === 'invalid') return <Banner tone="warn">{uiText("该期间的附注资料不完整。", "Notes for this period are incomplete.")}</Banner>
+  if (reading.status === 'invalid') return <Banner tone="warn">{uiText("本期附注不完整。", "Notes incomplete for this period.")}</Banner>
   return <div className="max-w-[76ch] space-y-5" data-report-notes-version={reading.notes.version}>
     {noteSectionsForReading(reading.notes, locale === 'en').map(section =>
       <NoteSectionBlock key={section.key} sec={section} idPrefix={idPrefix} />)}
@@ -151,7 +145,7 @@ function MonthNotes({ column }: {column: ReportColumn}) {
   const query = { month: column.month, ...(column.source === 'as_issued' && column.archive ? { asof: column.archive } : {}), ...reportLanguage(locale) }
   const contextKey = readPath(reportViewPath(query))
   const read=useRead(unavailable?null:contextKey,()=>reportsApi.reportView(query))
-  if(unavailable)return <Banner>{uiText("本月附注未提供，请选择可用月份。", "No notes for this month. Choose another month.")}</Banner>
+  if(unavailable)return <Banner>{uiText("本月无附注，请另选月份。", "No notes for this month. Choose another month.")}</Banner>
   const view = reclaimedArchive(read.failure) ? null : read.data
   return <div className="py-3">
     <ReportReadFailure failure={read.failure} error={read.error} retained={Boolean(view)} retry={read.retry}
@@ -182,13 +176,11 @@ function NotesSection({ single, issued, columns, rates, retry, selectionKey }: {
     <SectionBody className="min-w-0 [overflow-wrap:anywhere]">
       {single?<NotesBody notes={single.notes} month={single.month} viewingArchive={issued} />
         :columns.map(column=><RangeMonthNotes key={column.month+':'+column.source+':'+column.archive} column={column} selectionKey={selectionKey}/>)}
-      {!single&&!columns.length&&<Banner>{uiText("本期附注未提供。", "Notes unavailable for this period.")}<Button variant="outline" className="text-ink-2" size="sm" onClick={retry}>{uiText("刷新", "Refresh")}</Button></Banner>}
+      {!single&&!columns.length&&<Banner>{uiText("本期附注不可用。", "Notes unavailable for this period.")}<Button variant="outline" className="text-ink-2" size="sm" onClick={retry}>{uiText("刷新", "Refresh")}</Button></Banner>}
       <div id="stmt-rates" className="mt-6"><h3 className="text-sm font-bold">{uiText("汇率参考", "Exchange rates")}</h3>{rates}</div>
     </SectionBody>
   </Section>
 }
-
-
 
 function ReportReadFailure({ failure, error, retained, retry, closeMonth, readKey, settled }: {
   failure: unknown; error: string | null; retained: boolean; retry: () => void; closeMonth?: string
@@ -206,7 +198,7 @@ function ReportReadFailure({ failure, error, retained, retry, closeMonth, readKe
   if (!visible.length) return <CakeWait label={uiText("正在读取报表…", "Loading reports…")} />
   return <Banner tone="bad" className="space-y-3">
     <p className="m-0 font-bold">{rates.month} {uiText("报表折算未完成", "Report conversion incomplete")}</p>
-    {retained && <p className="m-0">{uiText("以下为上次已读取的报表。", "Showing the last available reports.")}</p>}
+    {retained && <p className="m-0">{uiText("当前显示上次加载的报表。", "Showing the last available reports.")}</p>}
     {visible.map(issue => {
       const attempt = recovery.state(issue)
       return <ReportingCurrencyIssue key={issue.code + ':' + issue.use.currency} issue={issue}
@@ -215,7 +207,7 @@ function ReportReadFailure({ failure, error, retained, retry, closeMonth, readKe
         onRetry={attempt?.kind === 'failed' ? () => recovery.retry(issue) : undefined} />
     })}
     {closeMonth && !rates.archive && <Button type="button" size="sm" variant="outline" className="text-ink-2"
-      onClick={() => navigate(monthStepHref(closeMonth, 3) + '#month-review-issues')}>{uiText("返回月末结账", "Back to month-end close")}</Button>}
+      onClick={() => navigate(monthStepHref(closeMonth, 3) + '#month-review-issues')}>{uiText("返回月结", "Back to close")}</Button>}
     <Button type="button" size="sm" variant="outline" className="text-ink-2" onClick={retry}>{uiText("重新读取报表", "Reload reports")}</Button>
   </Banner>
 }
@@ -227,7 +219,7 @@ export function StatementsPage({ closingMonths }: { closingMonths?: MonthIndexRe
   const selectionKey = readPath(reportViewPath(query))
   const contextKey = readPath(reportViewPath(reportQuery))
   const read = useRead(error ? null : contextKey, () => reportsApi.reportView(reportQuery))
-   
+
   const view = error || reclaimedArchive(read.failure) ? null : read.data
   const currencyFailure = reportingCurrencyFailure(read.failure)
   const reading = useReportReadingPosition(contextKey, Boolean(view) && !read.busy, selectionKey)
@@ -239,7 +231,7 @@ export function StatementsPage({ closingMonths }: { closingMonths?: MonthIndexRe
       : view.month && (primaryColumn?.source === 'current' || archive)
   ))
   const drill = read.busy || read.failure ? undefined : (value: DrillCapability) => {
-     
+
     reading.saveReturn()
     const request = { ...query, table: value.table, row_id: value.row_id, column: value.column, revision: value.revision,
       ...(closingMonths ? { [closingContext]: '1' } : {}) }
@@ -272,7 +264,7 @@ export function StatementsPage({ closingMonths }: { closingMonths?: MonthIndexRe
       <div>
         <ReportSummary id="stmt-equity" contextKey={selectionKey} title={reportTableTitle('equity', uiText)} rows={view.equity_rows} columns={view.columns} currency={view.currency} range={view.mode === 'range'} onDrill={drill} /></div>
       <NotesSection selectionKey={selectionKey} single={single} issued={primaryColumn?.source === 'as_issued'} columns={view.columns} retry={read.retry}
-        rates={<ReportRates rows={view.monthly_rates} onRetry={read.retry}/>}/>
+        rates={<ReportRates currency={view.currency} rows={view.monthly_rates} onRetry={read.retry}/>}/>
 
     </div>}
   </div>

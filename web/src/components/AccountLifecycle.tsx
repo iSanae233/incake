@@ -26,7 +26,6 @@ import { Badge } from './ui/badge'
 import { Button } from './ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
 
-
 type Group = AccountDirectoryGroup
 
 function groupOf(account: RegistryAccount): Group | null {

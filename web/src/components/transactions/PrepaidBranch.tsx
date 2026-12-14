@@ -57,7 +57,7 @@ export function PrepaidBranch({ accounts, minimumMonth, value, disabled, rawMont
   const plan = trial.ready?.value
   return (
     <div className="space-y-3" data-prepaid-fields>
-      {separateFee && <p className="m-0 text-min text-ink-2">{uiText("只将消费本金登记为预付，手续费仍单列。", "Only the purchase amount is prepaid. Fees are recorded separately.")}</p>}
+      {separateFee && <p className="m-0 text-min text-ink-2">{uiText("仅本金记预付，手续费单列。", "Prepay principal only. Fees stay separate.")}</p>}
       <Field label={uiText("费用类别", "Expense category")} error={fieldError('expense_account') ?? undefined}>
         <AccountPicker groups={[...categories.values()]} value={value.expense_account} disabled={disabled}
           onPick={expense_account => {
@@ -83,7 +83,7 @@ export function PrepaidBranch({ accounts, minimumMonth, value, disabled, rawMont
       </div>
       {amountField}
       {issue && (saved || issue.code === 'missing_rate') && <p className="m-0 text-min text-warn">
-        {issue.code === 'missing_rate' && saved ? uiText("预付用途已保存，摊销金额按正式计价后确定。", "Prepayment saved. Amortization will be finalized at valuation.") : issue.detail}
+        {issue.code === 'missing_rate' && saved ? uiText("预付已保存，计价后确定摊销额。", "Prepayment saved. Valuation sets amortization.") : issue.detail}
       </p>}
       {plan ? <Plan key={trial.ready?.scope.key} plan={plan}/>
         : trial.pending ? <CakeWait compact label={uiText("正在试算…", "Calculating…")} />
@@ -105,7 +105,7 @@ export function PrepaidBranch({ accounts, minimumMonth, value, disabled, rawMont
           </p>
         </div>
       ) : !issue && !saved && value.start_month < minimumMonth &&
-        <p className="m-0 text-min text-neg">{uiText("开始使用的月份不能早于付款月。", "The service cannot start before the payment month.")}</p>}
+        <p className="m-0 text-min text-neg">{uiText("使用月份不得早于付款月。", "Start in or after the payment month.")}</p>}
     </div>
   )
 }

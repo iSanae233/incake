@@ -1,5 +1,4 @@
 import { CakeWait } from './CakeWait'
- 
 
 import { useI18n, type Translate } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
@@ -48,7 +47,7 @@ export function RulePreview({
   month: string; keywords: string[]; account: string; excludeId?: string
 }) {
   const { locale, t: uiText } = useI18n()
-   
+
   const inputKey = JSON.stringify([month, keywords, account, excludeId ?? null])
   const identity = useRef({ key: inputKey, generation: 0 })
   if (identity.current.key !== inputKey) {
@@ -81,7 +80,6 @@ export function RulePreview({
 
   if (!valid) return null
 
-   
   const currentResult = result?.key === requestKey ? result.data : null
   const currentFailure = failure?.key === requestKey ? failure : null
   if (!currentResult) {
@@ -109,7 +107,7 @@ export function RulePreview({
       {p.duplicate_rule && (
         <p className="mt-2 mb-0 text-tiny leading-notes text-warn">{uiText('规则已存在，不重复添加。', 'This rule already exists and won’t be added again.')}</p>
       )}
-      {p.total > RULE_PREVIEW_WIDE && <p className="mt-2 mb-0 text-tiny leading-notes text-neg">{uiText('匹配范围可能过宽，可换用更具体的关键词。', 'The rule may match too broadly. Try a more specific keyword.')}</p>}
+      {p.total > RULE_PREVIEW_WIDE && <p className="mt-2 mb-0 text-tiny leading-notes text-neg">{uiText('匹配过多，可细化关键词。', 'Narrow the keyword to reduce matches.')}</p>}
 
       {p.samples.length > 0 && (
         <details className="mt-2.5">

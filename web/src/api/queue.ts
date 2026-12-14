@@ -30,13 +30,6 @@ export const queueApi = {
       method: 'POST', body: JSON.stringify({ entry_id: entryId, decision }), signal
     }),
 
-  
-
-
-
-
-
-
   patchQueue: (m: string, rev: string,
                decisions: Record<string, Decision | null>, includeClassified = false) =>
     writeJson<QueuePatched>(
@@ -55,16 +48,7 @@ export const queueApi = {
   bookBalances: (m: string) =>
     requestJson<BookBalances>(`/api/queue/${m}/book-balances`),
 
-  
-
-
-
-
-
-
   rules: () => requestJson<RuleList>('/api/rules'),
-
-  
 
   deleteRule: (index: number, rev: string) =>
     writeJson<RuleDeleted>(`/api/rules/${index}?rev=${encodeURIComponent(rev)}`,

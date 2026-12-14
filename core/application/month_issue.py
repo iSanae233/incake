@@ -1,11 +1,12 @@
 ""
 import os
-import re
 from contextlib import nullcontext
 from datetime import date, datetime, timedelta
 
 import yaml
-from core import notes
+from core import notes, prices_refresh
+from core.domain.accounting_policy import base_of, functional_currency
+from core.domain.market_prices import missing_month_end_rates, quote_entries
 from core.application import month_qualification as qualification, month_status
 from core.application.saved_review import saved_queue as load_queue
 from core.application.month_inputs import bean_check, load_for_month, require_source_stage
@@ -53,22 +54,20 @@ def write_notes_report(root, month, entries, *, files, say, debug):
 
 def prices_ready(root, me, entries=None, *, policy_files):
     """Existing dated quotes suffice only for the assets and money actually used."""
-    configured = policy_files.currencies(root)
+    day = date.fromisoformat(me)
     if entries is None:
         path = root / "prices.bean"
         if not path.exists():
             return False
-        text = path.read_text(encoding="utf-8")
-        return all(re.search(rf"^{me} price {ccy}\s", text, re.M) for ccy in configured if ccy != "CNY")
+        quotes = prices_refresh.parse_existing(path.read_text(encoding="utf-8"))
+        return not missing_month_end_rates(quote_entries(quotes), day, policy_files.currencies(root))
 
-    day = date.fromisoformat(me)
     return (not _month_fiat_gaps(root, entries, day, policy_files)
             and not missing_market_quotes(root, entries, day, policy_files=policy_files, include_cost_holdings=True))
 
 
 def _month_fiat_gaps(root, entries, day, policy_files):
-    from core.currency_coverage import missing_native_fixings, reporting_currencies, required, valuation_currencies
-    from core.domain.market_prices import missing_month_end_rates
+    from core.currency_coverage import missing_fixings_through, reporting_currencies, required, valuation_currencies
     from core.matching_rules import cash_of
 
     configured = policy_files.currencies(root)
@@ -79,8 +78,8 @@ def _month_fiat_gaps(root, entries, day, policy_files):
     valued = valuation_currencies(entries, cutoff, currencies, document)
     needed = booked | valued
     current = (booked & set(configured)) | valued
-    invalid = missing_month_end_rates(entries, day, current & set(currencies))
-    historical = {ccy for ccys in missing_native_fixings(entries, configured, cutoff).values() for ccy in ccys}
+    invalid = missing_month_end_rates(entries, day, current & set(currencies), base_of(currencies))
+    historical = {ccy for ccys in missing_fixings_through(entries, configured, cutoff, document).values() for ccy in ccys}
     return invalid | historical | (needed - set(currencies))
 
 
@@ -207,7 +206,8 @@ def _issue_locked(context, *, queries, offline, fetch_fiat, fetch_market, write_
         except CurrencyCoverageError as exc:
             raise CloseError(str(exc)) from exc
         if missing_fiat:
-            pairs = "、".join(f"{currency}/CNY" for currency in sorted(missing_fiat))
+            base = functional_currency(valuation_policy)
+            pairs = "、".join(f"{currency}/{base}" for currency in sorted(missing_fiat))
             raise CloseError(f'缺少 {last_day} 月末汇率：{pairs}。本月报表未生成。')
         if missing_market:
             pairs = "、".join(f"{symbol}/{quote}" for symbol, quote in missing_market)

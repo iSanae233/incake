@@ -23,8 +23,6 @@ function noteSection(value: unknown): value is NoteSection {
     Array.isArray(value.items) && value.items.every(reportNoteItem)
 }
 
-
-
 export function readReportNotes(value: unknown, month: string): NotesRead {
   if (value == null) return { status: 'absent' }
   if (!record(value) || typeof value.version !== 'number' || !Number.isInteger(value.version) ||
@@ -32,8 +30,6 @@ export function readReportNotes(value: unknown, month: string): NotesRead {
     !value.sections.every(noteSection)) return { status: 'invalid' }
   return { status: 'ready', notes: value as unknown as ReportNotes }
 }
-
-
 
 export function noteSectionsForReading(notes: ReportNotes, english = false): NoteSection[] {
   if (english || (notes.version !== 2 && notes.version !== 3)) return notes.sections

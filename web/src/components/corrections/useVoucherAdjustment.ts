@@ -60,9 +60,7 @@ export function useVoucherAdjustment({ voucher, changes, projection, onSaved, on
       const active = attempt.current
       if (active.binding) {
         const binding = active.binding
-         
-         
-         
+
         let view = active.sent ? await voucherAdjustments.observe(active.intent.target.locator, active.key) : null
         if (context !== readContext()) return
         if (view?.receipt) active.receipt = noteReceipt(view.receipt, active, binding)

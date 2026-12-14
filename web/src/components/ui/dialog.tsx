@@ -32,9 +32,7 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-         
-         
-        /* backdrop-filter */ 
+
         "fixed inset-0 isolate z-overlay bg-scrim duration-base ease-soft data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
         className
       )}
@@ -42,13 +40,6 @@ function DialogOverlay({
     />
   )
 }
-
-
-
-
-
-
-
 
 function DialogContent({
   className,

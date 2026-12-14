@@ -10,7 +10,6 @@ export type ReadyAccountInitialization = {
  next_action: null
 }
 
- 
 export function isReadyAccountInitialization(value: unknown): value is ReadyAccountInitialization {
  if (!value || typeof value !== 'object') return false
  const init = value as Partial<ReadyAccountInitialization>
@@ -61,7 +60,7 @@ export const initializationState = (value: unknown): Initialization => {
    && Array.isArray(row.funding_targets) && row.funding_targets.every(target => target && typeof target.ref === 'string' && typeof target.label === 'string' && ['draft', 'existing'].includes(target.scope) && typeof target.channel === 'string')
    && Array.isArray(row.balance_targets) && row.balance_targets.every(target => target && typeof target.key === 'string' && typeof target.label === 'string' && strings(target.currencies)))
   || (init.limits?.managed_products !== undefined && (!strings(init.limits.managed_products) || !init.limits.managed_products.every(p => ['deposit','credit_card'].includes(p))))
-  || typeof init.limits?.accounts_editable !== 'boolean' || init.limits.functional_currency !== 'CNY' || !strings(init.limits.currencies) || !strings(init.limits.supported_policy_keys)
+  || typeof init.limits?.accounts_editable !== 'boolean' || !strings(init.limits.currencies) || !init.limits.currencies.includes(init.limits.functional_currency) || !strings(init.limits.supported_policy_keys)
   || !strings(init.limits.policy_options?.fixed_assets_treatment) || !strings(init.limits.policy_options?.crypto_measurement)
   || typeof init.limits.amount_integer_digits !== 'number' || typeof init.limits.amount_fraction_digits !== 'number'
   || !Array.isArray(init.issues) || !init.issues.every(row => row && [row.field, row.code, row.detail].every(value => typeof value === 'string'))
@@ -69,7 +68,7 @@ export const initializationState = (value: unknown): Initialization => {
   || !(init.execution === null || init.execution && typeof init.execution.id === 'string' && typeof init.execution.state === 'string')
   || !(init.next_action === null || init.next_action && ['resume_setup', 'month', 'settings', 'recover'].includes(init.next_action.kind))
   || init.required && (!init.next_action || !['resume_setup', 'recover'].includes(init.next_action.kind))
- ) throw new ApiError(502, '建账状态读取不完整，请重新读取。')
+ ) throw new ApiError(502, '建账进度不完整，请刷新。')
  return init
 }
 const known = <T extends { initialization: Initialization }>(value: T): T => {

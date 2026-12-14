@@ -60,7 +60,7 @@ export function ReportDrillPage() {
       <Button variant="outline" onClick={back}>{uiText("返回报表", "Back to reports")}</Button>
       {valid && <Button variant="outline" onClick={() => navigate(BASE + '/books/account-balances' + (sourceQuery ? '?' + sourceQuery : ''))}>{uiText("完整科目余额表", "Full trial balance")}</Button>}
     </div>
-    {!valid && <Banner tone="warn">{uiText("此范围已失效，请返回报表重新进入。", "This selection expired. Return to reports and open it again.")}</Banner>}
+    {!valid && <Banner tone="warn">{uiText("请从报表重新打开明细。", "Reopen the breakdown from reports.")}</Banner>}
     <ReadNotice error={read.failure ?? read.error} retained={Boolean(data)} retry={invalid ? refreshSource : read.retry}/>
     {valid && !data && !read.error && <Skeleton className="h-48 w-full"/>}
     {data && <>
@@ -71,10 +71,10 @@ export function ReportDrillPage() {
             <span>{data.origin.table === 'bs' ? uiText('截至', 'As of') + ' ' + data.origin.as_of : data.origin.period_label}</span>
             <span>{data.origin.source === 'as_issued' ? archiveVersionLabel(data.origin.archive, uiText) : uiText("现行口径", "Current basis")}</span>
           </span>}/>
-        <SectionBody><span className="text-sm text-ink-2">{uiText("来源列报金额", "Reported amount")} </span><Amount value={data.reconcile.expected} ccy={data.currency} size="pool"/></SectionBody>
+        <SectionBody><span className="text-sm text-ink-2">{uiText("报表金额", "Reported amount")} </span><Amount value={data.reconcile.expected} ccy={data.currency} size="pool"/></SectionBody>
       </Section>
       <ReportCompleteness value={data.completeness} onRetry={read.retry}/>
-      {data.completeness.complete && !data.reconcile.complete && <Banner tone="warn">{uiText("此范围的数据尚不完整，请刷新后重试。", "Incomplete data. Refresh and try again.")}</Banner>}
+      {data.completeness.complete && !data.reconcile.complete && <Banner tone="warn">{uiText("数据不完整，请刷新。", "Data incomplete. Refresh to retry.")}</Banner>}
       <Section id="report-project">
         <div className="mb-3 flex min-h-9 items-center">{outline.controls}</div>
         <SectionBody>
@@ -92,7 +92,7 @@ export function ReportDrillPage() {
               </TableRow>
             })}</TableBody>
           </Table>
-          {!rows.length && <p className="text-sm text-ink-3">{uiText("此项目没有可列示的构成。", "No breakdown available.")}</p>}
+          {!rows.length && <p className="text-sm text-ink-3">{uiText("暂无明细。", "No breakdown available.")}</p>}
         </SectionBody>
       </Section>
       {data.journal && <>

@@ -34,7 +34,7 @@ INVEST = "投资分析"
 
 SETTINGS = {
     "functional_currency": PolicySetting(
-        "记账本位币", CURRENCY, "CNY", "作为本位币金额及折算的基础。首次建账支持人民币。",
+        "记账本位币", CURRENCY, "CNY", "建账时确定。",
         "fixed", user_facing=True),
     "currencies": PolicySetting(
         "列报币种范围", CURRENCY, ["CNY", "HKD", "USD", "EUR"], "作为报表及月末计量的法币范围。"),

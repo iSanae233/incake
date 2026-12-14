@@ -1,35 +1,8 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
- 
 export const STICKY_CELL =
   'sticky left-0 z-raised bg-bg text-left'
 
- 
 export const STICKY_HEAD = 'sticky left-0 z-sticky bg-bg text-left'
 
- 
 export function TableIdentity({ children, secondary, singleLine = false, width = 'label' }: {
   children: React.ReactNode
   secondary?: React.ReactNode

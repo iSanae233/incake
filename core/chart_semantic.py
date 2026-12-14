@@ -76,13 +76,13 @@ def _reading(identifier, label, value, unit, token, share=None):
                 share=_plain(share) if share is not None else None, sign=sign, token=token)
 
 
-def trend(context, points, period, as_of, *, note=None, label="净资产", reading_labels=None):
+def trend(context, points, period, as_of, *, note=None, label="净资产", reading_labels=None, base="CNY"):
     if not any(value is not None for _, _, value in points):
         return context.chart('trend', period, as_of, None, reason='该期间暂无可用净资产数据。')
     series_id = 'estimated-net-worth' if reading_labels else 'net-worth'
     data = dict(series=[dict(id=series_id, label=label)], points=[
         dict(id=identifier, label=stamp, values=[
-            dict(series_id=series_id, reading=_reading(series_id, (reading_labels or {}).get(identifier, label), value, 'CNY', 'asset')
+            dict(series_id=series_id, reading=_reading(series_id, (reading_labels or {}).get(identifier, label), value, base, 'asset')
                  if value is not None else None)
         ]) for identifier, stamp, value in points
     ])
@@ -96,12 +96,12 @@ def currency_positions(balance_sheet, currencies, rates, *, observed_only=False)
             if not observed_only or currency in assets or currency in liabilities]
 
 
-def exposure(context, positions, period, as_of):
+def exposure(context, positions, period, as_of, *, base="CNY"):
     if positions is None:
         return context.chart('exposure', period, as_of, None, reason='该截止日暂无可用的币种余额。')
     total = sum((abs(value) for _, value in positions), Decimal(0))
     return context.chart('exposure', period, as_of, dict(items=[
-        _reading(currency, currency, value, 'CNY',
+        _reading(currency, currency, value, base,
                  'positive' if value > 0 else 'negative' if value < 0 else 'neutral',
                  abs(value) / total if total else None)
         for currency, value in positions
@@ -119,13 +119,13 @@ FLOW_CATEGORIES = {
 }
 
 
-def flow(context, sources, sinks, period, as_of, center_label, *, cash_categories=False):
+def flow(context, sources, sinks, period, as_of, center_label, *, cash_categories=False, base="CNY"):
     sources = sorted(((name, value) for name, value in sources if value > 0), key=lambda item: -item[1])
     sinks = sorted(((name, value) for name, value in sinks if value > 0), key=lambda item: -item[1])
     if not sources or not sinks:
         return context.chart('flow', period, as_of, None, reason='本期暂无资金流。')
     total = sum((value for _, value in sources), Decimal(0))
-    center = dict(_reading('funds', center_label, total, 'CNY', 'equity', Decimal(1)), side='center')
+    center = dict(_reading('funds', center_label, total, base, 'equity', Decimal(1)), side='center')
     nodes, links = [center], []
     for side, group in [('left', sources), ('right', sinks)]:
         for label, value in group:
@@ -136,7 +136,7 @@ def flow(context, sources, sinks, period, as_of, center_label, *, cash_categorie
                     token = FLOW_CATEGORIES[label][1]
             else:
                 identifier, token = FLOW_CATEGORIES[label]
-            reading = _reading(identifier, label, value, 'CNY', token, value / total)
+            reading = _reading(identifier, label, value, base, token, value / total)
             nodes.append(dict(reading, side=side))
             origin, target = (identifier, center['id']) if side == 'left' else (center['id'], identifier)
             links.append(dict(reading, id=f'flow:{identifier}', **{'from': origin, 'to': target}))

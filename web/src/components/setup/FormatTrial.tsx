@@ -38,11 +38,11 @@ type Props = {
 
 function issueText(error: unknown, t: Translate) {
   if (error instanceof ApiError) {
-    if (error.status === 409) return t('账户或账单格式已变化，请重新试读。', 'The account or format changed. Try the file again.')
+    if (error.status === 409) return t('账户或格式已变更，请重新试读。', 'Account or format changed. Preview again.')
     if (error.status === 413) return t('文件过大，请分开导出。', 'The file is too large. Export smaller files.')
     if (error.status > 0 && error.status < 500) return t(error.detail, 'Check the account, currency and statement dates. Export one account at a time.')
   }
-  return t('暂时无法试读，请重新选择文件。', 'Could not read this statement. Choose the file again.')
+  return t('试读失败，请重选文件。', 'Preview failed. Select the file again.')
 }
 
 function TrialResult({ data, card }: { data: FormatPreview; card: boolean }) {

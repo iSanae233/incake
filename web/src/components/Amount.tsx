@@ -1,42 +1,6 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { cls, formatSourceAmount, money } from '../lib/presentation/amount'
 
- 
 const SIZE = {
   hero: 'text-hero',
   stat: 'text-stat leading-tight',
@@ -50,17 +14,6 @@ const SIZE = {
 
 type AmountSize = keyof typeof SIZE
 type AmountFormat = (value: number | null | undefined, unit?: string, quantity?: boolean) => string
-
-
-
-
-
-
-
-
-
-
-
 
 type AmountTone = 'auto' | 'cash' | 'signed' | 'neutral' | 'none'
 
@@ -77,57 +30,48 @@ function toneClass(tone: AmountTone, v: number | null | undefined): string {
   return v < 0 ? 'text-neg' : ''
 }
 
-
-
-
-
 function Ccy({ ccy }: { ccy: string }) {
   return <span data-amount-currency className="ml-1 text-tiny font-normal text-ink-3">{ccy}</span>
 }
 
 interface AmountProps {
-   
+
   weight?: 'normal' | 'medium' | 'strong'
-   
+
   value?: number | null
-   
+
   raw?: string | null
-   
+
   children?: React.ReactNode
-   
+
   ccy?: string
-   
+
   unit?: string
-   
+
   quantity?: boolean
-   
+
   approx?: boolean
   tone?: AmountTone
-   
+
   size?: AmountSize
-   
+
   sub?: React.ReactNode
-   
+
   subValue?: number | null
   subCcy?: string
   subApprox?: boolean
-   
+
   subSize?: AmountSize
-   
+
   align?: 'right' | 'left' | 'none'
-   
+
   format?: AmountFormat
-  
-
-
-
-
 
   subFormat?: AmountFormat
   subTone?: AmountTone
   className?: string
   title?: string
-   
+
   overflow?: 'scroll'
   scrollLabel?: string
 }
@@ -155,7 +99,6 @@ function ScrollableAmount({ children, label, align }: { children: ReactNode; lab
   </span>
 }
 
- 
 export function Amount({
   value, raw, children, ccy, unit = ccy, quantity, approx, tone = 'auto', size, weight = 'medium',
   sub, subValue, subCcy, subApprox, subSize = 'tiny', subTone = 'neutral',
@@ -182,7 +125,6 @@ export function Amount({
 
   const hasSub = subValue !== undefined || sub !== undefined && sub !== null
 
-   
   if (!hasSub) {
     return contain(
       <span title={title}
@@ -192,7 +134,6 @@ export function Amount({
     )
   }
 
-   
   return contain(
     <span title={title} className={`${alignCls} ${className}`.trim()}>
       <span className={`block ${numCls} ${toneClass(tone, toneValue)}`.trim()}>

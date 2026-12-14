@@ -1,18 +1,3 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import type { ComponentProps } from 'react'
 
 export function Banner({ tone = 'warn', children, className = '', role, ...props }: ComponentProps<'div'> & {

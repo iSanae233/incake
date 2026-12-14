@@ -1,4 +1,3 @@
- 
 import type { JournalLine, Statements, StatementsRange } from './types'
 interface ReportIssue { code: string; message: string; accounts?: string[]; currencies?: string[]; severity?: 'info' | 'warning' | 'error' }
 export interface ReportCompleteness { complete: boolean; issues: ReportIssue[] }
@@ -73,7 +72,7 @@ export interface ReportDrill {
   schema_version: 1
   origin: { table: DrillCapability['table']; row_id: string; title: string; column: string; period_label: string
     as_of: string; source: 'current' | 'as_issued'; archive: string | null; revision: string }
-  measure: 'closing_balance' | 'period_flow'; currency: 'CNY'
+  measure: 'closing_balance' | 'period_flow'; currency: string
   reconcile: { expected: number; actual: number; rounding: number; difference: number; complete: boolean }
   rows: DrillNode[]; journal?: { months: { m: string; rows: JournalLine[] }[] }
   completeness: ReportCompleteness

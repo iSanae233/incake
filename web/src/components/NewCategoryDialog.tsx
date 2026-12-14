@@ -1,12 +1,6 @@
 import { useI18n } from "../i18n"
 import { TransactionForm } from './TransactionForm'
 
-
-
-
-
-
-
 import { useEffect, useRef, useState, type RefObject } from 'react'
 
 import { accountsApi } from '../api/accounts'
@@ -31,10 +25,10 @@ export function NewCategoryDialog({
   vocab: Vocab | null
   open: boolean
   onOpenChange: (v: boolean) => void
-   
+
   onCreated: (result: AccountCreated) => void
   initialName?: string
-   
+
   initialL1?: string
   returnFocus?: RefObject<HTMLElement | null>
 }) {
@@ -47,7 +41,7 @@ export function NewCategoryDialog({
   const [matches, setMatches] = useState<string[]>([])
   const [field, setField] = useState<string | undefined>(undefined)
   const [busy, setBusy] = useState(false)
-   
+
   const [snippet, setSnippet] = useState<{ text: string; why?: string } | null>(null)
   const [selectedSide, setSelectedSide] = useState(side)
   const generation = useRef(0)
@@ -91,7 +85,7 @@ export function NewCategoryDialog({
         if (generation.current !== requestGeneration || readContext() !== requestLedger) return
         if (!r.created) {
           if (r.mode === 'snippet') setSnippet({ text: r.snippet ?? '', why: r.reason })
-          else setErr(uiText('没有新建往来对象，请返回选择已有对象。', 'No counterparty was created. Go back to select an existing one.'))
+          else setErr(uiText('未新建对象，请返回选择。', 'No new counterparty. Go back and choose one.'))
           return
         }
         toast.add({ type: 'success', timeout: TOAST_SHORT, title: uiText(`${subject}建好了`, `${subject} created`),
@@ -101,14 +95,13 @@ export function NewCategoryDialog({
       })
       .catch((e: ApiError) => {
         const b = (e.body ?? {}) as AccountBadRequest & { matches?: string[] }
-         
+
         if (generation.current !== requestGeneration || readContext() !== requestLedger) return
         if (b.vocab) setCurrentVocab(b.vocab)
         setField(b.field)
         setMatches(b.matches ?? [])
         setErr(e.detail)
-         
-         
+
         toastUnexpectedFailure(e, `${subject}没建成`)
       })
       .finally(() => {
@@ -128,7 +121,6 @@ export function NewCategoryDialog({
             : selectedSide === 'inc' ? uiText('新建收入类别', 'New income category') : uiText('新建类别', 'New category')}</DialogTitle>
         </DialogHeader>
 
-        { }
         <form {...enterSubmits(submit, !ready || busy || !!snippet)} className="contents"><TransactionForm className="min-h-0 overflow-y-auto scrollbar-thin" data-transaction-form-body>
           <div className="flex flex-col gap-3.5">
             {err && field !== 'name' && field !== 'note' && (counterAccount || field !== 'cn_l1') &&
@@ -137,7 +129,7 @@ export function NewCategoryDialog({
             {snippet ? (
               <>
                 <Banner tone="warn">
-                  {uiText("这个", "This")}{subject}{uiText("还没建成，把下面这段贴进账本科目声明。", "has not been created. Paste the following into your account declarations.")}
+                  {uiText(`${subject}未建成，请将以下内容粘贴到科目声明。`, `${subject} not created. Paste this into the account declarations.`)}
                   {snippet.why ? `（${snippet.why}）` : ''}
                 </Banner>
                 <div>

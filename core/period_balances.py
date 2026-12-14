@@ -85,12 +85,12 @@ def _durable_ref(txn, posting):
     return None
 
 
-def _allocation(root,entries,accounts,items,*,schedule_for):
+def _allocation(root,entries,accounts,items,*,schedule_for,base):
     """Unique cost/date/amount or explicit id, and generated depreciation facts."""
     allocations=defaultdict(lambda:defaultdict(list));used=set()
     item_keys=defaultdict(list);cost_keys=defaultdict(list)
     for item in items:
-        item_keys[(str(item['date']),str(item.get('currency',item.get('ccy','CNY'))),Decimal(str(item['cost'])))].append(item)
+        item_keys[(str(item['date']),str(item.get('currency',item.get('ccy',base))),Decimal(str(item['cost'])))].append(item)
     id_counts = Counter(item['id'] for item in items)
     by_id = {item['id']: item for item in items if id_counts[item['id']] == 1}
     rows=[]
@@ -146,7 +146,7 @@ def build(root,entries,start,end,ccys,*,version,files,currency=None,q='',locale=
     logical=hierarchy.tree(rows,unit_cost=accounting_policy.unit_cost(pol),levels=levels,registry_index=registry,durables=[])
     fixed={a:r['cn_l1'] for a,r in accounts.items() if r['cn_l1'] in ('固定资产','累计折旧')}
     items=[it for it in files.ledger_assets(root) if str(it['date'])<end.isoformat()]
-    allocation,leftovers=_allocation(root,[e for e in entries if e.date<end],fixed,items,schedule_for=files.asset_schedule)
+    allocation,leftovers=_allocation(root,[e for e in entries if e.date<end],fixed,items,schedule_for=files.asset_schedule,base=accounting_policy.base_of(ccys))
     issues=[];result=[]
     def warning(code,message,accs):return dict(code=code,message=message,accounts=sorted(accs),severity='warning')
 

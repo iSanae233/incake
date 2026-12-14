@@ -9,7 +9,6 @@ function DropdownMenu({ size = 'default', ...props }: MenuPrimitive.Root.Props &
   return <MenuSizeContext.Provider value={size}><MenuPrimitive.Root data-slot="dropdown-menu" {...props}/></MenuSizeContext.Provider>
 }
 
-
 function DropdownMenuTrigger({ ...props }: MenuPrimitive.Trigger.Props) {
   return <MenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />
 }
@@ -94,12 +93,6 @@ function DropdownMenuItem({
   )
 }
 
-
-
-
-
-
-
 function DropdownMenuSeparator({
   className,
   ...props
@@ -112,7 +105,6 @@ function DropdownMenuSeparator({
     />
   )
 }
-
 
 export {
   DropdownMenu,

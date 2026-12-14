@@ -1,7 +1,3 @@
-
-
-
-
 import { useI18n } from "../i18n"
 import { useState } from 'react'
 
@@ -9,30 +5,28 @@ import { RECONCILE_REASON_CN, reconcilePrevCn, reconcileReasonCn } from '../api/
 import type { ReconcileInvalid, ReconcileReason, ReconcileView } from '../api/types'
 import { Collapse, CollapseChevron } from './Collapse'
 
- 
 const REASONS: ReconcileReason[] = ['removed', 'replaced', 'changed']
 
 export function ReconcileLine({ kept, invalidated, new: added, retired, byReason, items }: {
-   
+
   kept?: number
-   
+
   invalidated?: number
-   
+
   new?: number
-   
+
   retired?: number
-   
+
   byReason?: ReconcileView['by_reason']
-   
+
   items?: ReconcileInvalid[]
 }) {
   const { t: uiText } = useI18n()
   const [open, setOpen] = useState(false)
   if (kept == null || invalidated == null || added == null) return null
 
-   
   const expandable = invalidated > 0 && Boolean(items || byReason)
-   
+
   const why = REASONS.filter((r) => (byReason?.[r] ?? 0) > 0)
     .map((r) => `${RECONCILE_REASON_CN[r]} ${byReason![r]} 条`).join('、')
   const line = (

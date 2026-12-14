@@ -4,7 +4,6 @@ import { TRANSFER_EVIDENCE_STATE_CN } from '../../api/labels'
 import { TransferPicker } from '../TransferPicker'
 import { Field } from '../Field'
 
- 
 export function TransferBranch({ value, cardPayment, savedAccount, candidates, evidence, currency, direction, sourceAccount, accepted, disabled, error, onPick }: {
  value: string; cardPayment?: boolean; savedAccount: string | null | undefined; candidates: QueueActions['transfer_accounts']; evidence: QueueGroup['transfer_evidence']; currency?: string; direction: QueueActions['direction']; sourceAccount: QueueActions['source_account']; accepted: boolean; disabled: boolean; error?: string; onPick: (account: string) => void
 }) {
@@ -12,7 +11,7 @@ export function TransferBranch({ value, cardPayment, savedAccount, candidates, e
   const suggestedAccount = candidates.find(candidate => candidate.account === evidence?.suggested_account)
   return (<>
                     {candidates.length === 0 && (
-                      <p className="text-tiny text-ink-3">{uiText("没有可用的资金账户，请核对账户设置。", "No funding accounts available. Check account settings.")}</p>
+                      <p className="text-tiny text-ink-3">{uiText("无可用资金账户，请核对账户设置。", "No funding account available. Check account settings.")}</p>
                     )}
                     <Field label={cardPayment ? uiText("还款来源", "Payment from") : uiText("对方账户", "Other account")} error={error}>
                       <TransferPicker

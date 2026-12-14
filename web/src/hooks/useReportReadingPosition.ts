@@ -11,13 +11,11 @@ function inset(root: HTMLElement | null) {
   const padding = Number.parseFloat(documentStyle.scrollPaddingTop) || 72
   const published = Number.parseFloat(documentStyle.getPropertyValue('--report-period-height'))
   const period = root?.querySelector('[data-report-period]')
-   
+
   return period && Number.isFinite(published)
     ? padding - published + period.getBoundingClientRect().height
     : padding
 }
-
-
 
 export function useReportReadingPosition(contextKey: string, ready: boolean, returnKey = contextKey) {
   const root = useRef<HTMLDivElement>(null)
@@ -38,8 +36,7 @@ export function useReportReadingPosition(contextKey: string, ready: boolean, ret
       ...(visible && viewport ? { row: visible.dataset.reportRow!, rowOffset: visible.getBoundingClientRect().top - viewport.getBoundingClientRect().top } : {}) }
   }
   const capture = () => {
-     
-     
+
     if (!pending.current) captured.current = snapshot()
   }
   const saveReturn = (key = returnKey) => {
@@ -74,8 +71,7 @@ export function useReportReadingPosition(contextKey: string, ready: boolean, ret
       }
     }
     restore()
-     
-     
+
     const frame = root.current?.querySelector('[data-report-period]') ?? root.current
     if (!frame) return
     let current = true

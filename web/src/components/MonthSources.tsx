@@ -11,12 +11,10 @@ export interface MonthSourceControls {
   onCredentials: (channel: string) => void
 }
 
- 
 export function recognitionStatus(source: ExtractionSource) {
   return source.last_attempt?.outcome === 'failed' ? 'failed' : source.status
 }
 
- 
 export function MonthSourceStatus({
   source,
   directory,

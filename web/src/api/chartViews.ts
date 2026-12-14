@@ -24,7 +24,7 @@ export type ChartInvestRange = Omit<InvestRange, 'returns'> & { returns: ChartRe
 function readChart<K extends SemanticChart['kind']>(raw: unknown, kind: K): ChartOf<K> {
   const decoded = decodeSemanticChart(raw)
   if (!decoded.ok || decoded.value.kind !== kind) {
-    throw new ApiError(502, '图表数据读取不完整，请重新读取。')
+    throw new ApiError(502, '图表数据不完整，请刷新。')
   }
   return decoded.value as ChartOf<K>
 }
@@ -32,7 +32,7 @@ function readChart<K extends SemanticChart['kind']>(raw: unknown, kind: K): Char
 function requireSharedScope(first: SemanticChart, ...rest: SemanticChart[]) {
   if (rest.some(({ scope }) => scope.ledger !== first.scope.ledger ||
       scope.policy_revision !== first.scope.policy_revision)) {
-    throw new ApiError(502, '图表的数据来源不一致，请重新读取。')
+    throw new ApiError(502, '图表来源不一致，请刷新。')
   }
 }
 

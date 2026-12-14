@@ -47,7 +47,7 @@ export async function registerAccount(request: AccountRegistration | OpeningRegi
     || (opening
       ? record.account_id !== request.account_id
       : record.product !== request.product || record.start_date !== request.start_date)) {
-    throw new ApiError(502, '账户登记结果尚未核实。')
+    throw new ApiError(502, '登记结果未确认，请核对账户。')
   }
   return record
 }

@@ -30,7 +30,7 @@ export function useInitialization() {
  }
  const fail = (value: unknown, kind: 'save' | 'confirm' | 'recover') => {
   if (!current()) return
-  const failure = value instanceof ApiError ? value : new ApiError(0, '请求结果尚未确认，请重新读取账本状态。')
+  const failure = value instanceof ApiError ? value : new ApiError(0, '结果未确认，请刷新账本状态。')
   const body = failure.body as { field?: unknown; code?: unknown } | null
   setFieldFailure(typeof body?.field === 'string' ? { field: body.field.replace(/^draft\./, ''), code: typeof body.code === 'string' ? body.code : 'invalid_input', detail: failure.detail } : null)
   failed.current = true; setError(failure.detail)
@@ -44,16 +44,16 @@ export function useInitialization() {
   try {
    const [setup, channels] = await Promise.all([accountsApi.setup(), accountsApi.catalog().catch(() => null)]); if (!active()) return
    const state = initializationState(setup.initialization), stored = state.draft ?? state.defaults
-   if (!channels && !state.limits.managed_products?.length) throw new ApiError(503, '账户目录暂时不可用，请重新读取。')
+   if (!channels && !state.limits.managed_products?.length) throw new ApiError(503, '无法读取账户列表，请重试。')
    setCatalog(channels?.channels.filter(channel => channel.role !== 'enrichment') ?? [])
    if (!draftRef.current || replace || !dirtyNow() || state.status === 'ready' || state.status === 'recovery_required') {
     accept(state, true); failed.current = false; setError(''); setFieldFailure(null); setConflict(false); setUncertain(null)
    } else if (submitted.current && signature(stored) === signature(submitted.current)) {
     accept(state, signature(draftRef.current) === signature(submitted.current)); failed.current = false; setError(''); setFieldFailure(null); setConflict(false); setUncertain(null)
    } else {
-    stateRef.current = state; setServer(state); failed.current = true; setConflict(true); setError('已保存的内容有变化，本次输入仍保留。')
+    stateRef.current = state; setServer(state); failed.current = true; setConflict(true); setError('草稿已更新，已保留本次输入。')
    }
-  } catch (failure) { if (active()) { failed.current = true; setError(failure instanceof ApiError ? failure.detail : '建账状态读取失败，请重试。') } }
+  } catch (failure) { if (active()) { failed.current = true; setError(failure instanceof ApiError ? failure.detail : '无法读取建账进度，请重试。') } }
   finally { if (active()) setLoading(false) }
  }, [context])
  useEffect(() => {
@@ -65,12 +65,12 @@ export function useInitialization() {
  const save = useCallback(async (): Promise<Initialization> => {
   const ticket = epoch.current
   if (pending.current) await pending.current
-  if (!current(ticket) || !stateRef.current || !draftRef.current) throw new ApiError(409, '账本已切换，请重新读取。')
+  if (!current(ticket) || !stateRef.current || !draftRef.current) throw new ApiError(409, '账本已切换，请刷新。')
   if (!dirtyNow() && stateRef.current.status !== 'not_started') return stateRef.current
-  if (failed.current || stateRef.current.mode !== 'own' || !stateRef.current.required || !stateRef.current.allowed_actions.includes('save')) throw new ApiError(409, '当前内容尚不能保存，请先读取并核对状态。')
+  if (failed.current || stateRef.current.mode !== 'own' || !stateRef.current.required || !stateRef.current.allowed_actions.includes('save')) throw new ApiError(409, '请刷新并核对建账进度后再保存。')
   const value = copy(draftRef.current), revision = stateRef.current.revision; submitted.current = value; setSaving(true); setError('')
   const work = initialization.save(revision, value).then(result => {
-   if (!current(ticket)) throw new ApiError(409, '账本已切换，请重新读取。')
+   if (!current(ticket)) throw new ApiError(409, '账本已切换，请刷新。')
    accept(result.initialization, signature(draftRef.current) === signature(value)); failed.current = false; setFieldFailure(null); return result.initialization
   }).catch(failure => { if (current(ticket)) fail(failure, 'save'); throw failure }).finally(() => { if (current(ticket)) { pending.current = null; setSaving(false) } })
   pending.current = work
@@ -97,17 +97,17 @@ export function useInitialization() {
    if (!state || !current()) return null
    let result
    if (recover) {
-    if (!state.execution || !state.allowed_actions.includes('recover')) throw new ApiError(409, '没有可恢复的建账任务。')
+    if (!state.execution || !state.allowed_actions.includes('recover')) throw new ApiError(409, '没有待恢复的账本。')
     result = await initialization.recover(state.revision, state.execution.id, key(['recover', state.revision, state.execution.id]))
    } else {
-    if (state.issues.length || !state.allowed_actions.includes('confirm')) throw new ApiError(400, '请先核对并补齐标出的内容。')
+    if (state.issues.length || !state.allowed_actions.includes('confirm')) throw new ApiError(400, '请补齐标出的内容。')
     result = await initialization.confirm(state.revision, key(['confirm', state.revision]))
    }
    if (!current()) return null
    if (result.initialization.status === 'ready' && !result.initialization.required) {
     const checked = initializationState((await accountsApi.setup()).initialization)
     if (!current()) return null
-    if (checked.status !== 'ready' || checked.required) throw new ApiError(409, '建账结果尚未核实，请重新读取。')
+    if (checked.status !== 'ready' || checked.required) throw new ApiError(409, '建账结果未确认，请刷新。')
     accept(checked, true)
    } else accept(result.initialization, true)
    failed.current = false; setFieldFailure(null); setConflict(false); setUncertain(null)

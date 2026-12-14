@@ -1,21 +1,3 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import { useI18n } from "../i18n"
 import { useMemo, useState } from 'react'
 import { fieldInvalidProps } from './Field'
@@ -41,17 +23,16 @@ export function TransferPicker({
   id?: string
   'aria-invalid'?: boolean
   accounts: TransferPickerCandidate[]
-   
+
   value: string
-   
+
   onPick: (account: string) => void
   disabled?: boolean
-  
 
   currency?: string
-   
+
   direction?: QueueDirection
-   
+
   sourceAccount?: string | null
 }) {
   const { t: uiText } = useI18n()
@@ -64,7 +45,6 @@ export function TransferPicker({
     return m
   }, [candidates])
 
-   
   const buckets = useMemo<Bucket[]>(() => {
     const out: Bucket[] = []
     for (const a of candidates) {
@@ -78,13 +58,11 @@ export function TransferPicker({
 
   const label = (account: string) => byAccount.get(account)?.name ?? account
   const picked = value ? byAccount.get(value) : undefined
-   
+
   const crossCcy = Boolean(
     picked && currency && picked.currencies.length
       && !picked.currencies.includes(currency))
 
-   
-   
   const [typed, setTyped] = useState('')
 
   return (
@@ -108,10 +86,10 @@ export function TransferPicker({
       >
         <ComboboxInput id={id} {...fieldInvalidProps(invalid)} className="w-full" disabled={disabled}
                        placeholder={direction === 'in'
-                         ? uiText("搜账户名（从哪个账户转来）", "Search source accounts")
+                         ? uiText("搜索转出账户", "Search source accounts")
                          : direction === 'out' || direction === undefined
-                           ? uiText("搜账户名（转到哪个账户）", "Search destination accounts")
-                           : uiText("搜账户名（选择对方账户）", "Search for the other account")} />
+                           ? uiText("搜索转入账户", "Search destination accounts")
+                           : uiText("搜索对方账户", "Search counterparties")} />
         <ComboboxContent>
           <ComboboxEmpty>{uiText("没有匹配的账户", "No matching accounts")}</ComboboxEmpty>
           <ComboboxList>
@@ -135,7 +113,7 @@ export function TransferPicker({
 
       {crossCcy && (
         <p className="mt-1 mb-0 text-tiny leading-notes text-warn">
-          {uiText("币种不同，需自行处理汇兑损益。", "Different currencies. Record any exchange gain or loss separately.")}
+          {uiText("币种不同，汇兑损益需另记。", "Record exchange gains or losses separately.")}
         </p>
       )}
     </div>

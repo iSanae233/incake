@@ -35,7 +35,7 @@ def counterparty_labels(catalog):
     return {account: (owner, label(owner)) for account, (owner, _) in parties.items()}
 
 
-def durable_payment_labels(entries, names, cards, sources):
+def durable_payment_labels(entries, names, cards, sources, base="CNY"):
     """Attach register names to cost postings, preferring acquisition identity over value."""
     if not cards:
         return {}
@@ -50,7 +50,7 @@ def durable_payment_labels(entries, names, cards, sources):
         except InvalidOperation:
             continue
         if card.get('date') and cost.is_finite():
-            key = (str(card['date']), card.get('currency', card.get('ccy', 'CNY')), cost)
+            key = (str(card['date']), card.get('currency', card.get('ccy', base)), cost)
             by_value[key].append(card)
     targets = defaultdict(list)
     labels = {}

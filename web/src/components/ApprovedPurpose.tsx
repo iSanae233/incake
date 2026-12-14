@@ -4,7 +4,6 @@ import { Amount } from './Amount'
 import { Banner } from './layout/Banner'
 import { Button } from './ui/button'
 
- 
 export const isApprovedPurpose = (value: {
   approved_purpose?: Purpose; decision_kind?: string; transaction_kind?: string
 }) => Boolean(value.approved_purpose) || value.decision_kind === 'approved_financial_fact'
@@ -12,7 +11,7 @@ export const isApprovedPurpose = (value: {
 
 export function ApprovedPurposeLine({ value }: { value?: Purpose }) {
   const { t: uiText } = useI18n()
-  if (!value) return <span className="text-min text-warn">{uiText("用途资料未取得", "Purpose unavailable")}</span>
+  if (!value) return <span className="text-min text-warn">{uiText("用途资料缺失", "Purpose unavailable")}</span>
   return <span data-approved-purpose-line className="mt-0.5 flex min-w-0 flex-wrap items-baseline gap-x-2 text-min text-ink-3">
     <span>{value.label}</span><span>{value.account_cn || '—'}</span>
     <Amount raw={value.amount} ccy={value.currency} align="none" tone="neutral" overflow="scroll" />
@@ -27,7 +26,7 @@ export function ApprovedPurposeDetails({ value, issue, onRetry }: {
   return <div data-approved-purpose data-source-valid={value?.source_valid}>
     {(!value || !value.source_valid) && <Banner tone="bad">
       {value && !value.source_valid && <div className="font-bold">{uiText("来源需核对", "Check source")}</div>}
-      {issue || value?.read_only_reason || uiText("用途资料未取得，请重试读取。", "Could not load the purpose. Try again.")}
+      {issue || value?.read_only_reason || uiText("无法读取用途，请重试。", "Could not load purposes. Retry.")}
       {onRetry && <Button type="button" size="sm" variant="outline" onClick={onRetry}>{uiText("重试读取", "Retry")}</Button>}
     </Banner>}
     {value && <>
@@ -43,7 +42,6 @@ export function ApprovedPurposeDetails({ value, issue, onRetry }: {
   </div>
 }
 
- 
 export function ApprovedDecisionHistory({ value, purpose }: { value?: Decision; purpose?: Purpose }) {
   const { t: uiText } = useI18n()
   if (!value && !purpose) return null

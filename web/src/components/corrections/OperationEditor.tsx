@@ -31,8 +31,7 @@ export function OperationEditor({ value, onChange, disabled, error, correctionId
   const { t: uiText } = useI18n()
   const target = 'target' in value ? value.target : value.related_original
   const voucher = useRead(target ? voucherPath(target.locator) : null, () => corrections.voucher(target!.locator), canRead)
-   
-   
+
   const projection = projectBusiness && correctionId && draftRevision && !draftSourceDirty ? { correction_id: correctionId, draft_revision: draftRevision } : undefined
   const businessPath = projection && target ? voucherPath(target.locator, projection) : null
   const projected = useRead(businessPath, () => corrections.voucher(target!.locator, projection!), canRead)
@@ -76,7 +75,7 @@ export function OperationEditor({ value, onChange, disabled, error, correctionId
       return <div className="space-y-3 text-sm">
         {sourceReview.error && <Banner tone="warn">{sourceReview.error}<Button variant="outline" size="sm" onClick={sourceReview.retry}>{uiText("重试读取账单", "Reload statement")}</Button></Banner>}
         {sourceReview.busy && <CakeWait compact label={uiText("正在核对账单…", "Checking statement…")} />}
-        {sourceReview.data && !valid && <Banner tone="warn">{projectedLink ? uiText("修改内容已变化，请移出旧核对结果后重新核对。", "Remove the previous result and review the revised entry.") : uiText("账单已变化，请回到确认页重新核对。", "Statement changed. Review it again on the confirmation page.")}</Banner>}
+        {sourceReview.data && !valid && <Banner tone="warn">{projectedLink ? uiText("内容已变更，移除旧结果后重查。", "Remove outdated results and review again.") : uiText("账单已变更，请返回确认页核对。", "Statement changed. Review it on the confirmation page.")}</Banner>}
         {item && <div className="grid gap-4 sm:grid-cols-2">
           <SourceSummaryText label={uiText("手工记录", "Manual entry")} value={candidate?.manual_summary ?? item.manual_summary} accountNames={accountNames}/>
           {candidate && <SourceSummaryText label={uiText("账单记录", "Statement transaction")} value={candidate.imported_summary} accountNames={accountNames}/>}
@@ -86,10 +85,10 @@ export function OperationEditor({ value, onChange, disabled, error, correctionId
           {value.decision === 'same_transaction' && candidate.use_source_decision_allowed && <label className="flex items-center gap-2"><Checkbox checked={value.use_source_decision === true} disabled={disabled || !valid} onCheckedChange={checked => onChange({ ...value, use_source_decision: checked === true })}/>{uiText("采用账单的记账方式", "Use statement treatment")}</label>}
           {candidate.blocked_reason && <Banner tone="warn">{candidate.blocked_reason}</Banner>}
         </>}
-        {value.decision === 'not_in_statement' && <p>{uiText("本次账单未包含这笔。", "This transaction is missing from the statement.")}</p>}
+        {value.decision === 'not_in_statement' && <p>{uiText("账单未含此笔。", "Missing from this statement.")}</p>}
       </div>
     }
-    if (value.decision === 'not_in_statement') return <p className="text-sm">{uiText("本次账单未包含这笔。", "This transaction is missing from the statement.")}</p>
+    if (value.decision === 'not_in_statement') return <p className="text-sm">{uiText("账单未含此笔。", "Missing from this statement.")}</p>
     const candidate = sourceOptions.data?.manual_source_candidates.find(candidate => candidate.candidate_id === value.candidate_id && candidate.revision === value.revision)
     return <div className="space-y-2 text-sm"><p>{value.decision === 'same_transaction' ? uiText("同一笔，关联账单", "Same transaction, link to statement") : uiText("两笔不同交易，分别保留", "Separate transactions, keep both")}</p>
       {sourceOptions.error && <Banner tone="warn">{sourceOptions.error}<Button variant="outline" size="sm" onClick={sourceOptions.retry}>{uiText("重试读取账单", "Reload statement")}</Button></Banner>}
@@ -111,11 +110,11 @@ export function OperationEditor({ value, onChange, disabled, error, correctionId
     const requested = business && businessReviewTarget?.month === business.month && businessReviewTarget.group_id === business.entry_id
     return <div className="space-y-3">{correctionId && <VoucherPostings snapshot={voucher.data} compact/>}<SourceFactEditor source={voucher.data.source_edit} value={value} onChange={onChange} disabled={disabled} error={error} canRead={canRead} onReadyChange={onReadyChange}/>
       {projectBusiness && !businessReviewExists && <>
-        {draftSourceDirty ? <p className="text-sm text-ink-2">{uiText("请先保存账单修改，再选择记账方式。", "Save the statement changes before choosing how to post.")}</p> : <>
+        {draftSourceDirty ? <p className="text-sm text-ink-2">{uiText("先保存账单，再选记账方式。", "Save the statement before choosing a posting method.")}</p> : <>
           {projected.busy && <CakeWait compact label={uiText("正在核对记账方式…", "Checking how to post…")} />}
           {projected.error && <Banner tone="warn">{projected.error}<Button variant="outline" size="sm" onClick={projected.retry}>{uiText("重试", "Retry")}</Button></Banner>}
           {business?.available && business.group && business.queue_revision && (business.group.resolved === false || requested) && <Banner tone="warn"><div data-projected-business-required className="space-y-2">
-            <p className="m-0">{categoryMismatch ? `原类别${currentCategoryName ? '「'+currentCategoryName+'」' : ''}不支持修改后的币种，请重新选择。` : uiText("修改后，原记账方式不再适用。", "The previous posting method no longer applies.")}</p>
+            <p className="m-0">{categoryMismatch ? `原类别${currentCategoryName ? '「'+currentCategoryName+'」' : ''}不支持修改后的币种，请重新选择。` : uiText("原记账方式已不适用。", "Previous posting method no longer applies.")}</p>
             <Button variant="outline" size="sm" disabled={disabled || projected.busy || Boolean(projected.error) || !onBusinessReview} onClick={() => onBusinessReview?.({ type: 'queue_decisions', related_original: target!, month: business.month, queue_revision: business.queue_revision!, decisions: { [business.entry_id]: business.decision } })}>{categoryMismatch ? uiText("重新选择类别", "Choose another category") : uiText("重新选择记账方式", "Choose a posting method")}</Button>
           </div></Banner>}
           {requested && !business?.available && business?.reason && <Banner tone="warn">{business.reason}</Banner>}
@@ -124,18 +123,18 @@ export function OperationEditor({ value, onChange, disabled, error, correctionId
     </div>
   }
   if (value.type === 'source_correct') return <p role="status" className="text-sm text-ink-3">{voucher.error || uiText("正在读取这笔账单…", "Loading transaction…")}</p>
-  if (value.type === 'queue_decisions' && projectBusiness && !projection) return <Banner tone="warn">{uiText("请移出旧的确认内容，保存账单修改后重新选择。", "Remove the previous decision and save your changes before choosing again.")}</Banner>
+  if (value.type === 'queue_decisions' && projectBusiness && !projection) return <Banner tone="warn">{uiText("移除旧确认，保存账单后重选。", "Remove the old decision, save and choose again.")}</Banner>
   if (value.type === 'queue_decisions' && target && (businessRead.busy || businessRead.error)) return <div>{businessRead.error ? <Banner tone="warn">{businessRead.error}<Button variant="outline" size="sm" onClick={businessRead.retry}>{uiText("重试读取记账方式", "Reload posting methods")}</Button></Banner> : <p role="status">{uiText("正在读取记账方式…", "Loading posting methods…")}</p>}</div>
-  if (value.type === 'queue_decisions' && projectBusiness && !businessVoucher?.business_edit?.available) return <Banner tone="warn">{businessVoucher?.business_edit?.reason || uiText("这笔记录暂时不能修改，请重新读取。", "Entry cannot be edited. Reload it first.")}<Button variant="outline" size="sm" onClick={businessRead.retry}>{uiText("重试", "Retry")}</Button></Banner>
+  if (value.type === 'queue_decisions' && projectBusiness && !businessVoucher?.business_edit?.available) return <Banner tone="warn">{businessVoucher?.business_edit?.reason || uiText("暂不能修改，请刷新。", "Refresh to edit.")}<Button variant="outline" size="sm" onClick={businessRead.retry}>{uiText("重试", "Retry")}</Button></Banner>
   if (value.type === 'queue_decisions' && businessVoucher?.business_edit?.available) {
     const business = businessVoucher.business_edit
-    if (value.month !== business.month || !Object.hasOwn(value.decisions, business.entry_id) || value.queue_revision !== business.queue_revision) return <Banner tone="warn">{uiText("这笔记录的确认内容已变化，请重新读取。", "Decision changed. Reload the entry.")}</Banner>
+    if (value.month !== business.month || !Object.hasOwn(value.decisions, business.entry_id) || value.queue_revision !== business.queue_revision) return <Banner tone="warn">{uiText("确认内容已变更，请刷新。", "Decision changed. Refresh.")}</Banner>
     return <div className="space-y-4">{correctionId && businessVoucher && <VoucherPostings snapshot={businessVoucher} compact/>}{projection && businessVoucher?.source_edit && business.group && <SourceValueComparison source={businessVoucher.source_edit} after={{ date: business.group.date, amount: business.group.actions.amount ?? undefined, currency: business.group.actions.currency ?? undefined, account_id: business.group.actions.source_account ?? undefined }}/>}<VoucherDecisionEditor key={(businessPath ?? '') + ':' + (draftRevision ?? '') + ':' + business.month + ':' + business.entry_id + ':' + business.queue_revision} business={business} reference={target!} value={value.decisions[business.entry_id] ?? null} disabled={disabled} error={error} canRead={canRead} onReadyChange={onReadyChange} projection={projection} allowSavedDecision={Boolean(correctionId)} currentCategoryName={businessVoucher?.entry_view?.category_cn ?? undefined}
       onChange={(decision, queue_revision) => onChange({ ...value, queue_revision, decisions: { [business.entry_id]: decision }, summary: undefined, display_changes: undefined })}/>
     </div>
   }
   if (value.type === 'voucher_update') return <div className="space-y-3">
-    {draftBusinessDirty && <Banner tone="warn">{uiText("请先保存草稿，再调整这笔凭证。", "Save the draft before adjusting this entry.")}</Banner>}
+    {draftBusinessDirty && <Banner tone="warn">{uiText("先保存草稿，再调整凭证。", "Save the draft before adjusting this entry.")}</Banner>}
     <VoucherAdjustmentButton reference={value.target} label={uiText("调整该笔凭证", "Edit journal entry")}
       disabled={disabled || !correctionId || !draftRevision || Boolean(draftBusinessDirty)}
       projection={correctionId && draftRevision ? { correction_id: correctionId, draft_revision: draftRevision } : undefined}/>
@@ -193,7 +192,7 @@ function decisionText(value: unknown) {
   return value == null ? '—' : typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? String(value)
     : Array.isArray(value) && value.every(item => typeof item === 'string') ? value.join('、') : '详见确认表单'
 }
- 
+
 export function operationErrorIsInline(value: CorrectionOperation, field: string | undefined): boolean {
   if (!field) return false
   if (value.type === 'queue_decisions') return Object.keys(value.decisions).some(id => {

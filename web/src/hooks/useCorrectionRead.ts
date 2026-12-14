@@ -7,13 +7,11 @@ import type { CorrectionDetail } from '../api/correctionTypes'
 
 const committed = new Set<string>()
 
-
 export function useCorrectionRead(id: string | null) {
   const key = id ? readPath(correctionPath(id)) : null
   const read = useRead(key, () => corrections.get(id!))
   const context = readContext()
-   
-   
+
   const received = read.data
   const decoded = useMemo(() => {
     if (!received) return { data: received, receiptError: id && !read.busy && !read.error ? RECEIPT_INCOMPLETE : null, previewError: null, previewIssues: [] as string[] }
@@ -23,15 +21,14 @@ export function useCorrectionRead(id: string | null) {
     }
     if (received.preview === null) return { data: received, receiptError: null, previewError: null, previewIssues: [] as string[] }
     const result = decodeCorrectionPreview(received.preview)
-     
+
     return result.ok && matchesIssuancePreview(received)
       ? { data: received, receiptError: null, previewError: null, previewIssues: [] as string[] }
       : { data: { ...received, preview: null }, receiptError: null, previewError: PREVIEW_INCOMPLETE,
         previewIssues: result.ok ? ['preview.issuance_scope'] : result.issues }
   }, [received, id, read.busy, read.error])
   const { data, receiptError, previewError, previewIssues } = decoded
-   
-   
+
   const display = useRef<{key:string|null;context:number;data:CorrectionDetail}|null>(null)
   const receiptCurrent = Boolean(id && data && !read.busy && !read.error && !receiptError)
   if (receiptCurrent && data) display.current = {key,context,data}
@@ -44,13 +41,12 @@ export function useCorrectionRead(id: string | null) {
   useEffect(() => {
     if (!running) return
     const timer = window.setInterval(() => { if (!document.hidden && !busy.current) fresh.current() }, 900)
-     
+
     const background = window.setInterval(() => { if (document.hidden && !busy.current) fresh.current() }, 1800)
     return () => { clearInterval(timer); clearInterval(background) }
   }, [id, running])
   useEffect(() => {
-     
-     
+
     if (context !== readContext() || read.busy || read.error) return
     if (receiptError) { if (id) setFinancialReadThrough(true, 'correction:' + id); return }
     if (!data) return

@@ -11,7 +11,7 @@ import { isDraftManualRef } from './correctionTypes'
 interface ManualOptionsQuery { kind?: EntryKind | 'double_entry'; account_id?: string; sub_account?: string; currency?: string; target_locator?: string }
 export interface VoucherProjectionQuery { correction_id: string; draft_revision: string }
 export function voucherPath(locator: string, projection?: VoucherProjectionQuery) {
-  if (projection && (!projection.correction_id || !projection.draft_revision)) throw new ApiError(409, '请先保存完整草稿，再核对本批原业务。')
+  if (projection && (!projection.correction_id || !projection.draft_revision)) throw new ApiError(409, '请先保存草稿，再核对原记录。')
   return '/api/vouchers?' + new URLSearchParams({ locator, ...projection })
 }
 export function voucherIdentityPath(entryId: string, hint?: { month?: string; source?: string }) {
@@ -19,11 +19,10 @@ export function voucherIdentityPath(entryId: string, hint?: { month?: string; so
   return '/api/vouchers?' + new URLSearchParams({ entry_id: entryId, ...hint })
 }
 function adjustmentInput(intent: VoucherAdjustmentIntent) {
-  if (Boolean(intent.correction_id) !== Boolean(intent.draft_revision)) throw new ApiError(409, '请先保存完整草稿，再调整该笔凭证。')
+  if (Boolean(intent.correction_id) !== Boolean(intent.draft_revision)) throw new ApiError(409, '请先保存草稿，再调整凭证。')
   return { target: intent.target, version: intent.version, changes: intent.changes,
     ...(intent.correction_id ? { correction_id: intent.correction_id, draft_revision: intent.draft_revision } : {}) }
 }
-
 
 const adjustmentPath = '/api/vouchers/adjust'
 
@@ -80,12 +79,12 @@ export const corrections = {
   executionObservation: (id: string, intent?: string) =>
     requestJson<CorrectionDetail & NamedRead>(observationPath(correctionPath(id), intent)),
   execute: (id: string, revision: string, preview: CorrectionPreview, key: string, binding?: ReceiptScope) => {
-    if (preview.no_changes === true) throw new ApiError(409, '报表没有变化，继续沿用当前版本。')
+    if (preview.no_changes === true) throw new ApiError(409, '报表无变化，保留当前版本。')
     const decoded = decodeCorrectionPreview(preview)
     if (!decoded.ok) throw new ApiError(409, PREVIEW_INCOMPLETE, { code: 'invalid_preview_payload', fields: decoded.issues })
-    if (preview.correction_id !== id || preview.draft_revision !== revision) throw new ApiError(409, '预览不属于当前修改版本，请重新预览。', { code: 'invalid_preview_payload' })
-    if (!preview.can_execute || preview.blockers.length || !preview.retention.complete) throw new ApiError(409, '本次预览尚不能确认发行。')
-    if (!validAccountingEffect(preview.accounting_effect)) throw new ApiError(409, '请重新预览，核对入账和报表影响后再确认。', { code: 'invalid_preview_payload' })
+    if (preview.correction_id !== id || preview.draft_revision !== revision) throw new ApiError(409, '草稿已更新，请重新预览。', { code: 'invalid_preview_payload' })
+    if (!preview.can_execute || preview.blockers.length || !preview.retention.complete) throw new ApiError(409, '请先处理预览中的问题。')
+    if (!validAccountingEffect(preview.accounting_effect)) throw new ApiError(409, '请重新预览并核对入账和报表变化。', { code: 'invalid_preview_payload' })
     setFinancialReadThrough(preview.accounting_effect.financial_changed !== false, 'correction:' + id)
     const path = correctionPath(id) + '/execute'
     return command<CorrectionStarted & { receipt?: unknown }>(binding ? writePath(path, binding) : path, 'POST',
@@ -99,7 +98,7 @@ export const corrections = {
     const current = catalog.archives?.filter(row => row.month === month && row.current === true)
     const version = current?.length === 1 ? current[0] : undefined
     if (version?.reclaimed !== false || !version.allowed_actions?.includes('view') || !/^v[1-9]\d*$/.test(version.archive)) {
-      throw new ApiError(404, '暂时无法读取这个月的现行正式报表，请重试。')
+      throw new ApiError(404, '无法读取本月报表，请重试。')
     }
     return version.archive
   },
@@ -117,7 +116,7 @@ export function correctionSaveInput(value: CorrectionSave): CorrectionSave {
 }
 function requireDraftManualContext(value: CorrectionSave, id?: string) {
   for (const operation of value.operations) if (operation.type === 'source_link' && isDraftManualRef(operation.manual)) {
-    if (!id || operation.manual.correction_id !== id || !operation.review_context) throw new ApiError(409, '本批补记只能在所属草稿中核对。', { code: 'source_review_stale' })
+    if (!id || operation.manual.correction_id !== id || !operation.review_context) throw new ApiError(409, '请在原草稿中核对补记。', { code: 'source_review_stale' })
   }
 }
 function operationInput(value: CorrectionOperation): CorrectionOperation {
@@ -129,14 +128,13 @@ function operationInput(value: CorrectionOperation): CorrectionOperation {
   if (value.type === 'manual_create') return { ...base, type: value.type, entry: value.entry }
   if (value.type === 'manual_update') return { ...base, type: value.type, target: value.target, patch: value.patch, version: value.version }
   if (value.type === 'bill_override') return { ...base, type: value.type, target: value.target, patch: value.patch, version: value.version }
-   
-   
+
   if (value.type === 'voucher_update') return { ...base, type: value.type, target: value.target, edit_version: value.edit_version, annotation_revision: value.annotation_revision, changes: value.changes }
   if (value.type === 'adjustment_create') return { ...base, type: value.type, voucher: value.voucher }
   if (value.type === 'adjustment_update') return { ...base, type: value.type, target: value.target, voucher: value.voucher, version: value.version }
   if (value.type === 'source_correct') {
     if (value.reset) {
-      if (Object.hasOwn(value, 'patch') || Object.hasOwn(value, 'decision')) throw new ApiError(400, '撤回来源纠正不能同时修改字段或决定。')
+      if (Object.hasOwn(value, 'patch') || Object.hasOwn(value, 'decision')) throw new ApiError(400, '撤回更正时不能同时修改记录。')
       return { ...base, type: value.type, target: value.target, version: value.version, reset: true, correction_revision: value.correction_revision }
     }
     return { ...base, type: value.type, target: value.target, version: value.version, source: value.source, source_revision: value.source_revision, patch: value.patch, ...(value.decision !== undefined ? { decision: value.decision } : {}) }

@@ -1,7 +1,5 @@
 import { DEMO_SESSION_KEY } from '../lib/demoSession.ts'
 
-
-
 export const READ_TTL_MS = 15_000
 export const READ_CACHE_LIMIT = 60
 interface ReadSnapshot<T> {
@@ -19,7 +17,6 @@ let financialReadThrough = false
 const financialBarriers = new Set<string>()
 const financialPath = (key: string) => !/^\/api\/(?:corrections|runs)(?:[/?]|$)/.test(key)
 
-
 export function setFinancialReadThrough(active: boolean, owner = 'default') {
   if (active) financialBarriers.add(owner); else financialBarriers.delete(owner)
   const next = financialBarriers.size > 0
@@ -33,7 +30,6 @@ export function trackReadVersion(path: string) {
   if (!pathVersions.has(key)) pathVersions.set(key, 0)
   return readVersion(path)
 }
-
 
 export function invalidateReadPaths(prefix: string, filter: (path: string) => boolean = () => true) {
   invalidateMatching(key => (key === prefix || key.startsWith(prefix + '/') || key.startsWith(prefix + '?')) && filter(key))
@@ -58,12 +54,11 @@ export function subscribeReadRefresh(fn: ReadRefresh, before = false) {
   return () => { handlers.delete(fn) }
 }
 
-
 export function refreshReadData() {
   if (refreshing) return refreshing
   for (const entry of entries.values()) entry.snapshot = { ...entry.snapshot, updatedAt: 0 }
   const ticket = context
-   
+
   const work = Promise.resolve().then(() => {
     const failures: PromiseRejectedResult[] = []
     for (const capture of [...refreshObservers]) {
@@ -101,8 +96,7 @@ export function cachedRead<T>(path: string, load: () => Promise<T>): Promise<T> 
     entries.delete(key); entries.set(key, entry)
     return Promise.resolve(entry.snapshot.data as T)
   }
-   
-   
+
   if (!entry) {
     if (entries.size >= READ_CACHE_LIMIT) {
       const victim = [...entries].find(([, value]) => !value.pending)
@@ -110,7 +104,7 @@ export function cachedRead<T>(path: string, load: () => Promise<T>): Promise<T> 
       else {
         const ticket = generation
         return load().then(data => {
-          if (ticket !== generation || pathTicket !== readVersion(path)) throw new Error('账本数据已变更，请重新读取')
+          if (ticket !== generation || pathTicket !== readVersion(path)) throw new Error('账本已更新，请刷新')
           return data
         })
       }
@@ -121,7 +115,7 @@ export function cachedRead<T>(path: string, load: () => Promise<T>): Promise<T> 
   const ticket = generation
   active.snapshot = { ...active.snapshot, loading: true, error: undefined }
   const pending = Promise.resolve().then(load).then(data => {
-    if (ticket !== generation || pathTicket !== readVersion(path)) throw new Error('账本数据已变更，请重新读取')
+    if (ticket !== generation || pathTicket !== readVersion(path)) throw new Error('账本已更新，请刷新')
     active.snapshot = { data, updatedAt: Date.now(), loading: false }
     return data
   }, error => {
@@ -143,7 +137,7 @@ export function expireRead(path: string) {
   const entry = entries.get(readPath(path))
   if (entry) entry.snapshot = { ...entry.snapshot, updatedAt: 0 }
 }
- 
+
 export function acceptRead<T>(path: string, data: T) {
   const key = readPath(path)
   if (!entries.get(key)?.pending && peekRead<T>(path).data !== data) {
@@ -160,7 +154,7 @@ export function failRead(path: string, error: unknown) {
 }
 export function savedView<T>(key: string, initial: T): T { return views.has(key) ? views.get(key) as T : initial }
 export function saveView<T>(key: string, value: T) { views.set(key, value) }
- 
+
 if (typeof window !== 'undefined') window.addEventListener('storage', event => {
   if (event.key === DEMO_SESSION_KEY || event.key === null) invalidateReads(true)
 })

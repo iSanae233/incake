@@ -24,10 +24,10 @@ export function PositionMeasurementForm({ recovery, action, disabled, onConfirm 
   const detail = recovery.state === 'awaiting_close'
     ? t('本月结束后可以获取收盘价。', 'The closing price is available after the month ends.')
     : recovery.state === 'conflict'
-      ? t('现有行情与证券登记或已采用的收盘价不符。请查看原持仓。', 'The price does not match the listing or the adopted close. Review the holding.')
+      ? t('行情与证券登记或收盘价不符，请核对原持仓。', 'Price conflicts with the security or closing price. Check holdings.')
       : recovery.state === 'no_available_source' && unsupported
-        ? t('暂无匹配的行情或结单。此标的暂不支持自动取价。',
-            'No matching price or statement is available. Automatic quotes are unavailable for this holding.')
+        ? t('缺少行情或结单，暂不支持自动取价。',
+            'Missing price or statement. Automatic pricing unavailable.')
         : null
   if (!identity && !detail) return null
   return <div className="space-y-2 text-sm">

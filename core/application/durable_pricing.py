@@ -8,7 +8,7 @@ from core.application import saved_review, write_admission
 from core.contracts import queue_identity, request_memo
 from core.contracts.operation_paths import queue_path
 from core.contracts.source_errors import SourceError
-from core.domain import decision_rules, durable_fx, prepayments, review_decisions
+from core.domain import decision_rules, durable_fx, market_prices, prepayments, review_decisions
 from core.review_catalog import decision_catalog
 
 
@@ -117,7 +117,7 @@ def _historic_observations(requests, fetch):
             by_day[request.requested_on].append(request)
     observations = {}
     for day, wanted in sorted(by_day.items()):
-        symbols = sorted({ccy for row in wanted for ccy in (row.currency, row.base)} - {"CNY"})
+        symbols = sorted({ccy for row in wanted for ccy in (row.currency, row.base)} - {market_prices.REFERENCE_CURRENCY})
         try:
             on, values = fetch(day.isoformat(), currencies=symbols)
         except (SourceError, OSError, ValueError):

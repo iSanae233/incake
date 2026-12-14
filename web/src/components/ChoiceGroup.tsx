@@ -2,7 +2,6 @@ import { TRANSACTION_FOCUS, useTransactionForm } from './ui/transactionFormConte
 import { RadioGroup } from '@base-ui/react/radio-group'
 import { Radio } from '@base-ui/react/radio'
 
- 
 export function ChoiceGroup({ label, value, options, onChange, size = 'compact', wrap = false, disabled = false }: {
   label: string; value: string | null
   options: { value: string; label: string }[]

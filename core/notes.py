@@ -350,7 +350,7 @@ def _change_events(root, month, pol, changes, *, files, legacy=False):
         out.append({"kind": "estimate_change", "source": "durable",
                     "month": month, "attribution": "effective", "rec": rec,
                     "item_name": (item or {}).get("name", ""),
-                    "ccy": (item or {}).get("currency", "CNY"),
+                    "ccy": (item or {}).get("currency", policy.functional_currency(pol)),
                     "effect": _durable_effect(root, item, str(month), files=files,
                                               estimate_index=rec.get("estimate_index"))})
     return out

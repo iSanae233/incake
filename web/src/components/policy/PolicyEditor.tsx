@@ -29,7 +29,6 @@ type PreviewInput = { rev: string; viewedMonth: string; proposal: PolicyProposal
 const ratio = /^-?(?:\d+(?:\.\d*)?|\.\d+)$/
 const amount = /^(?:0|[1-9][0-9]*)(?:\.([0-9]+))?$/
 
-
 function currencyText(item: PolicyCatalogItem, edit: FieldDraft | undefined): Record<string, string> {
   if (item.editor?.type !== 'currency_amounts') return {}
   const raw = item.effective_value
@@ -70,8 +69,8 @@ function proposalValue(item: PolicyCatalogItem, edit: FieldDraft): PolicyInputVa
 function errorFor(item: PolicyCatalogItem, t: Translate) {
   const spec = item.editor
   switch (spec?.type) {
-    case 'currency_amounts': return t(`请保留 ${spec.required_currency} 并核对金额。`, `Keep ${spec.required_currency} and check the amounts.`)
-    case 'integer': return t(`请输入 ${spec.min} 至 ${spec.max} 之间的整数。`, `Enter a whole number from ${spec.min} to ${spec.max}.`)
+    case 'currency_amounts': return t(`保留 ${spec.required_currency} 并核对金额。`, `Keep ${spec.required_currency} and check the amount.`)
+    case 'integer': return t(`填入 ${spec.min} 至 ${spec.max} 的整数。`, `Enter a whole number from ${spec.min} to ${spec.max}.`)
     case 'decimal': return t('请输入十进制数。', 'Enter a decimal number.')
     case 'symbol': return t('代码不能含空格。', 'Remove spaces from the symbol.')
     default: return t('请选择有效的新值。', 'Select a valid value.')
@@ -83,10 +82,10 @@ function ValueEditor({ item, draft, invalid, change }: {
 }) {
   const { t: uiText } = useI18n()
   const spec = item.editor
-  if (!item.editable || !spec) return <Banner tone="warn">{item.availability.message ?? uiText("此项当前不可调整。", "This setting cannot be changed currently.")}</Banner>
+  if (!item.editable || !spec) return <Banner tone="warn">{item.availability.message ?? uiText("此项不可调整。", "This setting is locked.")}</Banner>
   const isPercent = item.key === 'fixed_assets.residual_rate'
   const error = !invalid ? undefined : isPercent
-    ? uiText('请输入 0 到 100 之间的百分数。', 'Enter a percentage from 0 to 100.') : errorFor(item, uiText)
+    ? uiText('填入 0 至 100 的百分数。', 'Enter a percentage from 0 to 100.') : errorFor(item, uiText)
   const label = policyItemLabel(item.key, item.label, uiText) + uiText('新值', ' – new value')
   if (spec.type === 'currency_amounts') {
     const values = currencyText(item, draft)
@@ -321,7 +320,7 @@ export function PolicyEditor({ catalog, selection, initialMonth, viewBusy, onDir
           </Field>
           <div ref={decisionRef} className="max-w-xs"><Field
             label={decisionRequired ? uiText("决议日", "Decision date") : uiText("决议日（选填）", "Decision date (optional)")}
-            error={decisionBlocked ? uiText("请选择生效月或更早的决议日。", "Choose a decision date in or before the effective month.") : undefined}>
+            error={decisionBlocked ? uiText("决议日不能晚于生效月。", "Decision date must fall in or before the effective month.") : undefined}>
             <DateInput label={uiText("决议日", "Decision date")} value={decided} max={localDate()} clearable onChange={date => edit(() => setDecided(date))}/>
           </Field></div>
         </div>

@@ -12,7 +12,6 @@ export function GroupAssignmentNote({ evidence }: { evidence?: DescriptionEviden
   </p>
 }
 
- 
 function Metadata({ value }: { value: unknown }) {
   const { t: uiText } = useI18n()
   if (value === null || value === undefined) return <span>{uiText("未提供", "Unavailable")}</span>
@@ -38,7 +37,6 @@ function Source({ source }: { source: EvidenceSource | null }) {
   </div>
 }
 
- 
 export function PaymentGroupEvidence({ group }: { group?: PaymentEvidenceGroup | null }) {
   const { t: uiText } = useI18n()
   if (!group) return <p className="m-0 text-tiny text-ink-3" data-payment-group-missing>{uiText("整组来源未提供。", "Group source unavailable.")}</p>

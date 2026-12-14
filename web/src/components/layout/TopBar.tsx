@@ -1,5 +1,3 @@
-
-
 import { useState } from 'react'
 import { Menu, RefreshCw } from 'lucide-react'
 import { refreshReadData } from '../../api/readCache'
@@ -39,8 +37,7 @@ function RefreshDataButton() {
       setBusy(true)
       void refreshReadData().finally(() => {
         setBusy(false)
-         
-         
+
         window.setTimeout(() => {
           if (focused?.isConnected && document.activeElement === document.body
             && !focused.closest('[inert]') && !focused.matches(':disabled')) focused.focus({ preventScroll: true })

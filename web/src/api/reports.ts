@@ -74,29 +74,11 @@ export const reportsApi = {
   reportView: (query: ReportReadQuery = {}) => cachedJson<ReportView>(reportViewPath(query)),
   accountBalances: (query: BalanceQuery = {}) => cachedJson<AccountBalancesView>(accountBalancesPath(query)),
 
-  
-
-
-
-
-
   summary,
-
-  
-
-
-
-
-
-
 
   invest,
 
-  
-
   investRange,
-
-  
 
   quoteReviews: () => cachedJson<{ reviews: QuoteReview[] }>('/api/prices/reviews'),
   resolveQuoteReview: (review_id: string, decision: 'accept' | 'keep') =>
@@ -108,7 +90,6 @@ export const reportsApi = {
     cachedJson<Transactions>('/api/transactions?' + new URLSearchParams(
       Object.entries(q).map(([k, v]) => [k, String(v)]))),
 
-   
   statements: (month?: string, asof?: string) =>
     cachedJson<Statements>('/api/statements' + (month || asof
       ? '?' + new URLSearchParams({
@@ -117,31 +98,17 @@ export const reportsApi = {
         }).toString()
       : '')),
 
-   
   closes: (month?: string) =>
     cachedJson<{ archives: CloseArchive[] }>(closesPath(month)),
-
-  
 
   statementsRange: (from: string, to: string) =>
     cachedJson<StatementsRange>('/api/statements/range?'
       + new URLSearchParams({ from, to })),
 
-  
-
-
-
-
-
   exportReports: (payload: ExportInput & { save_to: string }) =>
     requestJson<ExportSaved>('/api/reports/export',
       { method: 'POST', body: JSON.stringify(payload) }),
 }
-
-
-
-
-
 
 function filenameOf(disposition: string, fallback: string): string {
   const star = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(disposition)
@@ -151,13 +118,6 @@ function filenameOf(disposition: string, fallback: string): string {
   const plain = /filename\s*=\s*"?([^";]+)"?/i.exec(disposition)
   return plain?.[1]?.trim() || fallback
 }
-
-
-
-
-
-
-
 
 export async function exportReportsDownload(
   payload: ExportInput,
@@ -181,7 +141,7 @@ export async function exportReportsDownload(
   document.body.appendChild(a)
   a.click()
   a.remove()
-   
+
   setTimeout(() => URL.revokeObjectURL(url), 60_000)
 
   return { saved: false, filename, sheets, months }

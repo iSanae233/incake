@@ -1,4 +1,5 @@
 """Shared reporting currency completeness; never expands a ledger's policy."""
+from core.domain.accounting_policy import CurrencyScope, base_of
 from collections import defaultdict
 from decimal import Decimal
 from pathlib import Path
@@ -86,7 +87,7 @@ def _independently_checked_cash(entries, balances, cash, cutoff, observed):
 def reporting_currencies(entries, configured, cutoff):
     """Keep policy order and extend only by authenticated, already booked fiat before cutoff."""
     from core.domain.cashflow import cash_accounts
-    configured = list(configured)
+    configured = CurrencyScope(configured, base_of(configured))
     known = set(configured)
     issued, balances = [], []
     for entry in entries:
@@ -101,7 +102,8 @@ def reporting_currencies(entries, configured, cutoff):
     cash = cash_accounts(entries)
     observed = {currency for entry in issued for _, currency in _posted_funding(entry, cash)}
     observed.update(_independently_checked_cash(entries, balances, cash, cutoff, observed))
-    return [*configured, *sorted(observed - known)]
+    configured.extend(sorted(observed - known))
+    return configured
 
 
 def monetary_legs(entries, cash, cutoff=None):

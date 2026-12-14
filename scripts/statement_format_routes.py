@@ -9,8 +9,8 @@ from core.contracts.errors import WalletError
 
 ERRORS = {
     'offline': '无法连接社区目录，请稍后重试。',
-    'not_published': '社区目录尚未上线。',
-    'unconfigured': '社区目录尚未上线。',
+    'not_published': '暂时无法获取目录。',
+    'unconfigured': '暂时无法获取目录。',
     'expired': '请刷新目录后再安装。',
     'stale': '格式已更新，请重新选择。',
     'withdrawn': '此版本已撤回，请选择其他版本。',

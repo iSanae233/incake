@@ -220,17 +220,11 @@ def month_end_fx(root, month, currency, *, fetch, admitted, files, policy_files,
                 raise CorrectionError("本位币已变化，请重新取得汇率", code="policy_changed", status=409)
             if observed:
                 return result(base, observed)
-        # A cross rate is derived from the same provider response and observation.
-        symbols = [c for c in (currency, base) if c != "CNY"]
         try:
+            symbols = market_prices.reference_symbols([currency], base)
             quotes = fetch(day.isoformat(), currencies=symbols)
-            values = {"CNY": Decimal(1)}
-            for symbol in symbols:
-                value = Decimal(str(quotes.get((symbol, "CNY"))))
-                if not value.is_finite() or value <= 0:
-                    raise ValueError("invalid historical rate")
-                values[symbol] = value
-            rate = (values[currency] / values[base]).quantize(Decimal("0.00000001"))
+            value = market_prices.fiat_quotes(quotes, [currency], base)[currency, base]
+            rate = value.quantize(Decimal("0.00000001"))
             if rate <= 0:
                 raise ValueError("rate below supported precision")
         except (SourceError, InvalidOperation, ValueError) as error:

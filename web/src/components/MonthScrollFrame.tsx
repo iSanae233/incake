@@ -4,7 +4,6 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { scrollElementIntoView } from '../lib/scroll'
 import { SECTION_GAP } from './layout/Section'
 
- 
 export function MonthScrollFrame({ header, compact: compactContent, footer, children }: {
   header: () => ReactNode
   compact: ReactNode
@@ -32,7 +31,7 @@ export function MonthScrollFrame({ header, compact: compactContent, footer, chil
       const top = Math.max(0, chrome?.getBoundingClientRect().bottom ?? 0)
       host.style.setProperty('--month-chrome-top', `${top}px`)
       const edge = full.current?.getBoundingClientRect().bottom ?? top
-       
+
       setCompact((old) => old ? edge <= top + 8 : edge < top - 8)
       html.style.setProperty('--month-compact-height', `${active.current ? small.current?.offsetHeight ?? 0 : 0}px`)
       html.style.setProperty('--month-nav-bottom', `${bottom.current?.offsetHeight ?? 0}px`)

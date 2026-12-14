@@ -1,28 +1,3 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import { Children, cloneElement, isValidElement, useId, type ReactNode } from 'react'
 import { useTransactionForm } from './ui/transactionFormContext'
 
@@ -33,7 +8,7 @@ export function fieldInvalidProps(value: boolean | undefined) { return { 'aria-i
 export function Field({ label, hint, error, children, labelHidden = false, action }: {
   label: string
   hint?: string
-   
+
   error?: string
   children: ReactNode
   labelHidden?: boolean

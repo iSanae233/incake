@@ -51,11 +51,11 @@ export function RunLog({
           <div role="status" aria-atomic="true">
             {recovery && <Banner>{recovery.retrying
               ? recovery.writeLocked
-                ? uiText('正在重新读取任务状态，暂不能继续修改。', 'Checking task status again. Changes are still paused.')
-                : uiText('正在重新读取这次任务的结果…', 'Checking this task’s result again…')
+                ? uiText('正在核实任务状态…', 'Checking status…')
+                : uiText('正在读取结果…', 'Loading results…')
               : recovery.writeLocked
-                ? uiText('尚未核实任务是否结束，暂不能继续修改。', 'It is not yet clear whether the task has ended. Changes are paused until its status is confirmed.')
-                : uiText('尚未核实这次任务的结果。', 'This task’s result has not been verified.')}</Banner>}
+                ? uiText('任务状态待核实，暂不能修改。', 'Changes paused until status is verified.')
+                : uiText('任务结果待核实。', 'Result unverified.')}</Banner>}
             {done && meta && <Badge variant={meta.cancelled ? 'mut' : meta.extract_outcome === 'partial' ? 'warn'
               : meta.exit_code === 0 ? 'ok' : 'bad'}>
               {meta.cancelled ? uiText('已取消', 'Canceled')
@@ -79,7 +79,6 @@ export function terminalRun(value: RunReceipt | null | undefined, id: string): b
     (value.cancelled || Number.isInteger(value.exit_code))
 }
 
- 
 export async function readRunHistory(id: string, month: string | undefined, owns: (row: RunMeta) => boolean) {
   const result = await requestJson<{ runs: RunMeta[] }>(month ? `/api/runs?month=${encodeURIComponent(month)}` : '/api/runs', { cache: 'no-store' })
   return Array.isArray(result?.runs)

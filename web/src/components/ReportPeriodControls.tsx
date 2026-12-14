@@ -68,7 +68,7 @@ export function ReportPeriodControls({ state, children, currency, asOf, sources,
         {uiText('重新读取版本', 'Reload versions')}
       </Button>
     </> : archives.busy ? <span role="status" className="text-min text-ink-3">
-      {versions.length > 0 ? uiText('正在更新版本列表，暂显示上次结果。', 'Refreshing versions; showing the last loaded list.')
+      {versions.length > 0 ? uiText('更新中，显示上次版本列表。', 'Refreshing. Showing the previous list.')
         : uiText('正在读取版本…', 'Loading versions…')}
     </span> : null)}
     <div className={english ? 'order-last flex min-w-0 basis-full flex-wrap items-center gap-2 sm:contents' : 'contents'}>

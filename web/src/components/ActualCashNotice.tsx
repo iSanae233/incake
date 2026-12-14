@@ -7,8 +7,8 @@ export function ActualCashNotice({ flow }: { flow?: Pick<DailyView['flow'], 'act
   if (flow?.actual_cash_complete !== false) return null
   const count = flow.reconciliation?.unresolved_transactions
   return <Banner tone="warn">
-    {count ? uiText(`有 ${count} 笔资金用途待核实。`, `${count} ${count === 1 ? 'transaction needs' : 'transactions need'} review. `)
+    {count ? uiText(`${count} 笔用途待核实`, `${count} payments to review`)
       : uiText("部分资金用途待核实。", "Some transactions still need review. ")}
-    {uiText("汇总仅采用已核实的收付金额。", "Totals include only verified receipts and payments.")}
+    {uiText("仅汇总已核实的收付。", "Totals include verified cash activity only.")}
   </Banner>
 }

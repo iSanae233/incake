@@ -23,7 +23,6 @@ export const workspaceApi = {
     writeJson<LedgerRow>(`/api/ledgers/${encodeURIComponent(id)}`,
       { method: 'PATCH', body: JSON.stringify({ name }) }, 'all'),
 
-   
   deleteLedger: (id: string, deleteDir: boolean) =>
     writeJson<LedgerDeleted>(
       `/api/ledgers/${encodeURIComponent(id)}?delete_dir=${deleteDir ? '1' : '0'}`,

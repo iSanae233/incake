@@ -1,6 +1,5 @@
 import { useI18n } from "../i18n"
 import { TransactionFormGrid, TransactionFormAction } from './TransactionForm'
- 
 
 import type { CardRepaymentCandidate, QueueActions, RepaymentDecision } from '../api/types'
 import { formatSourceAmount } from '../lib/presentation/amount'

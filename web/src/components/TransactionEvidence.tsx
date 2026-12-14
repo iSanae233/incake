@@ -29,8 +29,6 @@ const COMPACT_EVIDENCE_LABEL: Partial<Record<DescriptionEvidence['kind'], string
   wechat_hk_shot: 'HK截图',
 }
 
-
-
 export function DescriptionEvidenceBadge({ evidence }: { evidence?: DescriptionEvidence | null }) {
   if (!evidence || (evidence.kind === 'source' && evidence.match === 'source')) return null
   const kind = COMPACT_EVIDENCE_LABEL[evidence.kind]
@@ -57,7 +55,7 @@ const REPAYMENT_MODE_LABEL: Record<RepaymentBreakdown['mode'], string> = {
 
 export function RepaymentBreakdownDetails({ value, liabilityName }: {
   value: RepaymentBreakdown | null
-   
+
   liabilityName?: string | null
 }) {
   const { t: uiText } = useI18n()
@@ -77,8 +75,6 @@ export function RepaymentBreakdownDetails({ value, liabilityName }: {
     </div>
   )
 }
-
-
 
 export function TransactionEvidence({
   payee, narration, bankNarration, displayNarration, displayTitle, who, sub, counterparty, evidence, trailing, multilineTrailing, children,

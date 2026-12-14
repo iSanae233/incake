@@ -33,44 +33,13 @@ import { queueSections, queueVisualOrder } from './reviewOrder'
 import { BASE, navigate, useQueryParam } from '../router'
 import { QueueDecisionCard } from '../components/transactions/DecisionEditor'
 
-/** 审核队列页 —— 规则引擎跑完后，把拿不准的分录交给用户确认。
- *
- * 结构：一次只展开一条，四段——证据行 / 系统为什么拿不准 / 你的决定 / 后果。
- * 答完即塌陷成一行流水，视觉上就是「它已经是一笔正常交易了」。
- * 决策先保存在卡片草稿中，用户可取消或显式保存确认。
- *
- * ── 两种节奏不强融 ──────────────────────────────────────────
- * 这是**动作页**（ARCHITECTURE.md §8.5 原则五）：一次问一条、显式确认、
- * 宁可拒绝也不猜。视觉与组件取自收支页那套体系（token/shadcn），但节奏
- * 不套阅读页的密度优先——一次只展开一条待决项，这一点历次重排原样保留，
- * 换的只是外壳。
- *
- * ── 串行写入与回读 / 409 冲突 ────────────────────────────────
- * 逻辑由 hooks/useQueue.ts 管理：冲突时该 hook 会
- * `reload()` 整份文档，本页只需要把 `q.saveErr` 显眼地摆出来——冲突之后
- * 页面下方立刻就是重新取回的最新全文，不存在「静默覆盖」。
- *
- * ── 去卡片化与确认页范式（设计语言 v3 · S2d）──────────────────
- * 本页原先是一摞圆角卡片，而待决那一条更是**灰底套白**的反转结构：一张
- * 灰卡片里再摆一块白色的证据面板。换成共享的 `Section`（白底全宽、无边框
- * 无阴影无圆角，区块之间只靠留白分开），待决条目按 Wise 的确认页范式重排：
- *
- *   信息胶囊（这一笔的来历） → 金额行组（证据，行间零分隔线）
- *   → 一条 hairline → 信息行（为什么问你） → 可改项（浅胶囊 / 选择器）
- *   → 主按钮紧随内容左对齐（不推到某个卡底）→ 后果小注收尾
- *
- * 已确认的那些塌陷成统一行高的流水行，与收支页同一范式。
- */
-
 export function ReviewPage({ month, monthState, embedded, onChanged, period, onWriteGuard, onWriteIssue, navigationToken, active = true, afterDecision }: {
   month: string
-   
+
   monthState?: MonthDetail['state']
   period?: PeriodEligibility | null
-  
 
   embedded?: boolean
-  
 
   onChanged?: () => void
   onWriteGuard?: (guard: ReviewWriteGuard | null) => void
@@ -89,7 +58,7 @@ export function ReviewPage({ month, monthState, embedded, onChanged, period, onW
   const {entries:monthDrafts,formGroup,busy,queueReloadPending,reloadQueue,registerSourceGuard,registerBalanceGuard,undoGroup,currentError,publishWriteIssue} = session
   const requestedGroup = useQueryParam('group')
   const {accounts,vocab,accountsErr,accountsLoading,reloadAccounts,mstate,currentPeriod} = useReviewReferences(month,monthState,period)
-   
+
   const queueCardElements = useRef(new Map<string, HTMLElement>())
   const nextFocusId = useRef<string | null>(null)
   const [viewRequest, setViewRequest] = useState(0)
@@ -97,10 +66,11 @@ export function ReviewPage({ month, monthState, embedded, onChanged, period, onW
   const [navigationNotice, setNavigationNotice] = useState<string | null>(null)
   useEffect(() => { setOpen(requestedGroup) }, [requestedGroup])
   const requestedReviewFocus = useRef<string | null>(null)
+  const missingEntry = uiText('找不到这笔记录。', 'Entry not found.')
   const viewGroup = (id: string): boolean => {
     if (!q.doc?.groups.some((group) => group.id === id)) {
       nextFocusId.current = null
-      setNavigationNotice(`找不到原确认条目「${id}」。没有自动打开其他条目。`)
+      setNavigationNotice(missingEntry)
       return false
     }
     setNavigationNotice(null)
@@ -130,7 +100,14 @@ export function ReviewPage({ month, monthState, embedded, onChanged, period, onW
     focusNavigationAnchor(element.querySelector<HTMLElement>('[data-review-heading]') ?? element)
   }, [open, viewRequest])
 
-  const queueWait = uiText(`正在读取 ${month} 的确认队列…`, `Loading ${month} review queue…`)
+  const queueWait = uiText(`正在读取 ${month} 的待确认记录…`, `Loading entries for ${month}…`)
+  const removedDraft = (id: string, accepted: boolean) => (
+    <Banner key={id} tone="warn" data-local-orphan={id} tabIndex={-1}>
+      {accepted
+        ? uiText('记录已移除，请核对已保存的修改。', 'Entry removed. Check your saved changes.')
+        : uiText('记录已移除，草稿已保留，无法提交。', 'Entry removed. Your draft is still here but can’t be submitted.')}
+    </Banner>
+  )
   if (!q.doc) return q.err ? (
     <div className="flex flex-col items-start gap-2">
       <Banner tone="bad">{q.err}</Banner>
@@ -163,13 +140,13 @@ export function ReviewPage({ month, monthState, embedded, onChanged, period, onW
             return viewGroup(id)
           }} />
         {[...monthDrafts.entries()].filter(([, entry]) => entry.dirty).map(([id, entry]) => (
-          <Banner key={id} tone="warn" data-local-orphan={id} tabIndex={-1}>{uiText("条目「", "Item “")}{id}{uiText("」已移除，", "” was removed. ")}{entry.acceptedEpoch === entry.epoch ? uiText("已接受的决定待核对", "Review the saved decision") : uiText("未提交草稿仍保留", "Unsaved draft retained")}{uiText("，不能继续提交。", ". Submission unavailable.")}</Banner>
+          removedDraft(id, entry.acceptedEpoch === entry.epoch)
         ))}
-        {requestedGroup && <Banner tone="warn">{uiText("找不到原确认条目「", "Could not find the original item “")}{requestedGroup}」。</Banner>}
+        {requestedGroup && <Banner tone="warn">{missingEntry}</Banner>}
         <Note>
           {mstate === 'closed'
-            ? `${month} 已结账，没有需要确认的条目。`
-            : `${month} 还没有审核队列。`}
+            ? uiText(`${month} 已结账`, `${month} is closed`)
+            : uiText(`${month} 暂无待确认记录`, `No entries to review for ${month}`)}
         </Note>
         {doc.balances?.n26_statement && balanceReview}
         {afterDecision}
@@ -177,8 +154,6 @@ export function ReviewPage({ month, monthState, embedded, onChanged, period, onW
       </div>
     )
   }
-
-  
 
   const names = new Map(accounts.flatMap(group => group.rows.map(row => [row.account, row.cn_l2] as const)))
   const cnOf = (account: string) => names.get(account) ?? account
@@ -193,7 +168,7 @@ export function ReviewPage({ month, monthState, embedded, onChanged, period, onW
   const selectedGroup = requestedSelectionMissing
     ? null : (open ?? (!requestedGroup ? pending[0]?.id ?? null : null))
   const unresolved = doc.counts.unresolved
-   
+
   const otherDrafts = [...monthDrafts].filter(([id, entry]) =>
     id !== selectedGroup && entry.dirty && entry.acceptedEpoch !== entry.epoch).length
   const progress = (editing = false) => {
@@ -206,10 +181,10 @@ export function ReviewPage({ month, monthState, embedded, onChanged, period, onW
     ].filter(Boolean).join(' ')
   }
   const currentGroup = visualGroups.find(group => group.id === selectedGroup)
-   
+
   const inlineId = currentGroup?.source_classified && currentGroup.resolved && selectedGroup !== requestedGroup
     ? currentGroup.id : null
-   
+
   const classified = doc.groups.filter(group => group.source_classified && group.resolved &&
     (group.id !== selectedGroup || group.id === inlineId)).sort((a, b) => a.date.localeCompare(b.date))
   const reviewGroups = doc.groups.filter(group => group.id !== selectedGroup &&
@@ -217,13 +192,9 @@ export function ReviewPage({ month, monthState, embedded, onChanged, period, onW
     (unresolved > 0 || !group.resolved || monthDrafts.get(group.id)?.dirty))
   const balancesNeedConfirmation = doc.manual_rows.filter(row => row.verification?.status === 'needs_confirmation' || row.verification?.status === 'interim_unconfirmed').length
   const suppliedBalancesConfirmed = doc.manual_rows.some(row => row.verification?.status === 'period_end_confirmed') && doc.manual_rows.every(row => row.verification?.status === 'period_end_confirmed' || row.verification?.status === 'missing')
-   
-   
-   
+
   const done = visualGroups.filter((g) => g.resolved && !g.source_classified && g.id !== selectedGroup)
-   
-   
-   
+
   if (open && visualGroups.some((group) => group.id === open)) {
     visibleOrderByAnchor.current.set(open, visualGroups.map((group) => group.id))
   }
@@ -257,10 +228,10 @@ export function ReviewPage({ month, monthState, embedded, onChanged, period, onW
   }
   const nextActionLabel = (currentId: string) => {
     if (!canNavigateNext) return queueReloadPending || busy
-      ? '正在读取最新队列…' : '请先核对最新队列'
-    if (findNextGroup(currentId)) return '下一条待确认'
+      ? uiText('刷新中…', 'Refreshing…') : uiText('请先核对最新记录', 'Review the latest entries first')
+    if (findNextGroup(currentId)) return uiText('下一条待确认', 'Next entry')
     return q.currentDoc()?.counts.unresolved === 0
-      ? null : '暂时没有可继续的条目'
+      ? null : uiText('暂无下一笔', 'No next entry')
   }
   const navigateNext = (currentId: string) => {
     if (!canNavigateNext) return
@@ -269,11 +240,11 @@ export function ReviewPage({ month, monthState, embedded, onChanged, period, onW
     if (!next) {
       const latest = q.currentDoc()
       setNavigationNotice(latest?.counts.unresolved === 0
-        ? '已全部确认' : '当前没有可继续的条目。')
+        ? uiText('已全部确认', 'All confirmed') : uiText('暂无下一笔', 'No next entry'))
       return
     }
     setNavigationNotice(result.wrapped
-      ? '已到末尾，回到前面遗漏的待确认交易。' : null)
+      ? uiText('已回到首笔待确认交易。', 'Back to the first pending entry.') : null)
     nextFocusId.current = next.id
     setOpen(next.id)
   }
@@ -312,23 +283,21 @@ export function ReviewPage({ month, monthState, embedded, onChanged, period, onW
     </div>
     : <CollapsedRow key={g.id} g={g} cnOf={cnOf} onOpen={() => viewGroup(g.id)} />
 
-  
-
   const rec = doc.reconcile?.prior_queue ? doc.reconcile : null
   const balanceNotice = !q.draftMode && currentPeriod?.phase !== 'in_progress' &&
-    (balancesNeedConfirmation ? `${balancesNeedConfirmation} 个期末余额待确认` : doc.counts.pending_balances
-      ? `${doc.counts.pending_balances} 项未提供余额` : suppliedBalancesConfirmed ? '已提供余额均已确认' : null)
+    (balancesNeedConfirmation ? uiText(`${balancesNeedConfirmation} 个期末余额待确认`, `Closing balances to review (${balancesNeedConfirmation})`) : doc.counts.pending_balances
+      ? uiText(`${doc.counts.pending_balances} 项未提供余额`, `Missing balances (${doc.counts.pending_balances})`) : suppliedBalancesConfirmed ? uiText('已提供余额均已确认', 'All supplied balances confirmed') : null)
   const savedNotice = q.save === 'saved' && (
-    q.draftMode ? '已保存到更正草稿'
-      : session.refundSaveStatus === 'readback' ? '退款关联结果待核对'
-      : session.refundSaveStatus === 'unresolved' ? '退款关联仍待确认'
-      : session.identityStillNeedsReview ? '用途仍待确认'
-      : q.echo?.rule ? (q.echo.ruleEffects ? `规则已保存，本月有${q.echo.ruleEffects.length}笔按规则分类` : '规则已保存')
-      : session.refundSaveStatus ? '已保存' : null
+    q.draftMode ? !q.draftSaved && uiText('已保存到更正草稿', 'Correction draft saved')
+      : session.refundSaveStatus === 'readback' ? uiText('退款关联结果待核对', 'Check the refund link')
+      : session.refundSaveStatus === 'unresolved' ? uiText('退款关联仍待确认', 'Confirm the refund link')
+      : session.identityStillNeedsReview ? uiText('用途仍待确认', 'Confirm the purpose')
+      : q.echo?.rule ? (q.echo.ruleEffects ? uiText(`规则已保存，本月分类 ${q.echo.ruleEffects.length} 笔`, `Rule saved. Entries classified this month (${q.echo.ruleEffects.length})`) : uiText('规则已保存', 'Rule saved'))
+      : session.refundSaveStatus ? uiText('已保存', 'Saved') : null
   )
-  const saveNotice = q.save === 'refreshing' ? '已保存，正在刷新受影响交易'
+  const saveNotice = q.save === 'refreshing' ? uiText('已保存，正在刷新受影响交易', 'Saved. Refreshing affected entries…')
     : q.refreshRequired && q.save === 'refresh_error'
-      ? (q.echo?.rule ? '规则已保存，当前列表未刷新' : '确认已保存，当前列表未刷新')
+      ? (q.echo?.rule ? uiText('规则已保存，当前列表未刷新', 'Rule saved. Refresh the list.') : uiText('确认已保存，当前列表未刷新', 'Confirmed. Refresh the list.'))
       : savedNotice
   const pendingValuation = !q.draftMode && doc.counts.pending_valuation
   const pendingOverrides = !q.draftMode && doc.overrides_pending.count
@@ -348,20 +317,20 @@ export function ReviewPage({ month, monthState, embedded, onChanged, period, onW
       </Section>
       {afterDecision}
       <CorrectionNotices notices={doc.correction_notices}/>
-      {q.draftSaved && <Banner tone="warn">{uiText("草稿已保存，账本尚未更新。", "Draft saved. The ledger is unchanged.")}<Button variant="outline" size="sm" className="ml-2" onClick={() => goCorrection(q.draftSaved!)}>{uiText("继续处理更正", "Continue correction")}</Button></Banner>}
+      {q.draftSaved && <Banner tone="warn">{uiText("草稿已保存，账本尚未更新。", "Draft saved. The ledger is unchanged.")}<Button variant="outline" size="sm" className="ml-2" onClick={() => goCorrection(q.draftSaved!)}>{uiText("继续更正", "Continue correction")}</Button></Banner>}
       <PaymentReconciliationIssues report={doc.payment_reconciliation} month={month}
           onViewGroup={(id) => {
             return viewGroup(id)
           }} />
       {requestedSelectionMissing && (
-        <Banner tone="warn">{uiText("找不到原确认条目「", "Could not find the original item “")}{requestedGroup}{uiText("」。没有自动打开其他条目。", "”. No other item was opened.")}</Banner>
+        <Banner tone="warn">{missingEntry}</Banner>
       )}
       {!q.draftMode && <SourceReviewPanel onDeleted={manualDeleted} onWriteGuard={registerSourceGuard} onWriteIssue={publishWriteIssue} month={month} disabled={busy || Boolean(q.err)}/>}
       {showNoticeSection && <Section className="space-y-3">
         {showNotices && <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-min text-ink-3">
           {pendingValuation ? <span>{pendingValuation} {uiText("笔交易待计价", "transactions awaiting valuation")}</span> : null}
           {balanceNotice && <span>{balanceNotice}</span>}
-          {pendingOverrides ? <span>{pendingOverrides} {uiText("条改判待入账生效", "revised decisions pending posting")}</span> : null}
+          {pendingOverrides ? <span>{pendingOverrides} {uiText("项修改待入账", "changes pending posting")}</span> : null}
           {saveNotice && <span role="status">{saveNotice}</span>}
         </div>}
         <ReconcileLine kept={rec?.summary.kept} invalidated={rec?.summary.invalidated}
@@ -371,7 +340,7 @@ export function ReviewPage({ month, monthState, embedded, onChanged, period, onW
         {accountsErr && (
           <SectionBody>
             <div className="flex flex-wrap items-center gap-2">
-              <Banner tone="bad">{uiText("账户类别列表没取到：", "Could not load account categories: ")}{accountsErr}</Banner>
+              <Banner tone="bad">{accountsErr}</Banner>
               <Button size="sm" variant="outline" disabled={accountsLoading}
                       onClick={() => { void reloadAccounts() }}>
                 {accountsLoading ? uiText("重试中…", "Retrying…") : uiText("重试", "Retry")}
@@ -382,7 +351,7 @@ export function ReviewPage({ month, monthState, embedded, onChanged, period, onW
         {q.err && (
           <SectionBody>
             <div className="flex flex-wrap items-center gap-2">
-              <Banner tone="bad">{uiText("队列最新状态没取到，当前只显示上次读取内容：", "Showing the last available queue: ")}{q.err}</Banner>
+              <Banner tone="bad">{uiText("当前显示上次的记录。", "Showing previous entries. ")}{q.err}</Banner>
               <Button size="sm" variant="outline" disabled={queueReloadPending}
                       onClick={() => { void reloadQueue() }}>{uiText("重试读取", "Retry")}</Button>
             </div>
@@ -392,36 +361,34 @@ export function ReviewPage({ month, monthState, embedded, onChanged, period, onW
           <SectionBody>
             <Banner tone={q.save === 'conflict' ? 'warn' : 'bad'}>
               {q.save === 'conflict' && q.saveErr === '确认队列已更新，请读取最新决定后重新保存'
-                ? uiText("队列已更新，请核对后再保存。", "The review queue changed. Check the latest entries before saving.")
+                ? uiText("记录已更新，请核对后再保存。", "Review the updated entries before saving.")
                 : q.saveErr}
             </Banner>
           </SectionBody>
         )}
-        {
-}
+
         {showUndo && q.echo && (
           <SectionBody>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-input bg-warn-bg px-3.5 py-2.5 text-sm text-warn">
               {q.echo.cleared.length > 0 && (
                 <span>
-                  {uiText("已撤销", "Reopened")} {q.echo.cleared.length} {uiText("笔的确认，它们回到「待确认」。", "transactions for review.")}
+                  {uiText("已撤销", "Reopened")} {q.echo.cleared.length} {uiText("笔确认。", "entries for review.")}
                 </span>
               )}
-              {q.echo.needsReapply && <span>{NEEDS_REAPPLY_CN}</span>}
+              {q.echo.needsReapply && <span>{uiText(NEEDS_REAPPLY_CN, 'Repost to apply changes.')}</span>}
               <Button type="button" size="sm" variant="outline" className="ml-auto" onClick={q.dismissEcho}>{uiText("知道了", "Got it")}</Button>
             </div>
           </SectionBody>
         )}
       </Section>}
 
-      {
-}
       {queueSections(reviewGroups).map((direction) => (
         <Section key={direction.key} id={`rv-direction-${direction.key}`}>
-          <SectionHead title={direction.title} />
+          <SectionHead title={uiText(direction.title, direction.english)} />
           {direction.sections.map(({ reason: r, groups }) => (
           <section key={r} id={`rv-${direction.key}-${r}`} className="mt-4" data-review-direction={direction.key}>
-            <h3 className="m-0 text-sm font-bold text-ink">{REASON_CN[r as keyof typeof REASON_CN] ?? uiText("需要核对", "Needs review")}
+            <h3 className="m-0 text-sm font-bold text-ink">{uiText(REASON_CN[r] ?? "待核对",
+              r === 'uncategorized' ? 'Uncategorized' : r === 'durable-confirm' ? 'Possible fixed assets' : 'Needs review')}
             </h3>
             <SectionBody>
               {groups.map(renderGroup)}
@@ -433,13 +400,13 @@ export function ReviewPage({ month, monthState, embedded, onChanged, period, onW
 
       {[...monthDrafts.entries()].filter(([id, entry]) => entry.dirty
         && !doc.groups.some((group) => group.id === id)).map(([id, entry]) => (
-        <Banner key={id} tone="warn" data-local-orphan={id} tabIndex={-1}>{uiText("条目「", "Item “")}{id}{uiText("」已移除，", "” was removed. ")}{entry.acceptedEpoch === entry.epoch ? uiText("已接受的决定待核对", "Review the saved decision") : uiText("未提交草稿仍保留", "Unsaved draft retained")}{uiText("，不能继续提交。", ". Submission unavailable.")}</Banner>
+        removedDraft(id, entry.acceptedEpoch === entry.epoch)
       ))}
       {vanishedAnchor && (
         <Section id="rv-missing-anchor">
           <SectionBody>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm text-ink-3">{uiText("当前条目已从最新队列移除。", "This item was removed from the latest queue.")}</span>
+              <span className="text-sm text-ink-3">{uiText("这笔记录已移除。", "Entry removed.")}</span>
               <Button disabled={!canNavigateNext || !findNextGroup(open!)}
                       onClick={() => navigateNext(open!)}>
                 {nextActionLabel(open!)}
@@ -454,7 +421,7 @@ export function ReviewPage({ month, monthState, embedded, onChanged, period, onW
       </p>}
 
       {unresolved === 0 && !q.draftMode && mstate === 'closed' && (
-        <p className="m-0 text-min text-ink-3">{uiText("本月已结账；改动不影响已出报表。", "This month is closed. Changes do not affect issued reports.")}</p>
+        <p className="m-0 text-min text-ink-3">{uiText("本月已结账，修改不会更新已出报表。", "This month is closed. Issued reports stay unchanged.")}</p>
       )}
 
       {classified.length > 0 && <ClassifiedList key={`classified:${formScope}`} groups={classified}
@@ -468,23 +435,11 @@ export function ReviewPage({ month, monthState, embedded, onChanged, period, onW
 
       {balanceReview}
 
-      { }
       {!embedded && !q.draftMode && (
         <Section id="rv-next">
-          <SectionHead title={mstate === 'closed' ? uiText("回看完了？", "Finished reviewing?") : uiText("下一步", "Next")} />
           <SectionBody>
-            <p className="m-0 text-sm text-ink-3">
-              {mstate === 'closed'
-                ? uiText("本月流程已全部走完。", "All monthly steps are complete.")
-                : unresolved
-                   
-                   
-                  ? `还有 ${unresolved} 笔待确认。`
-                  : uiText("已全部确认", "All confirmed")}
-            </p>
-            <div className="mt-3.5">
-              {
-}
+            <div>
+
               {mstate === 'closed' ? (
                 <Button onClick={() => navigate(`${BASE}/statements`)}>
                   {uiText("查看本月报表", "View monthly reports")}
@@ -492,7 +447,7 @@ export function ReviewPage({ month, monthState, embedded, onChanged, period, onW
               ) : (
                 <Button variant={unresolved ? 'secondary' : 'default'}
                         onClick={() => navigate(`${BASE}/month/${month}`)}>
-                  {unresolved ? uiText("回流程页", "Back to month-end close") : uiText("去入账", "Go to posting")}
+                  {unresolved ? uiText("返回月结", "Back to month-end close") : uiText("去入账", "Go to posting")}
                 </Button>
               )}
             </div>

@@ -1,4 +1,5 @@
 """One read-only date view for Overview and Spending; no close or write calls."""
+from core.domain.accounting_policy import base_of
 from core.application.query_scope import observe_publication
 from core.number_codec import num
 from collections import Counter, defaultdict
@@ -100,7 +101,7 @@ def stock_at(root,entries,cn,as_of,first,ccys,*,queries,details=True,charts=None
                change=None,debt=None,check=None,pools=None,expo=None,holdings=None,registers=None,
                valuation=dict(status='unavailable',reason_code='before_ledger' if as_of else 'empty_ledger',missing_symbols=[]))
     if charts:
-        empty['expo'] = chart_semantic.exposure(charts, None, chart_period, as_of_text)
+        empty['expo'] = chart_semantic.exposure(charts, None, chart_period, as_of_text, base=base_of(ccys))
     if not available:return empty
     cutoff = as_of + timedelta(days=1)
     bs, rates, issues, assets, liabilities = _stock_values(root, entries, cn, as_of, ccys, files=queries.report_files)
@@ -128,7 +129,7 @@ def stock_at(root,entries,cn,as_of,first,ccys,*,queries,details=True,charts=None
                           registers=registers,pools=register_view.build_pools(bs,registers['unit']))
     if known:
         exposure = chart_semantic.currency_positions(bs, ccys, rates, observed_only=bool(charts))
-        result['expo'] = (chart_semantic.exposure(charts, exposure, chart_period, as_of_text)
+        result['expo'] = (chart_semantic.exposure(charts, exposure, chart_period, as_of_text, base=base_of(ccys))
                           if charts else chart_geometry.diverging([(currency, value) for currency, value in exposure if value]))
     return result
 
@@ -457,7 +458,7 @@ def _build(root, args, *, queries, today=None):
         cards = queries.report_files.ledger_assets(root)
         if any(card.get('source_item') for card in cards):
             ident = entry_service.classify(root, entries, entry_files=queries.entry_files)
-        asset_labels = actual_cash_views.durable_payment_labels(entries, cn, cards, ident or {})
+        asset_labels = actual_cash_views.durable_payment_labels(entries, cn, cards, ident or {}, base_of(ccys))
         counterparties = actual_cash_views.counterparty_labels(
             account_catalog(root, policy_files=queries.report_files.policy_files))
         identities = generate(root)
@@ -476,13 +477,13 @@ def _build(root, args, *, queries, today=None):
     if basis:
         sources, sinks = actual_cash_views.chart_totals(flow)
         sankey = (chart_semantic.flow(charts, sources, sinks, chart_period, period['to'], '实际收付',
-                                      cash_categories=True) if charts else
+                                      cash_categories=True, base=base_of(ccys)) if charts else
                   chart_geometry.sankey([(label, value, daily_view.SANKEY_SRC_COLORS.get(label, 'cat-6')) for label,value in sources],
                                         [(label, value, daily_view.SANKEY_SINK_COLORS.get(label, 'cat-6')) for label,value in sinks]))
         if sankey and not charts:sankey['hub']['label']='实际收付'
     elif charts:
         sources, sinks = daily_view.cash_flow_totals(flow['model'], cf, signed_categories=True)
-        sankey = chart_semantic.flow(charts, sources, sinks, chart_period, period['to'], '所选期间资金')
+        sankey = chart_semantic.flow(charts, sources, sinks, chart_period, period['to'], '所选期间资金', base=base_of(ccys))
     else:
         sankey=daily_view.build_sankey_data(flow['model'],cf,signed_categories=True)
         if sankey:sankey['hub']['label']='所选期间资金'
@@ -505,10 +506,10 @@ def _build(root, args, *, queries, today=None):
                 metrics[key]=dict(previous=num(old),delta=num(value-old),pct=num((value-old)/old*100) if old>0 else None)
     if charts:
         points, note = _comparable_trend(entries, cn, start, last, stock_first, ccys)
-        trend = chart_semantic.trend(charts, points, chart_period, period['to'], note=note)
+        trend = chart_semantic.trend(charts, points, chart_period, period['to'], note=note, base=base_of(ccys))
     else:
         trend = _trend(entries, cn, start, last, stock_first, ccys) if period['to'] else None
-    payload=dict(schema_version=1,currency='CNY',period=period,source=dict(kind='current_ledger'),stock=stock,
+    payload=dict(schema_version=1,currency=base_of(ccys),period=period,source=dict(kind='current_ledger'),stock=stock,
                  flow=dict(income=num(income),expense=num(expense),surplus=num(presented['surplus']),
                            saving=num((income-expense)/income*100) if income>0 else None,
                            daily=num(flow['expense']/days) if days else None,profit=num(flow['profit']),fv=num(flow['fv']),fx=num(flow['fx']),

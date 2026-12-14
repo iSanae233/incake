@@ -10,17 +10,13 @@ function requestSnapshot<T>(path: string, load: () => Promise<T>, force = false)
     .catch(error => { if (ticket === readGeneration() && pathTicket === readVersion(path)) failRead(path, error) })
 }
 
-
-
 export function useRead<T>(path: string | null, load: () => Promise<T>, canRead?: () => boolean) {
   const loader = useRef(load); loader.current = load
   const permitted = useRef(canRead); permitted.current = canRead
   const revision = useSyncExternalStore(subscribeReads, readGeneration)
   const pathRevision = useSyncExternalStore(subscribeReads, () => readVersion(path))
   const snapshot = useSyncExternalStore(subscribeReads, () => peekRead<T>(path))
-   
-   
-   
+
   const ledger = readContext()
   const last = useRef<{ path: string | null; ledger: number; data: T } | null>(null)
   if (snapshot.data !== undefined) last.current = { path, ledger, data: snapshot.data }
@@ -28,9 +24,7 @@ export function useRead<T>(path: string | null, load: () => Promise<T>, canRead?
   useEffect(() => {
     if (!path) return
     const fetchValue = loader.current
-     
-     
-     
+
     const refresh = () => permitted.current && !permitted.current() ? Promise.resolve() : requestSnapshot(path, fetchValue)
     refresh()
     const unsubscribe = subscribeReadRefresh(refresh)
@@ -42,8 +36,6 @@ export function useRead<T>(path: string | null, load: () => Promise<T>, canRead?
     retry: () => { if (path && (!permitted.current || permitted.current())) requestSnapshot(path, loader.current, true) } }
 }
 
-
-
 export function useReadRefresh(load: () => unknown | Promise<unknown>, before = false) {
   const latest = useRef(load); latest.current = load
   useEffect(() => {
@@ -53,7 +45,6 @@ export function useReadRefresh(load: () => unknown | Promise<unknown>, before = 
   }, [before])
 }
 
- 
 export function useViewState<T>(key: string, initial: T) {
   const ledger = useSyncExternalStore(subscribeReads, readContext)
   const [state, setState] = useState(() => ({ ledger, key, value: savedView(key, initial) }))

@@ -1,4 +1,3 @@
- 
 import type { CounterAccountDisplay, CreateEntryInput, UpdateEntryInput, RunMeta, EntryWriteResult, EntryKind, CloseArchive, Decision, FeedRow, QueueGroup, ManualPrepaidTerms, PrepaidPreview, NoteItem } from './types'
 import type { VoucherRef } from './contracts/voucherReference'
 import type { PolicyRestatementOperation } from './policyTypes'
@@ -8,7 +7,7 @@ export type CorrectionState = 'draft' | 'previewing' | 'ready' | 'executing' | '
 type CorrectionAction = 'edit' | 'preview' | 'execute' | 'cancel' | 'recover' | 'retry_retention'
 export type ReasonCode = 'omitted' | 'wrong_category' | 'wrong_manual_value' | 'duplicate' | 'adjustment' | 'other' | 'material_prior_error'
 export type CorrectionReason = { code: ReasonCode | null; text: string; confirmed: boolean; evidence?: string }
- 
+
 interface DraftManualRef {
   month: string; entry_id: string; source: 'manual'; stage: 'draft'; archive: null
   locator: string; content_revision: string; correction_id: string; operation_id: string
@@ -29,7 +28,7 @@ export interface EntryEditValues {
   prepaid_preview?: PrepaidPreview | null
   to_account_id?: string; to_sub_account?: string; transfer_account_id?: string; transfer_sub_account?: string; add_rule?: string[]
 }
- 
+
 interface VoucherEntryView extends EntryWriteResult {
   transaction_kind: FeedRow['transaction_kind']
   allowed_actions: FeedRow['allowed_actions']
@@ -51,7 +50,7 @@ export interface VoucherView extends VoucherSnapshot {
   edit_form: VoucherEditForm
   annotation_history: { id: string; recorded_at: string; before: string; after: string }[]
 }
- 
+
 interface VoucherEditForm {
   available: boolean; reason: string | null; version: string
   business_mode: 'manual' | 'decision' | 'adjustment' | 'none'
@@ -140,7 +139,7 @@ export interface SourceCandidate {
   manual_summary: string | SourceSummary; imported_summary: string | SourceSummary; evidence: string[]
   allowed_decisions: ('same_transaction' | 'keep_both')[]
 }
- 
+
 export interface SourceSummary {
   date: string; payee: string; narration: string
   amounts: { account: string; currency: string; amount: string }[]
@@ -175,7 +174,7 @@ export interface HistoryEvent {
 type Metrics = Record<'assets' | 'liabilities' | 'equity' | 'net_profit' | 'cash', string | null>
 interface AccountingEffect {
   reapply_months: string[]; reissue_months: string[]; notice: string | null
-   
+
   financial_changed?: boolean
 }
 export interface CorrectionStatementRow {
@@ -236,7 +235,7 @@ export interface CorrectionPreview {
   no_changes?: boolean
 }
 export interface CorrectionExecution {
-   
+
   execution_id: string; run_id: string | null; state: string; phase: string; committed: boolean
   started_at: string; finished_at: string | null
   result: { months: string[]; archives: { month: string; archive: string }[]; retention_pending: boolean; retention: object } | null

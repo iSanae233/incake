@@ -13,17 +13,9 @@ export const accountsApi = {
       method: 'PUT', body: JSON.stringify({ wallet_id, targets, revision }),
     }, 'all'),
 
-  
-
-
   accounts: () => requestJson<{
     groups: AccountGroup[]; vocab: Vocab; can_create_counter_account?: boolean
   }>('/api/accounts'),
-
-  
-
-
-
 
   createAccount: (payload: CreateAccountInput) => {
     const init = { method: 'POST', body: JSON.stringify(payload) }
@@ -35,92 +27,41 @@ export const accountsApi = {
     })
   },
 
-  
-
-
-
-
-
-
-
-
   accountsTree: () => requestJson<AccountsTree>('/api/accounts/tree'),
-
-  
-
-
-
-
-
-
-
-
-
-
-
 
   balances: (month?: string) =>
     requestJson<BalancesResp>('/api/balances'
       + (month ? `?month=${encodeURIComponent(month)}` : '')),
 
-  
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  
-
   accountRename: (accountId: string, name: string) =>
     writeJson<AccountRenameResult>(`/api/accounts/id/${encodeURIComponent(accountId)}`,
       { method: 'PATCH', body: JSON.stringify({ name }) }, 'all'),
-
-  
 
   accountClose: (accountId: string, date?: string) =>
     writeJson<AccountCloseResult>(
       `/api/accounts/id/${encodeURIComponent(accountId)}/close`,
       { method: 'POST', body: JSON.stringify(date ? { date } : {}) }, 'all'),
 
-  
-
   accountReopen: (accountId: string) =>
     writeJson<AccountCloseResult>(
       `/api/accounts/id/${encodeURIComponent(accountId)}/reopen`,
       { method: 'POST' }, 'all'),
-
-  
 
   accountDeletePlan: (accountId: string) =>
     writeJson<DeletePlan>(
       `/api/accounts/id/${encodeURIComponent(accountId)}/delete-plan`,
       { method: 'POST' }, 'all'),
 
-  
-
   accountDelete: (accountId: string, token: string, date?: string) =>
     writeJson<DeleteResult>(
       `/api/accounts/id/${encodeURIComponent(accountId)}/delete`,
       { method: 'POST', body: JSON.stringify({ token, ...(date ? { date } : {}) }) }, 'all'),
-
-  
-
 
   accountErasePlan: (accountId: string) =>
     writeJson<ErasePlan>(
       `/api/accounts/id/${encodeURIComponent(accountId)}/erase-plan`,
       { method: 'POST' }, 'all'),
 
-   
   accountErase: (accountId: string, token: string, date?: string) =>
     writeJson<EraseResult>(
       `/api/accounts/id/${encodeURIComponent(accountId)}/erase`,
@@ -138,8 +79,6 @@ export const accountsApi = {
   setup: () => requestJson<SetupState>('/api/setup'),
   accountSetup: () => requestJson<AccountSetupState>('/api/setup?view=accounts'),
 
-  
-
   putSetup: (assets: unknown[], mode: SetupSaveMode) =>
     writeJson<SetupSaved>('/api/setup', {
       method: 'PUT',
@@ -151,8 +90,6 @@ export const accountsApi = {
   putCredentials: (channel: string, values: Record<string, string>) =>
     writeJson<CredStatus>(`/api/credentials/${channel}`,
       { method: 'PUT', body: JSON.stringify({ values }) }, 'all'),
-
-  
 
   verifyCredentials: (channel: string) =>
     requestJson<CredStatus>(`/api/credentials/${channel}/verify`, { method: 'POST', body: '{}' }),

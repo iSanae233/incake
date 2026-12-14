@@ -6,8 +6,6 @@ import { navigate, useQueryParam } from '../router'
 
 type Selection = MonthRange & { asof: string }
 
-
-
 export function useMonthSelection(viewKey: string) {
   const { t } = useI18n()
   const current = localMonth()

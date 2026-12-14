@@ -6,38 +6,24 @@ import re
 
 import requests
 
+from core.domain.market_prices import REFERENCE_CURRENCY
+
 CRYPTO_PAIRS = {"XBTEUR": "BTC", "ETHEUR": "ETH", "BABYEUR": "BABY"}
 _KRAKEN_OHLC_KEYS = {"XBTEUR": "XXBTZEUR", "ETHEUR": "XETHZEUR", "BABYEUR": "BABYEUR"}
 EQUITY_QUOTE = "USD"
 _HISTORICAL_REFERENCE_PROVIDERS = ("CFETS", "MAS")
 
 
-def _fiat_values(body,currencies):
-    from core.online_fetch import SourceError
-    rates=body.get('rates') if isinstance(body,dict) else None
-    if not isinstance(rates,dict):raise SourceError('汇率','法币行情','protocol')
-    values={}
-    for ccy in currencies:
-        value=None
-        try:value=Decimal(str(rates.get(ccy)))
-        except (ValueError,ArithmeticError):pass
-        if value is None or not value.is_finite() or value<=0:
-            raise SourceError('汇率',f'{ccy}/CNY 正规行情')
-        values[ccy]=value
-    return values
-
-
-def _fiat_quotes(body,currencies):
-    values = _fiat_values(body, currencies)
-    out = {(ccy, 'CNY'): float(1/value) for ccy, value in values.items()}
-    if 'USD' in values and 'HKD' in values:
-        out[('USD','HKD')]=float(values['HKD']/values['USD'])
-    return out
-
 def fetch_fiat_latest(currencies):
-    from core.online_fetch import json_request
-    body=json_request('get','https://open.er-api.com/v6/latest/CNY',channel='汇率',phase='当日法币行情',client=requests)
-    return _fiat_quotes(body,currencies)
+    from core.online_fetch import json_request, SourceError
+
+    body = json_request('get', f'https://open.er-api.com/v6/latest/{REFERENCE_CURRENCY}',
+                        channel='汇率', phase='当日法币行情', client=requests)
+    if not isinstance(body, dict) or body.get("base_code") != REFERENCE_CURRENCY or not isinstance(body.get("rates"), dict):
+        raise SourceError('汇率', '当日法币行情', 'protocol')
+    values = {ccy: _fiat_number(body['rates'].get(ccy), f'{ccy}/{REFERENCE_CURRENCY}') for ccy in currencies}
+    return _fiat_quotes(values)
+
 
 def _historical_fiat_document(day, currencies):
     """Prefer the existing ECB series, then fill holes from named official data."""
@@ -52,15 +38,15 @@ def _historical_fiat_document(day, currencies):
     if (day != requested.isoformat() or requested > date.today()
             or any(not isinstance(ccy, str) or not re.fullmatch(r"[A-Z]{3}", ccy) for ccy in currencies)):
         raise SourceError("汇率", "指定的历史报价日期或法币无效", "protocol")
-    currencies = tuple(dict.fromkeys(ccy for ccy in currencies if ccy != "CNY"))
+    currencies = tuple(dict.fromkeys(ccy for ccy in currencies if ccy != REFERENCE_CURRENCY))
     if not currencies:
-        return {"base": "CNY", "date": day, "rates": {}}
+        return {"base": REFERENCE_CURRENCY, "date": day, "rates": {}}
 
     phase = _historical_phase(requested, currencies, "ECB")
     try:
         body = json_request('get', f"https://api.frankfurter.dev/v1/{day}", channel='汇率',
                             phase=phase, client=requests,
-                            params={"base": "CNY", "symbols": ",".join(currencies)})
+                            params={"base": REFERENCE_CURRENCY, "symbols": ",".join(currencies)})
     except SourceError as exc:
         if exc.status not in (404, 422):
             raise
@@ -69,13 +55,13 @@ def _historical_fiat_document(day, currencies):
     rates = {}
     fixing = None
     if body is not None:
-        if (not isinstance(body, dict) or body.get("base") != "CNY" or not isinstance(body.get("rates"), dict)
-                or _historical_number(body.get("amount", 1), phase) != 1):
+        if (not isinstance(body, dict) or body.get("base") != REFERENCE_CURRENCY or not isinstance(body.get("rates"), dict)
+                or _fiat_number(body.get("amount", 1), phase) != 1):
             raise SourceError("汇率", phase + "基准币或单位不符", "protocol")
         fixing = _fixing_date(body.get("date"), requested, phase)
         for ccy in currencies:
             if ccy in body["rates"]:
-                rates[ccy] = _historical_number(body["rates"][ccy], _historical_phase(requested, (ccy,), "ECB"))
+                rates[ccy] = _fiat_number(body["rates"][ccy], _historical_phase(requested, (ccy,), "ECB"))
         if not rates:
             fixing = None
 
@@ -96,15 +82,15 @@ def _historical_fiat_document(day, currencies):
     if missing:
         issue = "未取得同一有效观察日的正式行情" if mismatched.intersection(missing) else "缺少正式历史行情"
         raise SourceError("汇率", _historical_phase(requested, missing) + issue)
-    return {"base": "CNY", "date": fixing.isoformat(), "rates": rates}
+    return {"base": REFERENCE_CURRENCY, "date": fixing.isoformat(), "rates": rates}
 
 
 def _historical_phase(requested, currencies, provider=None):
-    pairs = "、".join(f"{ccy}/CNY" for ccy in currencies)
+    pairs = "、".join(f"{ccy}/{REFERENCE_CURRENCY}" for ccy in currencies)
     return f"{requested} {pairs} {provider + ' ' if provider else ''}"
 
 
-def _historical_number(value, phase):
+def _fiat_number(value, phase):
     from core.contracts.source_errors import SourceError
 
     try:
@@ -112,7 +98,7 @@ def _historical_number(value, phase):
     except (TypeError, ValueError, InvalidOperation):
         number = None
     if number is None or not number.is_finite() or number <= 0:
-        raise SourceError("汇率", phase + "历史报价数值无效", "protocol")
+        raise SourceError("汇率", phase + "报价数值无效", "protocol")
     return number
 
 
@@ -140,7 +126,7 @@ def _provider_historical_rates(provider, requested, currencies):
     try:
         rows = json_request('get', f"https://api.frankfurter.dev/v2/providers/{provider}/rates",
                             channel='汇率', phase=phase, client=requests,
-                            params={'base':'CNY', 'date':requested.isoformat(), 'quotes':','.join(currencies),
+                            params={'base':REFERENCE_CURRENCY, 'date':requested.isoformat(), 'quotes':','.join(currencies),
                                     'expand':'providers'})
     except SourceError as exc:
         if exc.status in (404, 422):
@@ -157,7 +143,7 @@ def _provider_historical_rates(provider, requested, currencies):
         if ccy not in currencies:
             raise SourceError("汇率", phase + "报价币种不符", "protocol")
         pair = _historical_phase(requested, (ccy,), provider)
-        if row.get("base") != "CNY" or ccy in seen:
+        if row.get("base") != REFERENCE_CURRENCY or ccy in seen:
             raise SourceError("汇率", pair + "基准币不符或报价重复", "protocol")
         seen.add(ccy)
         proofs = row.get("providers")
@@ -169,26 +155,29 @@ def _provider_historical_rates(provider, requested, currencies):
                 or proofs[0].get("date") != row.get("date")):
             raise SourceError("汇率", pair + "官方报价来源不符", "protocol")
         observed = _fixing_date(row.get("date"), requested, pair)
-        rate = _historical_number(row.get("rate"), pair)
-        if _historical_number(proofs[0].get("rate"), pair) != rate:
+        rate = _fiat_number(row.get("rate"), pair)
+        if _fiat_number(proofs[0].get("rate"), pair) != rate:
             raise SourceError("汇率", pair + "官方报价数值不一致", "protocol")
         result[ccy] = (observed, rate)
     return result
 
 
-def fetch_fiat_historical(day, currencies):
-    values = _historical_fiat_document(day, currencies)["rates"]
-    out = {(ccy, "CNY"): Decimal(1) / value for ccy, value in values.items()}
+def _fiat_quotes(values):
+    out = {(ccy, REFERENCE_CURRENCY): Decimal(1) / value for ccy, value in values.items()}
     if "USD" in values and "HKD" in values:
         out["USD", "HKD"] = values["HKD"] / values["USD"]
     return out
+
+
+def fetch_fiat_historical(day, currencies):
+    return _fiat_quotes(_historical_fiat_document(day, currencies)["rates"])
 
 
 def fetch_fiat_acquisition(day, currencies):
     ""
     body = _historical_fiat_document(day, currencies)
     values = body['rates']
-    return body['date'], {'CNY': Decimal(1), **{symbol: 1/value for symbol, value in values.items()}}
+    return body['date'], {REFERENCE_CURRENCY: Decimal(1), **{symbol: 1/value for symbol, value in values.items()}}
 
 def fetch_crypto_latest():
     # Kraken 返回键可能是老式记法（XBTEUR→XXBTZEUR），按代币记号匹配

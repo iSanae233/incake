@@ -45,7 +45,7 @@ const priceAffectedReads = new Set(['/api/report-view', '/api/report-drill', '/a
 
 export async function fetchReportingRate(issue: ReportingCurrencyIssue, ledger: string) {
   const { month, use: { currency, fetch: fixing } } = issue
-  if (!fixing) throw new ApiError(409, '本期汇率依据已变化，请重新读取。')
+  if (!fixing) throw new ApiError(409, '汇率已变动，请刷新。')
   const reporting = { ledger, month, date: fixing.date, base: fixing.quote_currency }
   const result = await requestJson<RateResult>('/api/prices/month-end-fx/' + encodeURIComponent(fixing.month), {
     method: 'POST', body: JSON.stringify({ currency, reporting }),
@@ -53,7 +53,7 @@ export async function fetchReportingRate(issue: ReportingCurrencyIssue, ledger: 
   if (result?.currency !== currency || result.month !== fixing.month || result.base !== fixing.quote_currency
       || typeof result.rate !== 'string' || !/^\d+(?:\.\d+)?$/.test(result.rate) || /^[0.]+$/.test(result.rate) || !/^\d{4}-\d{2}-\d{2}$/.test(result.date)
       || result.date.slice(0, 7) !== fixing.month || result.date > fixing.date) {
-    throw new ApiError(502, '汇率处理结果未确认，请重新读取。')
+    throw new ApiError(502, '汇率未确认，请刷新核对。')
   }
   return result
 }

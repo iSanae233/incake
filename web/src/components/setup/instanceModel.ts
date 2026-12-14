@@ -16,6 +16,5 @@ export function validFunding(candidates: FundingAccount[] | undefined, parent: s
   return Boolean(selected && (child ? selected.sub_accounts.some(account => account.account === child) : selected.sub_accounts.length === 1))
 }
 
- 
 export const fieldLabel = (n: CredField): string =>
   n.optional ? `${n.label}（选填）` : n.label

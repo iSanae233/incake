@@ -1,27 +1,9 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 const cache = new Map<string, number>()
 
- 
 function parseMs(raw: string): number | null {
   const v = raw.trim()
   if (!v) return null
-   
+
   const n = Number.parseFloat(v)
   if (!Number.isFinite(n)) return null
   if (v.endsWith('ms')) return n
@@ -29,7 +11,6 @@ function parseMs(raw: string): number | null {
   return null
 }
 
- 
 function motionMs(name: string, fallback: number): number {
   const hit = cache.get(name)
   if (hit !== undefined) return hit
@@ -39,38 +20,20 @@ function motionMs(name: string, fallback: number): number {
     const ms = parseMs(raw)
     if (ms !== null) out = ms
   } catch {
-     
+
   }
   cache.set(name, out)
   return out
 }
 
- 
 export const hoverOpenDelay = (): number => motionMs('--delay-hover-open', 120)
 
- 
 export const hoverCloseDelay = (): number => motionMs('--delay-hover-close', 220)
 
- 
 export const hoverSkipDelay = (): number => motionMs('--delay-hover-skip', 300)
 
- 
 export const slowMs = (): number => motionMs('--transition-duration-slow', 250)
 
-
-
-
-
-
-
-
-
-
-
-
-
-
- 
 function bez1(a: number, b: number, u: number): number {
   const v = 1 - u
   return 3 * v * v * u * a + 3 * v * u * u * b + u * u * u
@@ -78,14 +41,8 @@ function bez1(a: number, b: number, u: number): number {
 
 const easeCache = new Map<string, (p: number) => number>()
 
- 
 const EASE_SOFT_FALLBACK: readonly [number, number, number, number] =
   [0.22, 1, 0.36, 1]
-
-
-
-
-
 
 function motionEase(name: string): (p: number) => number {
   const hit = easeCache.get(name)
@@ -101,7 +58,7 @@ function motionEase(name: string): (p: number) => number {
       }
     }
   } catch {
-     
+
   }
   const [x1, y1, x2, y2] = cp
   const fn = (p: number): number => {
@@ -123,14 +80,7 @@ function motionEase(name: string): (p: number) => number {
   return fn
 }
 
- 
 export const softEase = (): ((p: number) => number) => motionEase('--ease-soft')
-
-
-
-
-
-
 
 export function prefersReducedMotion(): boolean {
   try {

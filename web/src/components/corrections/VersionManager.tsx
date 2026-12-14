@@ -32,7 +32,7 @@ function Versions({ month: initial, onChanged, onView }: { month: string; onChan
   const attempts = useRef(new Map<string, string>())
   const command = async (fn: () => Promise<unknown>) => {
     setBusy(true); setError('')
-    try { await fn(); read.retry(); onChanged?.() } catch (e) { setError(e instanceof ApiError ? e.detail : uiText('版本操作未完成，请重试。', 'Could not update the version. Try again.')) }
+    try { await fn(); read.retry(); onChanged?.() } catch (e) { setError(e instanceof ApiError ? e.detail : uiText('版本操作失败，请重试。', 'Could not update versions. Retry.')) }
     finally { setBusy(false) }
   }
   return <div className="max-h-[calc(100dvh-9rem)] min-w-0 space-y-4 overflow-auto scrollbar-thin">

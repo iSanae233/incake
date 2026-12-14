@@ -1,7 +1,6 @@
 import type { AccountGroup, ExternalPurposeDecision } from '../../api/types'
 import { ExternalPurposeFields } from '../ExternalPurposeFields'
 
- 
 export function ExternalBranch({ value, expenseAccounts, disabled, fieldError, onChange }: {
  value: ExternalPurposeDecision | null | undefined; expenseAccounts: AccountGroup[]; disabled: boolean; fieldError: (field: string) => string | null; onChange: (value: ExternalPurposeDecision) => void
 }) {

@@ -1,4 +1,5 @@
 """Independent, cached market-estimate reads for Overview."""
+from core.domain.accounting_policy import base_of
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -96,7 +97,7 @@ def build(root, start, end, today, *, queries, market):
             '价格或净值不足的项目沿用账面。' if has_other else
             '正式月末使用当月发行版。' if formal else None)
     chart = chart_semantic.trend(context, points, chart_semantic.period_key(start, end), end.isoformat(),
-                                 label='每日估值', reading_labels=basis, note=note)
+                                 label='每日估值', reading_labels=basis, note=note, base=base_of(currencies))
     return dict(ledger=ledger, refresh_needed=needed, has_market=has_market, chart=chart)
 
 

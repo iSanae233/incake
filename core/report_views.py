@@ -1,4 +1,5 @@
 """Shared presentation views for HTTP and Excel; old issued amounts stay frozen."""
+from core.domain.accounting_policy import CurrencyScope, base_of
 from core.contracts.storage_values import ReadChangedError
 from core.contracts.read_revision import revision as read_revision
 from core.contracts.errors import IncompleteReporting, ViewError
@@ -87,7 +88,7 @@ class Source:
         configured = (self.files.policy_files.currencies(self.root) if self.policy_facts is None
                       else policy.currencies(self.policy_facts))
         if self.archive:
-            return list(self.payload.get("rates") or configured)
+            return CurrencyScope(self.payload.get("rates") or configured, base_of(configured))
         from core.currency_coverage import reporting_currencies
         return reporting_currencies(self.entries, configured, self.cutoff)
 
@@ -192,7 +193,7 @@ def currency_failure(root, selected, issues, *, queries, today=None):
             elif day > today:
                 use['fetch_blocked'] = 'month_open'
             elif use['currency'] in reporting_integrity.legal_tender(day):
-                use['fetch'] = {'month': period, 'date': day.isoformat(), 'quote_currency': 'CNY'}
+                use['fetch'] = {'month': period, 'date': day.isoformat(), 'quote_currency': base_of(selected.currencies)}
     return IncompleteReporting(issues, month=period, archive=selected.archive, as_of=as_of)
 
 
@@ -693,6 +694,7 @@ def _build_view(root,args,entries=None,today=None,*,queries,sources_out=None,sco
             available=sorted(set(available)|{a['month'] for a in files.archives(root)})
     span,asof,ranged=request_period(args,available)
     sources={m:source(root,m,entries,queries=queries,archive=asof,defaults=ranged,today=today) for m in span if m in available}
+    base = base_of(next(iter(sources.values())).currencies)
     if not ranged:
         chosen=sources[span[0]];previous=comparison(root,chosen,entries,available,today,queries=queries)
         prev=previous_month(chosen.month)
@@ -727,9 +729,9 @@ def _build_view(root,args,entries=None,today=None,*,queries,sources_out=None,sco
             if suffix=='closing' and m in span:
                 actual_day=s.cutoff-timedelta(days=1)
                 period_label=m if actual_day==month_last_day(m) else f'{m}（截至 {actual_day.isoformat()}）'
-                monthly_rates += [{**r,'period':m,'period_label':period_label} for r in traced if r['currency']!='CNY']
-        historic=sorted({mk for (mk,c),v in rm.equity_by_month(s.entries,s.cutoff-timedelta(days=1),s.equity_technical).items() if c!='CNY' and v}
-                        |{mk for (mk,c),v in rm.pnl_by_month(s.entries,s.cutoff).items() if version==2 and c!='CNY' and v})
+                monthly_rates += [{**r,'period':m,'period_label':period_label} for r in traced if r['currency']!=base_of(s.currencies)]
+        historic=sorted({mk for (mk,c),v in rm.equity_by_month(s.entries,s.cutoff-timedelta(days=1),s.equity_technical).items() if c!=base_of(s.currencies) and v}
+                        |{mk for (mk,c),v in rm.pnl_by_month(s.entries,s.cutoff).items() if version==2 and c!=base_of(s.currencies) and v})
         for hist in historic:
             if hist==m:continue
             rates+=rate_trace.rows(s.entries,month_last_day(hist)+timedelta(days=1),s.currencies,f'{m}:historical:{hist}',f'{m} 历史确认月 {hist}')
@@ -770,7 +772,7 @@ def _build_view(root,args,entries=None,today=None,*,queries,sources_out=None,sco
         if check is not None and abs(check)>.011:
             issues.append(issue('range_equity_watermark_difference',f'{span[0]}至{span[-1]}：各月来源水位或更正口径不同，权益累计核对存在差额；未更换发行原值',severity='error'))
     issues=list({(i['code'],i['message'],tuple(i.get('accounts',())),i.get('severity')):i for i in issues}.values())
-    result = dict(schema_version=1,mode='range' if ranged else 'month',month=None if ranged else span[0],currency='CNY',
+    result = dict(schema_version=1,mode='range' if ranged else 'month',month=None if ranged else span[0],currency=base,
         **{'from':span[0] if ranged else None,'to':span[-1] if ranged else None},
         legacy=legacy,columns=columns,bs_rows=align('bs'),is_rows=align('is'),cf_rows=align('cf'),equity_rows=equity_rows,
         rates=rates,monthly_rates=monthly_rates,completeness=dict(complete=not any(i.get('severity')=='error' for i in issues),issues=issues))
@@ -896,7 +898,7 @@ def _balance_view(root,args,entries=None,today=None,*,queries,selected_source=No
         issues = [issue_text(item) for item in issues]
         rows = [{**row, "issues": [issue_text(item) for item in row["issues"]]} for row in rows]
     payload=dict(schema_version=1,start=start.isoformat(),end=end.isoformat(),as_of=(end-timedelta(days=1)).isoformat(),
-        source=selected.kind,archive=selected.archive,source_label=label,currency='CNY',currency_options=currency_options,
+        source=selected.kind,archive=selected.archive,source_label=label,currency=base_of(selected.currencies),currency_options=currency_options,
         rows=rows,completeness=dict(complete=not any(i.get('severity')=='error' for i in issues),issues=issues))
     include=args.get('include_journal')
     if include not in (None,'0','1'):

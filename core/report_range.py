@@ -261,6 +261,10 @@ def range_payload(root, months, live, month_meta, *, files):
         payloads[m] = doc
         metas.append(month_meta(m, doc, src))
 
+    bases = {doc.get("functional_currency", "CNY") for doc in payloads.values()}
+    if len(bases) != 1:
+        raise RangeError("所选月份的记账本位币不同，无法合计。")
+    base = bases.pop()
     bs = {
         "assets": _merge_section(payloads, months, "assets", False),
         "liabs": _merge_section(payloads, months, "liabs", False),
@@ -301,6 +305,7 @@ def range_payload(root, months, live, month_meta, *, files):
     }
     return {
         "from": months[0], "to": months[-1],
+        **({"functional_currency": base} if base != "CNY" else {}),
         "months": metas,
         "bs": bs,
         "is": isd,

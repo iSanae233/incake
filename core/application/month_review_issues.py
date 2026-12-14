@@ -3,12 +3,13 @@ from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
 from core import notes, report_views
-from core.currency_coverage import missing_native_fixings
+from core.currency_coverage import missing_fixings_through
 from core.contracts.errors import CorrectionError, ViewError, IncompleteReporting
 from core.contracts.legacy_hash import correction_digest
 from core.contracts.period import correction_month
 from core.contracts.period import month_last_day
 from core.domain import reporting_basis
+from core.domain.accounting_policy import base_of
 from core.domain.month_review_items import issue_id, presentation_matters
 from core.domain.market_prices import unmapped_positions
 
@@ -68,19 +69,21 @@ def collect(root, month, *, queries, include_candidate=True):
         if issued:
             return
         configured = queries.report_files.policy_files.currencies(root)
+        document = queries.report_files.policy_files.optional_projection(root) or {}
+        base = base_of(configured)
         cutoff = min(day, date.today()) + timedelta(days=1)
-        for fixing, codes in missing_native_fixings(entries, configured, cutoff).items():
+        for fixing, codes in missing_fixings_through(entries, configured, cutoff, document).items():
             fx_month = fixing[:7]
             repairable = not queries.month_reads.has_issued(root, fx_month)
             for currency in codes:
                 if (currency, fixing) in excluded:
                     continue
                 use = dict(currency=currency, first_used=fx_month + '-01', accounts=[], roles=[],
-                           fetch=dict(month=fx_month, date=fixing, quote_currency='CNY') if repairable else None)
+                           fetch=dict(month=fx_month, date=fixing, quote_currency=base) if repairable else None)
                 if not repairable:
                     use['fetch_blocked'] = 'issued'
                 add_currency_issue('missing_exchange_rate', use,
-                                   f"缺少 {fixing} 的 {currency} 兑 CNY 月末汇率。")
+                                   f"缺少 {fixing} 的 {currency} 兑 {base} 月末汇率。")
 
     if not archive:
         positions(root, entries)
@@ -150,7 +153,7 @@ def _presentation_items(source, *, issued):
     unknown = []
     report_views.month_rows(source, unresolved_presentation=unknown, balance_only=True)
     items = []
-    for matter in presentation_matters(month, unknown):
+    for matter in presentation_matters(month, unknown, base_of(source.currencies)):
         item = {key: matter[key] for key in ("id", "code", "object", "currency", "detail")}
         if matter["account"] is not None:
             item["account"] = matter["account"]

@@ -9,7 +9,6 @@ type Result<Input, Output> =
   | { scope: Scope; preview: Preview<Input, Output> }
   | { scope: Scope; error: string }
 
- 
 export function useFinancialPreview<Input, Output>(
   request: Request<Input> | null,
   load: (input: Input) => Promise<Output>,
@@ -18,13 +17,13 @@ export function useFinancialPreview<Input, Output>(
   const generation = useSyncExternalStore(subscribeReads, readGeneration)
   const key = request?.key ?? null
   const [attempt, setAttempt] = useState(0)
-   
+
   const scope = useMemo(() => key === null ? null : { ledger, generation, key, attempt }, [ledger, generation, key, attempt])
   const [result, setResult] = useState<Result<Input, Output> | null>(null)
 
   useEffect(() => {
     if (!scope || !request) return
-     
+
     let active = true
     const stillCurrent = () => active && readContext() === scope.ledger && readGeneration() === scope.generation
     const timer = window.setTimeout(() => {
@@ -32,11 +31,11 @@ export function useFinancialPreview<Input, Output>(
       load(request.input).then(value => {
         if (stillCurrent()) setResult({ scope, preview: { scope, input: request.input, value } })
       }).catch(error => {
-        if (stillCurrent()) setResult({ scope, error: publicErrorMessage(error, '暂时无法试算，请重试。') })
+        if (stillCurrent()) setResult({ scope, error: publicErrorMessage(error, '试算失败，请重试。') })
       })
     }, 300)
     return () => { active = false; window.clearTimeout(timer) }
-     
+
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scope])
 

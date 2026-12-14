@@ -6,7 +6,6 @@ import { ManualTransactionFields } from '../ManualTransactionFields'
 import { useEffect, useRef } from 'react'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table'
 
- 
 export function SourceValueComparison({ source, after }: { source: SourceEdit; after: Partial<SourceValues> | null }) {
   const { t: uiText } = useI18n()
   const before = source.effective_values
@@ -32,9 +31,9 @@ export function SourceFactEditor({ source, value, onChange, disabled, error, can
   useEffect(() => { if (value.reset === true) notify.current?.(resetReady) }, [value.reset, resetReady])
   if (value.reset === true) return <div className="space-y-3" data-source-reset-editor>
     <SourceValueComparison source={source} after={source.original_values}/>
-    {!resetReady && <Banner tone="warn">{source.reset_reason || uiText("这笔账单已变化，请重新读取后撤销修改。", "Statement changed. Reload it before undoing the change.")}</Banner>}
+    {!resetReady && <Banner tone="warn">{source.reset_reason || uiText("账单已变更，刷新后再撤销。", "Statement changed. Refresh before undoing.")}</Banner>}
   </div>
-  if (!source.available || !source.effective_values || !source.options) return <Banner tone="warn">{source.reason || uiText("这笔账单暂时不能修改。", "This transaction cannot be edited right now.")}</Banner>
+  if (!source.available || !source.effective_values || !source.options) return <Banner tone="warn">{source.reason || uiText("暂不能修改这笔账单。", "Statement cannot be edited now.")}</Banner>
   const initial = source.effective_values
   return <div className="space-y-3" data-source-fact-editor>
     <ManualTransactionFields value={{ ...initial, kind: source.options.kind, ...value.patch, sub_account: value.patch.sub_account ?? initial.sub_account ?? '', currency: value.patch.currency ?? initial.currency }}

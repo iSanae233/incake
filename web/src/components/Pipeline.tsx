@@ -5,7 +5,6 @@ import type { MonthView } from '../lib/monthNavigation'
 
 export { monthStepHref, monthViewForStage, parseView, STEP_PARAM, type MonthView } from '../lib/monthNavigation'
 
- 
 export function Pipeline({
   steps,
   view,

@@ -60,22 +60,21 @@ export type MonthReviewFact = (ReportingFact | {
 
 export const monthApi = {
   months: () => cachedJson<{ months: MonthListing[]; active_run?: RunMeta | null
-                       
+
                       current_month: string | null
-                      
 
                       current: MonthListing | null }>(monthNavigationPath),
 
   month: (m: string) => requestJson<MonthDetail>(monthPath(m)),
   reviewIssues: (month: string) => cachedJson(monthReviewIssuesPath(month), raw => {
     const result = raw as MonthReviewIssuesResult | null
-    if (result?.month !== month || !Array.isArray(result.items)) throw new ApiError(502, '本月待办读取不完整。')
+    if (result?.month !== month || !Array.isArray(result.items)) throw new ApiError(502, '本月待办不完整，请刷新。')
     return result
   }),
   saveReviewFact: async (month: string, fact: MonthReviewFact) => {
     const result = await requestJson<{ month: string; saved: boolean }>(
       monthPath(month) + '/review-facts', { method: 'POST', body: JSON.stringify(fact) })
-    if (result?.month !== month || result.saved !== true) throw new ApiError(502, '未取得本月依据的保存结果，请重读待办。')
+    if (result?.month !== month || result.saved !== true) throw new ApiError(502, '保存结果未确认，请刷新待办。')
     invalidateReadPaths(monthsPath, path => path === monthsPath || path === monthNavigationPath || path === monthPath(month) || path === monthReviewIssuesPath(month))
     return result
   },

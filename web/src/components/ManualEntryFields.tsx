@@ -1,7 +1,6 @@
 import type { CreateEntryInput, Vocab, EntryOption } from '../api/types'
 import { ManualTransactionFields } from './ManualTransactionFields'
 
- 
 export function ManualEntryFields({ value, picks, onChange, onCreated, disabled, failure, onReadyChange }: {
   value: CreateEntryInput
   picks: { vocab: Vocab | null } | null

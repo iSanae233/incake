@@ -1,4 +1,5 @@
 """Read-only presentation facts and supported partitions at a reporting date."""
+from core.domain.accounting_policy import base_of
 from datetime import date, timedelta
 from dataclasses import dataclass
 from decimal import Decimal, ROUND_HALF_UP
@@ -111,7 +112,7 @@ def portfolio_components(entries, cutoff, currencies, rates, unit_cost, *, adjus
         recorded = postings[adjustment]
         automatic = (bool(bases) and all(
             "fv-auto" in (txn.tags or ()) and posting.cost is None and posting.price is None
-            and posting.units.currency == "CNY" for txn, posting in recorded))
+            and posting.units.currency == base_of(currencies) for txn, posting in recorded))
         parts = None
         if automatic and all(base in values for base in bases):
             # The engine rounds cumulative value per owner, then writes the

@@ -4,7 +4,6 @@ import { AccountCreationAction, type AccountCreationChoice } from '../AccountCre
 import { AccountPicker, groupCounterAccounts } from '../AccountPicker'
 import { Field } from '../Field'
 
- 
 export function CategoryBranch({ actions, vocab, accounts, value, currentLabel, disabled, error, onSearchChange, onPick, onCreate }: {
   actions: Pick<QueueActions, 'can_create_category' | 'category_sides' | 'can_create_counter_account' | 'counter_accounts'>
   vocab: Vocab | null

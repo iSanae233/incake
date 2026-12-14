@@ -1601,6 +1601,7 @@ def get_setup():
 
 def _setup_payload(root, *, for_accounts=False):
     from core.application.account_directory import visible_groups
+    from core.domain.accounting_policy import base_of
     from core.application import managed_accounts
     reg = accounts_registry.accounts(root)
     current_revision=_workspace_routes().revision(root)
@@ -1610,6 +1611,7 @@ def _setup_payload(root, *, for_accounts=False):
     directory = _registry_out(root, reg)
     funding = _workspace_routes().funding_choices(root)
     result=jsonify(
+        functional_currency=base_of(_workspace_routes().queries.report_files.policy_files.currencies(root)),
         wallet_funding=wallet_funding.directory(root, reg, funding),
         account_groups=visible_groups(directory),
         managed_accounts={**managed_accounts.settings(root, queries=_workspace_routes().queries),

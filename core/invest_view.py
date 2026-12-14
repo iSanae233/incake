@@ -86,6 +86,7 @@
 
 
 
+from core.domain.accounting_policy import base_of
 
 from collections import defaultdict
 from collections.abc import Iterator
@@ -629,7 +630,6 @@ def _holding_facts(entries, cutoff, method, currencies, balance_accounts):
             "realized_cumulative": res["realized_pnl"],
             **({"realized_issues": realized_issues, "realized_cumulative_exact": None}
                if realized_issues else {}),
-            "ccy": CNY,
             "method": res["method"],
         })
 
@@ -646,7 +646,6 @@ def _holding_facts(entries, cutoff, method, currencies, balance_accounts):
                 "cost": amount,
                 "cost_ccy": ccy,
                 "realized_cumulative": ZERO,
-                "ccy": CNY,
                 "method": None,
                 # 快照类没有行情价，「所用价的日期」= 最近一次月末净值断言
                 # 的日期（见 _last_balance_asof 文档串）；从没断言过则 None
@@ -661,7 +660,7 @@ def _value_holdings(facts, prices, rates, cutoff, unit_cost_map):
     for row in facts.rows:
         rate = rates.get(row["cost_ccy"], ZERO)
         if row["kind"] == "balance":
-            valued.append(dict(row, market_value=row["cost"] * rate, unrealized=ZERO))
+            valued.append(dict(row, ccy=base_of(rates), market_value=row["cost"] * rate, unrealized=ZERO))
             continue
         quote = unit_cost_map.get(row["account"], (None, None))[0]
         binding = facts.listings.get((row["account"], row["symbol"]))
@@ -673,7 +672,7 @@ def _value_holdings(facts, prices, rates, cutoff, unit_cost_map):
             price_date, px = None, None
         mv = row["qty"] * px * rates.get(quote, ZERO) if px is not None else None
         unrealized = mv - row["cost"] * rate if mv is not None else None
-        valued.append(dict(row, market_value=mv, unrealized=unrealized, price_date=price_date))
+        valued.append(dict(row, ccy=base_of(rates), market_value=mv, unrealized=unrealized, price_date=price_date))
     return valued
 
 

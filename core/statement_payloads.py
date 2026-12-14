@@ -19,6 +19,7 @@
 写进函数体的话，归档件就无法重放验证（同一份 inputs 明天重算会得到不同的
 截止日）。归档记录 created_at，重放时把当日回填进来。
 """
+from core.domain.accounting_policy import base_of, currency_metadata
 
 import re
 from datetime import date, timedelta
@@ -49,32 +50,7 @@ def ccy_dict(d):
 
 
 def cny_of(amount, ccy, rates):
-    ""
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    if ccy == "CNY":
+    if ccy == base_of(rates):
         return Decimal(amount)
     r = (rates or {}).get(ccy)
     if not r:
@@ -224,7 +200,6 @@ def statements_payload(entries, month=None, cached=_nocache, today=None,
 
 
     today = today or date.today()
-    ccys = list(ccys)
     cn = rm.cn_map(entries)
     ms = months_available(entries, root=root, initial_month=initial_month)
     if month is None:
@@ -246,7 +221,7 @@ def statements_payload(entries, month=None, cached=_nocache, today=None,
     eq = bs.equity
 
     payload = {
-        "month": month, "cutoff": cutoff.isoformat(),
+        "month": month, "cutoff": cutoff.isoformat(), **currency_metadata(ccys),
         "closed": month_last_day(month) < today,
         "months": [{"m": m, "closed": month_last_day(m) < today} for m in ms],
         "bs": {"assets": ser_section(bs.assets),
@@ -311,7 +286,6 @@ def balances_payload(entries, month=None, cached=_nocache, today=None,
     不在这一层；这一层要与报表对得上，就得给报表的输入，而不是报表的输出。
     """
     today = today or date.today()
-    ccys = list(ccys)
     m = f"{today:%Y-%m}" if month is None else month
     cutoff = today + timedelta(days=1) if month is None \
         else cutoff_of(month, today)
@@ -354,7 +328,8 @@ def balances_payload(entries, month=None, cached=_nocache, today=None,
         "as_of": (cutoff - timedelta(days=1)).isoformat(),
         "cutoff": cutoff.isoformat(),
         "currencies": ccys,
+        **currency_metadata(ccys),
         "rates": {c: num(rates[c], 4) for c in ccys},
-        "unconvertible": [c for c in ccys if c != "CNY" and not rates[c]],
+        "unconvertible": [c for c in ccys if c != base_of(ccys) and not rates[c]],
         "accounts": accounts,
     }

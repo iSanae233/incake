@@ -91,8 +91,7 @@ export function DurableBranch({
     durable_life_months: life = null,
     durable_residual_rate: residual = null
   } = d
-   
-   
+
   const request = useMemo(() => canPreview ? {
     month, group, context,
     projection: projected ? { locator, correction_id, draft_revision } : undefined,
@@ -185,8 +184,8 @@ export function DurableBranch({
           {projection
             ? `${issue.detail} 请在更正流程补齐计价依据。`
             : group.decision.durable === true
-              ? uiText("固定资产登记已保存，金额待结账计价后确定。", "Asset saved. Its value will be determined at closing.")
-              : uiText("可以先确认固定资产登记，金额待结账计价后确定。", "Register the asset now. Its value will be determined at closing.")}
+              ? uiText("固定资产已登记，结账时计价。", "Asset registered. Valued at close.")
+              : uiText("可先登记固定资产，结账时计价。", "Register now and value at close.")}
           {saved?.estimated && !(adjusting && preview) && (
             <> {uiText("成本估算", "Estimated cost")} <Amount value={saved.cost} ccy={saved.ccy} align="none" tone="none" />。</>
           )}

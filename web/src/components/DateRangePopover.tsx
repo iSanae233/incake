@@ -6,7 +6,6 @@ import { DateInput } from './DateInput'
 import { Field } from './Field'
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from './ui/popover'
 
- 
 export function DateRangePopover({ from, to, onApply, onAll, label, today = localDate() }: {
   from: string; to: string; onApply: (from: string, to: string) => void; onAll?: () => void
   label?: string; today?: string

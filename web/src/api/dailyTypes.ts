@@ -9,7 +9,7 @@ export type DailyQuery = { date_from?: string; date_to?: string; period?: 'all'
   basis?: 'actual_cash'
   include_transactions?: 1; kind?: string; account?: string; account_id?: string; q?: string; page?: number; size?: number }
 export interface DailyView {
-  schema_version: 1; currency: 'CNY'; period: DailyPeriod
+  schema_version: 1; currency: string; period: DailyPeriod
   source: { kind: 'current_ledger'; revision: string }
   stock: { as_of: string | null; status: 'available' | 'unavailable'; assets: number | null
     liabilities: number | null; net: number | null; change: number | null; debt: number | null; check: number | null

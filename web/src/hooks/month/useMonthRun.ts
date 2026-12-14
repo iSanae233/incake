@@ -21,8 +21,6 @@ export function monthViewForAction(action: MonthWorkflowAction | undefined) {
   return monthViewForStage(action?.stage)
 }
 
-
-
 export function useMonthRun(month: string, data: MonthRunData, navigation: MonthRunNavigation) {
   const [runId, setRunId] = useState<string | null>(null), [curRun, setCurRun] = useState<RunMeta | null>(null)
   const [viewing, setViewing] = useState(false), [busy, setBusy] = useState(false), [cancelling, setCancelling] = useState(false)
@@ -52,7 +50,7 @@ export function useMonthRun(month: string, data: MonthRunData, navigation: Month
   useEffect(() => {
     const active = data.status?.active_run
     if (active?.running && active.month === month && monthlyRun(active) && !completed.current.has(active.run_id)) {
-       
+
       if (runId && !viewing && runId !== active.run_id && !completed.current.has(runId)) return
       if (runId !== active.run_id) launched.current = null
       stage.current = active.stage as Stage; setViewing(false); setCurRun(active); setRunId(active.run_id)
@@ -68,7 +66,7 @@ export function useMonthRun(month: string, data: MonthRunData, navigation: Month
       const ok = receipt.exit_code === 0 && !receipt.cancelled
       const intent = launched.current
       const updatedFromClose = intent?.view === 3 && stage.current === 'apply'
-       
+
       void data.reload().then(fresh => {
         if (!fresh || !stillSelected()) return
         const next = fresh.active_run
@@ -82,7 +80,7 @@ export function useMonthRun(month: string, data: MonthRunData, navigation: Month
     readTerminal: async (id, isCurrent) => {
       const runStage = stage.current
       const owns = (row: RunMeta) => row.month === month && row.stage === runStage
-       
+
       try {
         const fresh = await monthApi.month(month)
         if (!isCurrent()) return null
@@ -101,23 +99,22 @@ export function useMonthRun(month: string, data: MonthRunData, navigation: Month
     if (monthViewForAction(requested) !== intent.view) throw new ApiError(409, '请在对应步骤执行此操作。')
     const issue = navigation.reviewIssueNow()
     if (issue) { navigation.showReviewIssue(issue); throw new ApiError(409, issue.message) }
-    if (starting.current || runningNow.current || !data.canStart() || !current()) throw new ApiError(409, '当前有操作正在处理，请稍后再试。')
+    if (starting.current || runningNow.current || !data.canStart() || !current()) throw new ApiError(409, '正在处理，请稍后重试。')
     starting.current = true; setBusy(true); setActionError(null); data.clearError()
     try {
-       
-       
+
       const sameSourceRevision = requested.stage === 'extract' && extractionScope?.revision === data.workflow?.inputs.source_revision
       const fresh = sameSourceRevision ? data.status : await data.reload(), guide = monthWorkflow(fresh)
-      if (!fresh || !guide || !current()) throw new ApiError(409, '请重新读取流程指引。')
-      if (navigation.captureIntent().count !== intent.count) throw new ApiError(409, '步骤已切换，请在当前页面重新操作。')
+      if (!fresh || !guide || !current()) throw new ApiError(409, '请刷新月结进度。')
+      if (navigation.captureIntent().count !== intent.count) throw new ApiError(409, '步骤已切换，请重试。')
       const action = guide.actions.find(a => a.id === requested.id && a.stage === requested.stage)
-       
+
       if (requested.stage === 'apply' && postingRecovery(guide)?.action !== postingRecovery(data.workflow)?.action)
-        throw new ApiError(409, '入账状态已变化，请核对后重新操作。')
+        throw new ApiError(409, '入账状态已变，请核对后重试。')
       const freshIssue = navigation.reviewIssueNow()
       if (freshIssue) { navigation.publishReview(freshIssue); throw new ApiError(409, freshIssue.message) }
-      if (!action?.enabled || !action.stage || fresh.active_run) throw new ApiError(409, '处理条件已变化，请查看当前待办。')
-      if (action.stage === 'extract' && (!extractionScope?.source_ids.length || extractionScope.revision !== guide.inputs.source_revision)) throw new ApiError(409, '来源资料已变化，请重新选择本次识别范围。')
+      if (!action?.enabled || !action.stage || fresh.active_run) throw new ApiError(409, '请查看最新待办。')
+      if (action.stage === 'extract' && (!extractionScope?.source_ids.length || extractionScope.revision !== guide.inputs.source_revision)) throw new ApiError(409, '资料已变动，请重新选择要识别的账单。')
       const result = await monthApi.startRun(month, action.stage, extractionScope)
       if (current()) {
         launched.current = intent; stage.current = action.stage
@@ -148,7 +145,7 @@ export function useMonthRun(month: string, data: MonthRunData, navigation: Month
       const reviewTargets = body?.code === 'source_identity_recheck' && Array.isArray(body.review_targets)
         ? body.review_targets : undefined
       if (current() && navigation.captureIntent().count === intent.count) {
-        setActionError({ view: intent.view, detail: failure instanceof ApiError ? failure.detail : '任务未能开始，请重试。', reviewTargets })
+        setActionError({ view: intent.view, detail: failure instanceof ApiError ? failure.detail : '启动失败，请重试。', reviewTargets })
         if (reviewTargets) void refreshReadData()
       }
     })
@@ -167,7 +164,7 @@ export function useMonthRun(month: string, data: MonthRunData, navigation: Month
     setActionError(null)
     try { const next = await monthApi.cancelRun(runId); if (stillSelected()) setCurRun(next) }
     catch (failure) {
-      if (stillSelected()) setActionError({ view: intent.view, detail: failure instanceof ApiError ? failure.detail : '取消未完成，请重读任务状态。' })
+      if (stillSelected()) setActionError({ view: intent.view, detail: failure instanceof ApiError ? failure.detail : '取消结果未确认，请刷新任务状态。' })
     }
     finally {
       if (cancelRequest.current === request) { cancelRequest.current = null; if (current()) setCancelling(false) }

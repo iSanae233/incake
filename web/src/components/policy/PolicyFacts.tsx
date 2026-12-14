@@ -1,3 +1,4 @@
+import { useFunctionalCurrency } from '../../hooks/useFunctionalCurrency'
 import { policyChoiceLabel, policyItemLabel, policyUnitLabel } from '../../lib/policyLanguage'
 import { useI18n, type Message } from "../../i18n"
 import type { PolicyCatalog, PolicyCatalogItem, PolicyCurrencyImpact, PolicyDecisionItem, PolicyDisclosureNote, PolicyProposalPreview, PolicyTier } from '../../api/policyTypes'
@@ -258,6 +259,7 @@ export function PolicyHistory({ snapshot, catalog }: { snapshot: PolicyCatalog; 
 }
 
 function RestatementRows({ rows }: { rows: RestateReport['months'] }) {
+  const base = useFunctionalCurrency()
   const { t: uiText } = useI18n()
   return <Table density="reading" scrollLabel={uiText("报表前后差异", "Statement comparison")}>
     <TableHeader><TableRow>
@@ -267,10 +269,10 @@ function RestatementRows({ rows }: { rows: RestateReport['months'] }) {
     <TableBody>{rows.map(row => <TableRow key={row.month}>
       <TableCell className="text-left"><time dateTime={row.month}>{row.month}</time></TableCell>
       {row.available ? <>
-        <TableCell><Amount value={row.net_delta} ccy="CNY"/></TableCell>
-        <TableCell><Amount value={row.assets_delta} ccy="CNY"/></TableCell>
-        <TableCell><Amount value={row.liabs_delta} ccy="CNY"/></TableCell>
-        <TableCell><Amount value={row.equity_delta} ccy="CNY"/></TableCell>
+        <TableCell><Amount value={row.net_delta} ccy={base}/></TableCell>
+        <TableCell><Amount value={row.assets_delta} ccy={base}/></TableCell>
+        <TableCell><Amount value={row.liabs_delta} ccy={base}/></TableCell>
+        <TableCell><Amount value={row.equity_delta} ccy={base}/></TableCell>
       </> : <TableCell colSpan={4} className="text-left text-ink-3">{uiText("缺少可比较的报表", "No comparable statements")}</TableCell>}
     </TableRow>)}</TableBody>
   </Table>
@@ -329,7 +331,7 @@ export function PolicyPreviewFacts({ preview, catalog, snapshot, protectedPeriod
         <time key={month} dateTime={month}>{month}</time>)}</p>
     </div>}
     {protectedPeriod && !preview.correction && !preview.blocking.length &&
-      <Banner tone="warn">{uiText("涉及已发行期间，当前试算未提供可建立的更正草稿。", "This affects issued periods. No correction draft is available in this preview.")}</Banner>}
+      <Banner tone="warn">{uiText("涉及已出报表的月份，本次试算无法生成更正草稿。", "This preview can’t create a correction draft for issued periods.")}</Banner>}
     {preview.blocking.filter(item => item.code !== 'estimate_decision_month').map((item, index) =>
       <Banner key={index} tone="warn">{item.msg}</Banner>)}
     {preview.items.length > 0 && <Decisions items={preview.items} catalog={catalog}/>}

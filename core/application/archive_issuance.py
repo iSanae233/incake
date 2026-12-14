@@ -1,4 +1,5 @@
 """Admission, accounting rendering and verification of an immutable issued edition."""
+from core.domain.accounting_policy import CurrencyScope, base_of
 from base64 import urlsafe_b64decode
 from datetime import date
 import json
@@ -44,7 +45,7 @@ def statements(root, month, today, *, entries, version, allow_empty, ccys, techn
         return statements_payload(entries, month, today=today,root=root, initial_month=note_files.first_reporting_month(root),
                                   accounting_version=version,
                                   allow_empty=allow_empty,
-                                  ccys=ccys if issued_currencies is None else issued_currencies,
+                                  ccys=ccys if issued_currencies is None else CurrencyScope(issued_currencies, base_of(ccys)),
                                   require_reporting=issued_currencies is None,
                                   fixed_currencies=issued_currencies is not None,
                                   counterparty_presentation=counterparty_presentation,

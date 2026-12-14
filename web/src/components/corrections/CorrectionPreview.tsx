@@ -24,8 +24,6 @@ const CHECK_LABELS: Record<string, string> = {
 }
 type Check = Preview['checks'][number]
 
-
- 
 export function CorrectionPreview({ value, onRetentionChanged, completed = false, compact = false }: {
   value: Preview; completed?: boolean; compact?: boolean; onRetentionChanged: () => void
 }) {
@@ -43,7 +41,7 @@ export function CorrectionPreview({ value, onRetentionChanged, completed = false
       {effect.notice && !['需要重新入账，并更新相关已出报表。', '需要更新相关已出报表。', '需要重新入账。'].includes(effect.notice) && <p className="m-0">{correctionLabel(effect.notice, uiText)}</p>}
       {effect.reapply_months.length > 0 && <p className="m-0">{uiText("将重新入账：", "Months to repost: ")}{effect.reapply_months.join(uiText('、', ', '))}</p>}
       {effect.reissue_months.length > 0 && <p className="m-0">{uiText("将更新已出报表：", "Issued reports to update: ")}{effect.reissue_months.join(uiText('、', ', '))}</p>}
-    </div> : <Banner tone="warn">{uiText("请重新预览，核对入账和报表影响后再确认。", "Preview again and review the entries and reports before confirming.")}</Banner>)}
+    </div> : <Banner tone="warn">{uiText("重新预览分录和报表后确认。", "Review entries and reports again before confirming.")}</Banner>)}
     {!compact && <Section><SectionHead title={completed ? uiText("确认时的影响", "Impact at confirmation") : uiText("影响预览", "Preview changes")} meta={value.affected_months.join(uiText('、', ', '))}/><SectionBody>
       {value.blockers.map((blocker, index) => <Banner key={index} tone="warn">{blocker.month && <span className="mr-2 font-bold">{blocker.month}</span>}{blocker.detail}</Banner>)}
       {value.warnings.map((warning, index) => <Banner key={index} tone="warn">{typeof warning === 'string' ? warning : warning.detail}</Banner>)}
@@ -61,7 +59,7 @@ export function CorrectionPreview({ value, onRetentionChanged, completed = false
     {!policy && !material && value.months.map(month => <Section key={month.month}><SectionHead title={month.month} meta={month.closed ? completed ? uiText('已更新报表', 'Reports updated') : uiText('拟更新已结账报表', 'Reports to update') : uiText('未结账月份', 'Open month')}>
       {!compact && <VersionManager month={month.month} onChanged={onRetentionChanged}/>}
     </SectionHead><SectionBody>
-      {!month.changed && <p className="text-sm text-ink-3">{uiText("本月已核对，无变化。", "Month reviewed. No changes.")}</p>}
+      {!month.changed && <p className="text-sm text-ink-3">{uiText("已核对，无变化。", "Reviewed. No changes.")}</p>}
       {compact ? <ChangedReportRows statements={month.statements} /> : <ComparisonTable label={month.month + uiText('核心对比', ' comparison')} rows={CORE.map(([key, label]) => ({ key, label, before: month.before[key], after: month.after[key], delta: month.diff[key], unit: month.unit }))}/>}
       <details className="mt-3 text-sm" data-month-statement-details><summary className="cursor-pointer">{uiText("查看四表详细差异", "Compare all four statements")}</summary>
         <div className="mt-3 space-y-4">{month.statements.map(statement => <div key={statement.kind} data-statement-detail>
@@ -72,7 +70,7 @@ export function CorrectionPreview({ value, onRetentionChanged, completed = false
     {!policy && (!compact || value.current_balance_effects.length > 0) && <Section><SectionHead title={uiText("科目余额变化", "Balance changes")} meta={uiText('截至 ', 'As of ') + value.current_as_of}/><SectionBody>
       <details data-current-balance-details><summary className="cursor-pointer text-sm">{uiText("查看科目余额变化", "View balance changes")}</summary>
         <div className="mt-3">{value.current_balance_effects.length ? <ComparisonTable label={uiText("更正后科目余额差异", "Account balances after correction")} firstColumn={uiText("科目", "Account")} rows={value.current_balance_effects.map(effect => ({ key: effect.account + ':' + effect.currency, label: effect.name, before: effect.before, after: effect.after, delta: effect.delta, unit: effect.currency, quantity: isPostingQuantity(effect.currency) }))}/>
-          : <p className="text-sm text-ink-3">{uiText("本批未列示科目余额变更。", "No balance changes listed.")}</p>}</div>
+          : <p className="text-sm text-ink-3">{uiText("未列出余额变更。", "No balance changes listed.")}</p>}</div>
       </details>
     </SectionBody></Section>}
     {!policy && (!compact || value.operations.some(operation => operation.before || operation.after)) && <Section><SectionHead title={uiText("凭证更改", "Journal entry changes")}/><SectionBody>{value.operations.map(operation => <details key={operation.operation_id} className="mb-2">
@@ -81,9 +79,9 @@ export function CorrectionPreview({ value, onRetentionChanged, completed = false
         {operation.after ? <div><h3 className="text-sm font-bold">{uiText("更正后", "After correction")}</h3><VoucherPostings snapshot={operation.after}/></div> : <p className="text-sm text-ink-3">{uiText("未提供更正后分录。", "Revised postings unavailable.")}</p>}</div>
     </details>)}</SectionBody></Section>}
     {(!compact || Boolean(value.retention.reclaim.length) || !value.retention.complete) && <Section><SectionHead title={completed ? uiText("确认时的版本保留计划", "Retention plan at confirmation") : uiText("版本保留与回收", "Version retention")}/><SectionBody>
-      {value.retention.complete && !value.retention.reclaim.length && <p className="m-0 text-sm text-ink-2">{completed ? uiText("确认时无需回收旧报表", "No versions needed removal at confirmation") : uiText("本次不回收旧报表", "No previous versions will be removed")}</p>}
+      {value.retention.complete && !value.retention.reclaim.length && <p className="m-0 text-sm text-ink-2">{completed ? uiText("确认时未回收旧报表", "No versions removed at confirmation") : uiText("本次不回收旧报表", "No previous versions will be removed")}</p>}
       {value.retention.reclaim.length > 0 && <div data-reclaim-visible><VersionReferences title={completed ? uiText("当时列为回收", "Previously scheduled for removal") : uiText("将回收", "To be removed")} values={value.retention.reclaim}/></div>}
-      {!value.retention.complete && <Banner tone="warn">{completed ? uiText("确认时的版本保留记录不完整。", "The original retention record is incomplete.") : uiText("版本保留计划尚未核对完成，不能确认更新。", "Review retention before confirming the update.")}</Banner>}
+      {!value.retention.complete && <Banner tone="warn">{completed ? uiText("确认时的版本保留记录不完整。", "Incomplete version history at confirmation.") : uiText("核对版本保留计划后才能更新。", "Review retained versions before updating.")}</Banner>}
       {value.retention.dependency_actions.filter(action => action.status === 'blocked').map((action, index) => <p key={index} className="text-sm text-warn"><span className="mr-2">{action.owner.month} {archiveVersionLabel(action.owner.archive, uiText)}</span>{action.detail}</p>)}
       <details className="mt-2 text-sm" data-retention-keep><summary className="cursor-pointer">{completed ? uiText("查看原计划保留版本", "View original retention plan") : uiText("查看本次保留版本", "View versions to keep")}</summary>
         <div className="mt-2"><VersionReferences title={uiText("保留", "Kept")} values={value.retention.keep}/>{value.retention.dependency_actions.filter(action => action.status === 'ready').map((action, index) => <p key={index} className="text-sm text-ink-2"><span className="mr-2">{action.owner.month} {archiveVersionLabel(action.owner.archive, uiText)}</span>{action.detail}</p>)}</div>

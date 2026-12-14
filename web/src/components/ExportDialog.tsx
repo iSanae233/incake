@@ -2,28 +2,6 @@ import { useI18n } from "../i18n"
 import { reportLanguage, reportTableTitle } from '../lib/reportLanguage'
 import { archiveVersionLabel } from '../lib/archivePresentation'
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import { useEffect, useState } from 'react'
 
 import { reportsApi, exportReportsDownload } from '../api/reports'
@@ -42,9 +20,6 @@ import {
 } from './ui/dialog'
 import { Input } from './ui/input'
 
-
-
-
 const TABLE_ORDER: ExportTable[] = ['bs', 'is', 'cf', 'equity', 'balances', 'rates', 'journal', 'registers']
 
 interface Err {
@@ -62,9 +37,6 @@ function errOf(e: ApiError): Err {
            options: b.options, currencies: b.currencies, accounts: b.accounts }
 }
 
-
-
-
 function FieldError({ text }: { text: string }) {
   return (
     <p {...formErrorAttrs}
@@ -80,7 +52,7 @@ export function ExportButton({ mode, month, from, to, disabled, view, initialTab
   month: string
   from: string
   to: string
-   
+
   disabled?: boolean
   view?: ExportView
   initialTables?: ExportTable[]
@@ -112,11 +84,10 @@ function ExportDialog({ open, onOpenChange, mode, month, from, to, view, initial
   initialTables?: ExportTable[]
 }) {
   const { t: uiText, locale } = useI18n()
-   
+
   const [tables, setTables] = useState<ExportTable[]>(initialTables ?? TABLE_ORDER)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<Err | null>(null)
-  
 
   const [manual, setManual] = useState(false)
   const [path, setPath] = useState('')
@@ -130,8 +101,6 @@ function ExportDialog({ open, onOpenChange, mode, month, from, to, view, initial
     ...(mode === 'range' ? { range: { from, to } } : { month }),
   }
 
-   
-   
   useEffect(() => { setSaved(null); setGot(null); setErr(null) },
             [mode, month, from, to, tables, view?.layout, view?.basis, view?.asof, locale])
 
@@ -140,8 +109,6 @@ function ExportDialog({ open, onOpenChange, mode, month, from, to, view, initial
       ? old.filter((x) => x !== t)
       : TABLE_ORDER.filter((x) => x === t || old.includes(x))))
   }
-
-  
 
   const run = (fn: () => Promise<unknown>) => {
     setBusy(true)
@@ -152,32 +119,29 @@ function ExportDialog({ open, onOpenChange, mode, month, from, to, view, initial
       .catch((e: unknown) => {
         if (e instanceof ApiError) {
           setErr(errOf(e))
-           
-           
+
           toastUnexpectedFailure(e, uiText('没导出成', 'Export failed'))
         } else {
-          setErr({ status: 0, detail: uiText('暂时无法导出，请重试。', 'Export unavailable. Try again.') })
+          setErr({ status: 0, detail: uiText('导出失败，请重试。', 'Export failed. Try again.') })
         }
       })
       .finally(() => setBusy(false))
   }
 
-   
   const saveTo = (target: string) => run(() =>
     reportsApi.exportReports({ ...period, save_to: target })
       .then((r) => { setSaved(r); setGot(null) }))
 
-   
   const pickAndSave = async () => {
     setBusy(true)
     const r = await pickSavePath(suggested)
     if (r.ok) { saveTo(r.path); return }
     setBusy(false)
-    if (r.reason === 'cancelled') return           
+    if (r.reason === 'cancelled') return
     setSaved(null)
     setGot(null)
     if (r.reason === 'unavailable') { setManual(true); return }
-    setErr({ status: 0, detail: uiText('暂时无法打开另存为，请重试。', 'Could not open Save As. Try again.') })
+    setErr({ status: 0, detail: uiText('无法打开保存窗口，请重试。', 'Could not open the save dialog. Retry.') })
   }
 
   const download = () => run(() =>
@@ -186,12 +150,10 @@ function ExportDialog({ open, onOpenChange, mode, month, from, to, view, initial
   const fieldErr = (f: string) =>
     (err && err.field === f ? err.detail : null)
   const pathError = fieldErr('save_to')
-   
+
   const inlineFields = ['month', 'range', 'tables', 'save_to', 'layout', 'basis', 'asof']
   const topErr = err && (!err.field || !inlineFields.includes(err.field)) ? err.detail : null
 
-   
-   
   const body = useScrollToFirstError(err)
 
   return (
@@ -201,8 +163,6 @@ function ExportDialog({ open, onOpenChange, mode, month, from, to, view, initial
           <DialogTitle>{uiText("导出报表", "Export reports")}</DialogTitle>
         </DialogHeader>
 
-        {
-}
         <form {...enterSubmits(() => saveTo(path.trim()),
                                !manual || busy || !path.trim() || tables.length === 0)}
               className="contents">
@@ -258,7 +218,7 @@ function ExportDialog({ open, onOpenChange, mode, month, from, to, view, initial
                      aria-invalid={!!pathError || undefined}
                      onChange={(e) => setPath(e.target.value)} />
               <p className="mt-1 mb-0 text-min text-ink-3">
-                {uiText("浏览器无法选位置：填完整路径，或直接下载。", "Enter a full path or download the file directly.")}
+                {uiText("填写完整路径，或直接下载。", "Enter a full path or download.")}
               </p>
               {pathError && <FieldError text={pathError} />}
             </div>
@@ -291,10 +251,7 @@ function ExportDialog({ open, onOpenChange, mode, month, from, to, view, initial
                   onClick={() => onOpenChange(false)}>
             {saved || got ? uiText("完成", "Done") : uiText("取消", "Cancel")}
           </Button>
-          {
 
-
-}
           {manual ? (
             <>
               <Button type="button" variant="outline" disabled={tables.length === 0}
@@ -321,7 +278,6 @@ function ExportDialog({ open, onOpenChange, mode, month, from, to, view, initial
   )
 }
 
- 
 function SavedReceipt({ r }: { r: ExportSaved }) {
   const { t: uiText } = useI18n()
   return (

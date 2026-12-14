@@ -4,12 +4,12 @@ interface NativeIdentity { provider: string; instance: string; event: string; na
 interface SourceRecordKey { record_id: string; source_instance_id: string; content_revision: string; native_identity?: NativeIdentity }
 interface QueueItemKey { item_id: string; members: string[]; merge_version: string; content_revision: string }
 interface VoucherKey { voucher_id: string; month: string; source: string; content_revision: string; queue_item_id: string | null }
- 
+
 interface IdentityManifest {
   schema: 'ledger.identity.v1'; producer_version: string; input_revision: string
   source_records: SourceRecordKey[]; queue_items: QueueItemKey[]; vouchers: VoucherKey[]
 }
- 
+
 function lexical(a:string,b:string) {
   const left=[...a],right=[...b]
   for(let i=0;i<Math.min(left.length,right.length);i++){const d=left[i]!.codePointAt(0)!-right[i]!.codePointAt(0)!;if(d)return d}

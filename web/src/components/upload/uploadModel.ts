@@ -13,15 +13,12 @@ export const fileFormats = (ext: string[]) => ext.map(e => e.replace(/^\./, '').
 export const acceptsFile = (name: string, ext: string[]) =>
   ext.some(e => name.toLowerCase().endsWith('.' + e.replace(/^\./, '').toLowerCase()))
 
- 
 export function bytes(n: number, locale: Locale): string {
   return `${n.toLocaleString(locale)} ${locale === 'en' ? 'bytes' : '字节'}`
 }
 
- 
 export const when = (mtime: number, locale: Locale) => new Date(mtime * 1000).toLocaleString(locale)
 
- 
 export const chanKey = (c: UploadChannelRow) => c.community_csv
   ? JSON.stringify([c.id, c.slot, c.account_id, c.format_id])
   : c.account_id || `${c.id}|${c.slot ?? ''}`
@@ -30,35 +27,24 @@ export const fileOwnerId = (channels: UploadChannelRow[], name: string) => {
   return matches.length === 1 ? matches[0]!.account_id ?? undefined : undefined
 }
 
-
-
-
 const readable = (f: IdentifyFile) => f.reason.code === 'ok'
 export const unreadable = (f: IdentifyFile) => !readable(f)
 
-
-
 export const isBill = (f: IdentifyFile) => f.role !== 'enrichment'
 
- 
 export type HostedIdentify = {
-   
+
   result: IdentifyResult | null
-   
+
   recheck: boolean
-   
+
   rerun?: string
 }
-
-
 
 export const setupFieldHref = (channel?: string) =>
   `${BASE}/setup#${channel ? `field-${channel}` : 'setup-fields'}`
 
-
-
 export type Pickers = Map<string, () => void>
-
 
 export function uploadSourceOwners(uploads: UploadMonthState, directory?: SourceDirectory | null) {
   const sourceOwners = new Map<string, string>()

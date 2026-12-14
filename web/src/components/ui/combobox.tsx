@@ -15,7 +15,6 @@ import { ChevronDownIcon, XIcon, CheckIcon } from "lucide-react"
 
 const Combobox = ComboboxPrimitive.Root
 
-
 function ComboboxTrigger({
   className,
   children,
@@ -203,25 +202,6 @@ function ComboboxEmpty({ className, ...props }: ComboboxPrimitive.Empty.Props) {
     />
   )
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 function ComboboxHighlight({ text, query }: { text: string; query: string }) {
   const q = query.trim()

@@ -2,7 +2,6 @@ import { JournalText } from '../JournalText'
 import type { SourceSummary } from '../../api/correctionTypes'
 import { Amount } from '../Amount'
 
- 
 export function SourceSummaryText({ value, label, accountNames }: {
   value: string | SourceSummary
   label: string

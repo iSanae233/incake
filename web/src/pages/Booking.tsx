@@ -1,73 +1,3 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import { accountRootLabel } from '../lib/ledgerLanguage'
 import { useI18n } from "../i18n"
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
@@ -126,7 +56,6 @@ const BLANK = {
   date: '', note: '',
 }
 
- 
 function fieldOf(e: ApiError): string | null {
   const b = e.body as { field?: string } | null
   return b && typeof b === 'object' ? (b.field ?? null) : null
@@ -142,13 +71,12 @@ function WorkspaceBooking() {
   const accountTarget = useQueryParam('account')
   const [st, setSt] = useState<BookingState | null>(null)
   const treeRead = useRead('/api/accounts/tree', accountsApi.accountsTree)
-   
+
   const [month, setMonth] = useState('')
-   
+
   const durables = useRead(month ? null : '/api/durables', policyApi.durables)
   const items = !durables.busy && !durables.failure ? durables.data?.items : undefined
   const balanceMonth = useRef(month); balanceMonth.current = month
-  
 
   const [bal, setBal] = useState<BalancesResp | null>(null)
   const [balErr, setBalErr] = useState<string | null>(null)
@@ -180,7 +108,7 @@ function WorkspaceBooking() {
     let alive = true
     setBal(null)
     setBalErr(null)
-     
+
     accountsApi.balances(month || undefined)
       .then((d) => { if (alive) setBal(d) })
       .catch((e: ApiError) => { if (alive) setBalErr(e.detail) })
@@ -225,22 +153,20 @@ function WorkspaceBooking() {
   )
 }
 
-
-
 function Result({ r }: { r: SaveResult }) {
   const { t: uiText } = useI18n()
   if (r.mode === 'written') {
     return (
       <Alert tone="ok">
-        {uiText("已写入", "Saved")} <code>{r.path}</code>（{r.count} {uiText("条，", "items,")}
-        {r.status === 'created' ? uiText("新建", "Create") : uiText("整块重写", "Replace account block")}）。
+        {uiText("已保存到", "Saved to")} <code>{r.path}</code>{' '}
+        {r.status === 'created' ? uiText(`新增 ${r.count} 条`, `${r.count} added`) : uiText(`已替换整组记录，共 ${r.count} 条`, `Replaced the full set of ${r.count} entries`)}
       </Alert>
     )
   }
   return (
     <div className="flex flex-col gap-2.5">
       <Alert tone="warn">
-        <code>{r.path}</code> {uiText("是手工维护的文件，不自动写入。贴入一次后即可自动写入。", "is maintained manually. Paste this block once to enable automatic updates.")}
+        {uiText("将以下内容粘贴到", "Paste the text below into")} <code>{r.path}</code>{uiText("，以后可自动保存。", " to enable automatic updates.")}
       </Alert>
       <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-all rounded-input
                        border border-line bg-bg-neutral p-3.5 font-mono text-min leading-relaxed text-ink-2">
@@ -249,14 +175,12 @@ function Result({ r }: { r: SaveResult }) {
       <div>
         <Button size="sm" variant="outline"
                 onClick={() => navigator.clipboard?.writeText(r.snippet ?? '')}>
-          {uiText("复制片段", "Copy snippet")}
+          {uiText("复制内容", "Copy text")}
         </Button>
       </div>
     </div>
   )
 }
-
- 
 
 function AccountsTab({
   st, tree, treeError, retryTree, items, durableNotice, accountTarget, bal, balErr, month, onMonth, onSaved,
@@ -311,7 +235,7 @@ function AccountsTab({
     })
     return () => { current = false }
   }, [vocabRequest])
-   
+
   const [open, setOpen] = useState(Boolean(card && requestedProduct === 'credit_card') || requestedProduct === 'deposit')
   useEffect(() => {
     if (requestedProduct === 'credit_card' || requestedProduct === 'deposit')
@@ -340,7 +264,6 @@ function AccountsTab({
   }
 
   const allowedSides = (['exp', 'inc'] as const).filter(side => Boolean(vocab?.[side].length))
-  
 
   const register = (cn_l1: string, node?: TreeNode) => {
     if (!vocab || !allowedSides.length || node && (!node.side || !vocab[node.side].includes(cn_l1))) return
@@ -382,7 +305,7 @@ function AccountsTab({
 
       <Section id="booking-new">
         {requestedProduct === 'credit_card' && !card &&
-          <Alert tone="warn">{uiText('此账本没有可用的信用卡登记选项。', 'Credit card setup is unavailable in this ledger.')}</Alert>}
+          <Alert tone="warn">{uiText('此账本无法登记信用卡。', 'Credit card setup unavailable for this ledger.')}</Alert>}
         <div>
           <SectionHead title={uiText("高级登记", "Advanced setup")}>
             <Button size="sm" variant="outline" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
@@ -393,7 +316,7 @@ function AccountsTab({
 
         {!open && !pending.length && !res ? null : (
           <SectionBody className="flex flex-col gap-3">
-            {!st.writable.accounts && <p className="m-0 text-min text-ink-3">{uiText("手工维护的账本会生成登记片段。", "For a manual ledger, you will receive text to paste.")}</p>}
+            {!st.writable.accounts && <p className="m-0 text-min text-ink-3">{uiText("保存后需手动粘贴。", "Paste the text manually after saving.")}</p>}
             {err && !['account','currencies','cn_l1','date'].includes(errField ?? '') && <Alert tone="bad">{err}</Alert>}
 
             <form ref={formRef} {...enterSubmits(() => save([form]), !ready || busy)}
@@ -458,7 +381,7 @@ function AccountsTab({
               </Field>
               <details className="sm:col-span-2 lg:col-span-3">
                 <summary className="w-fit cursor-pointer rounded-input text-sm text-ink-2 focus-visible:ring-3 focus-visible:ring-bright">{uiText("科目命名规则", "Account naming rules")}</summary>
-                <p className="mt-2 mb-0 text-min text-ink-3">{uiText("科目名以 Assets/Liabilities/Equity/Income/Expenses 开头，各段首字母大写；一级科目必填。", "Start with Assets, Liabilities, Equity, Income or Expenses. Capitalize each segment and select an account group.")}</p>
+                <p className="mt-2 mb-0 text-min text-ink-3">{uiText("首段用 Assets、Liabilities、Equity、Income 或 Expenses。各段首字母大写。", "Start with Assets, Liabilities, Equity, Income or Expenses. Capitalize each segment.")}</p>
               </details>
               <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-3">
                 <Button type="submit" loading={busy} disabled={!ready}>{uiText("保存科目", "Save account")}</Button>
@@ -516,16 +439,11 @@ function AccountsTab({
   )
 }
 
- 
-
-
-
 interface TreeCtx {
-   
+
   rows: Map<string, BookAccount>
-   
+
   items: Map<string, DurableItem>
-  
 
   bal: BalancesResp | null
   subjects: Map<string, RegistryAccount>
@@ -539,14 +457,6 @@ interface TreeCtx {
 function Caret({ open }: { open: boolean }) {
   return <CollapseChevron open={open} className="size-4 text-ink-3" />
 }
-
-
-
-
-
-
-
-
 
 function itemAmount(n: TreeNode, item: DurableItem | undefined) {
   if (!item) return null
@@ -565,27 +475,15 @@ const COL = {
 
 const TRAIL = 'pr-1 @min-[60rem]/tree:pr-75'
 
-
-
-
-
-
-
-
-
-
-
 function hasAmount(n: TreeNode): n is TreeNode & { account: string } {
   return Boolean(n.account) && n.structural !== true
 }
 
-
-
 function Node({ n, l1, itemId, ctx }: {
   n: TreeNode
-   
+
   l1: string
-   
+
   itemId?: string | null
   ctx: TreeCtx
 }) {
@@ -601,8 +499,6 @@ function Node({ n, l1, itemId, ctx }: {
   const own = n.account_id ? ctx.subjects.get(n.account_id) : undefined
   const counterparty = own?.directory?.kind === 'counterparty'
   const actions = own && <AccountActionButtons a={own} onAct={what => ctx.onAct(own.id, what)} />
-
-  
 
   const structural = n.structural === true
 
@@ -642,13 +538,9 @@ function Node({ n, l1, itemId, ctx }: {
       <span className={COL.ccy}>
         {!itemBranch && !structural && row && row.currencies.length === 1 ? row.currencies[0] : ''}
       </span>
-      {
 
-}
       <span className={COL.date} title={row?.technical_open && row.date === null ? uiText("未提供实际启用日", "Actual start date unavailable") : undefined}>{row && !itemBranch ? row.date ?? '—' : ''}</span>
-      {
 
-}
       <span className={COL.amount}>
         {hasAmount(n) && (itemBranch
           ? <span className="text-right text-min font-num text-ink tnum">{fromLedger ?? '—'}</span>
@@ -657,17 +549,13 @@ function Node({ n, l1, itemId, ctx }: {
       <span className={COL.badge}>
         {n.closed && <Badge variant="mut">{uiText("已停用", "Inactive")}</Badge>}
       </span>
-      {
 
-}
       <span className={COL.act}>
         {counterparty ? <span className="hidden items-center gap-0.5 sm:flex">{actions}</span> : actions}
       </span>
     </span>
   )
 
-   
-   
   return (
     <li data-booking-target-branch={focused || undefined}>
       {kids.length > 0 ? (
@@ -689,9 +577,6 @@ function Node({ n, l1, itemId, ctx }: {
         {actions}
       </div>}
 
-      {
-
-}
       {hasAmount(n) && !itemBranch && (
         <span className={`block ${TRAIL}`}>
           <CcyBreakdown account={n.account} root={n.root} bal={ctx.bal} />
@@ -744,11 +629,11 @@ function AccountTree({
   balErr: string | null
   vocab: Vocab | null
   monthFilter: React.ReactNode
-   
+
   basisNote?: string | null
   onCreateCounter?: (trigger: HTMLButtonElement) => void
   onRegister: (cn_l1: string, node?: TreeNode) => void
-   
+
   onChanged: () => void
 }) {
   const { t: uiText } = useI18n()
@@ -808,16 +693,14 @@ function AccountTree({
         {accountTarget && tree && !focusPath.length && <p role="status" className="m-0 text-sm text-ink-2">{uiText("该科目已无法定位。", "Account not found.")}</p>}
         {!nodes.length ? (
           !treeError && <p className="m-0 py-8 text-center text-sm text-ink-3">
-            {tree ? uiText("这本账还没有任何科目。", "This ledger has no accounts yet.") : uiText("正在读科目层级…", "Loading account hierarchy…")}
+            {tree ? uiText("暂无科目。", "No accounts yet.") : uiText("正在加载科目…", "Loading accounts…")}
           </p>
         ) : (
           <div className="@container/tree min-w-0">
           <ul className="m-0 min-w-0 list-none p-0">
             {nodes.map((n, i) => (
               <li key={`${n.root}:${n.label}`}>
-                {
 
-}
                 {n.root !== nodes[i - 1]?.root && (
                   <div className={`pb-2 text-min font-bold text-ink-2 ${i === 0 ? '' : 'mt-7'}`}>
                     {accountRootLabel(n.root, ROOT_CN[n.root] ?? n.root_cn, uiText)}
@@ -832,9 +715,6 @@ function AccountTree({
           </div>
         )}
 
-        {
-
-}
         {durableNotice}
         {balErr ? (
           <p className="mt-4 mb-0 text-tiny leading-notes text-warn">
@@ -845,7 +725,7 @@ function AccountTree({
             <BalanceBasisNote bal={bal} className="mt-4" />
             {bal && historical && (
               <p className="mt-1 mb-0 text-tiny leading-notes text-ink-3">
-                {uiText("所选月份不提供逐件资产金额。", "Individual asset values are unavailable for this month.")}
+                {uiText("本月无单项资产金额。", "Individual values unavailable for this month.")}
               </p>
             )}
           </>
@@ -858,8 +738,6 @@ function AccountTree({
   )
 }
 
-
-
 function DeletedList({ deleted }: { deleted: BookingState['deleted'] }) {
   const { t: uiText } = useI18n()
   const [open, setOpen] = useState(false)
@@ -868,10 +746,9 @@ function DeletedList({ deleted }: { deleted: BookingState['deleted'] }) {
 
   return (
     <Section id="booking-deleted">
-      <SectionHead title={uiText("已删除账户（备查）", "Deleted accounts")}
-                   meta="历史不变，仅从列表移除">
+      <SectionHead title={uiText("已删除账户", "Deleted accounts")}>
         <Button size="sm" variant="secondary" onClick={() => setOpen((o) => !o)}>
-          {open ? uiText("收起", "Collapse") : `展开（${deleted.length}）`}
+          {open ? uiText("收起", "Collapse") : uiText(`展开（${deleted.length}）`, `Show (${deleted.length})`)}
         </Button>
       </SectionHead>
       <Collapse open={open}>
@@ -909,8 +786,6 @@ function DeletedList({ deleted }: { deleted: BookingState['deleted'] }) {
   )
 }
 
- 
-
 const BLANK_ROW = {
   account: '', pad_date: '', balance_date: '', amount: '', currency: '', note: '',
 }
@@ -941,7 +816,7 @@ function OpeningTab({ st, onSaved }: { st: BookingState; onSaved: () => void }) 
   return (
     <Section id="booking-opening">
       <div className="flex flex-col gap-3">
-        {!st.writable.opening && <p className="m-0 text-sm text-ink-3">{uiText("手工维护账本，保存时提供登记片段。", "For manual ledgers, saving generates text to paste.")}</p>}
+        {!st.writable.opening && <p className="m-0 text-sm text-ink-3">{uiText("保存后需手动粘贴。", "Paste the text manually after saving.")}</p>}
         {err && <Alert tone="bad">{err}</Alert>}
         <div className={`hidden gap-3 text-min text-ink-3 xl:grid ${OPENING_COLUMNS}`} aria-hidden="true">
           <span>{uiText("科目", "Account")}</span><span>{uiText("金额", "Amount")}</span><span>{uiText("币种", "Currency")}</span><span>{uiText("补差日期", "Balance adjustment date")}</span><span>{uiText("核对日期", "Reconciliation date")}</span><span>{uiText("备注", "Note")}</span>
@@ -1004,8 +879,6 @@ function OpeningTab({ st, onSaved }: { st: BookingState; onSaved: () => void }) 
   )
 }
 
- 
-
 function PolicyTab({ st, onSaved }: { st: BookingState; onSaved: () => void }) {
   const { t: uiText } = useI18n()
   const [month, setMonth] = useState('')
@@ -1029,7 +902,7 @@ function PolicyTab({ st, onSaved }: { st: BookingState; onSaved: () => void }) {
       <div className="flex flex-col gap-3">
         {err && (
           <Alert tone={errField === 'policy' ? 'warn' : 'bad'}>
-            {errField === 'policy' ? uiText("会计政策未通过校验，不能拿它确定口径：", "Accounting policies failed validation: ") : ''}{err}
+            {errField === 'policy' ? uiText("会计政策有误：", "Accounting policies failed validation: ") : ''}{err}
           </Alert>
         )}
 
@@ -1042,12 +915,12 @@ function PolicyTab({ st, onSaved }: { st: BookingState; onSaved: () => void }) {
               <dd className="m-0">{uiText("已确定", "Confirmed")}{g.drifted && <span className="ml-2 text-min text-warn">{uiText("当前政策有调整", "Current policy changed")}</span>}</dd>
             </dl>
             {g.drift_locked.length > 0 && <Alert tone="warn">
-              <span className="mr-2 font-bold">{uiText("口径需核对", "Review accounting basis")}</span>{g.drift_locked.map(d => d.key).join('、')}
+              <span className="mr-2 font-bold">{uiText("请核对建账政策", "Review accounting basis")}</span>{g.drift_locked.map(d => d.key).join('、')}
             </Alert>}
             <a href="/app/policy" className="w-fit rounded-input text-sm text-forest underline underline-offset-4 focus-visible:ring-3 focus-visible:ring-bright">{uiText("查看会计政策", "View accounting policies")}</a>
             {g.sha256 && <details>
-              <summary className="w-fit cursor-pointer rounded-input text-sm text-ink-2 focus-visible:ring-3 focus-visible:ring-bright">{uiText("口径依据", "Supporting policy")}</summary>
-              <p className="mt-2 mb-0 flex flex-wrap gap-x-3 text-min text-ink-3"><span>{uiText("口径版本", "Policy version")}</span><code>{g.sha256.slice(0, 16)}…</code></p>
+              <summary className="w-fit cursor-pointer rounded-input text-sm text-ink-2 focus-visible:ring-3 focus-visible:ring-bright">{uiText("建账政策版本", "Opening policy version")}</summary>
+              <p className="mt-2 mb-0 flex flex-wrap gap-x-3 text-min text-ink-3"><span>{uiText("政策版本", "Policy version")}</span><code>{g.sha256.slice(0, 16)}…</code></p>
             </details>}
           </>
         ) : (
@@ -1058,11 +931,11 @@ function PolicyTab({ st, onSaved }: { st: BookingState; onSaved: () => void }) {
               </Field>
               <Button disabled={g.policy_missing || !MONTH_RE.test(month)}
                       loading={busy} onClick={freeze}>
-                {uiText("确定口径", "Confirm accounting basis")}
+                {uiText("确认建账政策", "Confirm accounting basis")}
               </Button>
             </div>
             {g.policy_missing ? <a href="/app/policy" className="w-fit text-sm text-forest underline underline-offset-4">{uiText("先设置会计政策", "Set accounting policies first")}</a>
-              : <p className="m-0 text-min text-ink-3">{uiText("确认后锁定建账口径", "Confirmation locks the opening basis")}</p>}
+              : <p className="m-0 text-min text-ink-3">{uiText("确认后锁定建账政策", "Confirmation locks the opening policies")}</p>}
           </>
         )}
       </div>

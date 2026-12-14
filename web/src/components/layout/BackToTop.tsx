@@ -1,12 +1,3 @@
-
-
-
-
-
-
-
-
-
 import { useI18n } from "../../i18n"
 import { useEffect, useState } from 'react'
 import { ArrowUp } from 'lucide-react'
@@ -20,7 +11,7 @@ export function BackToTop() {
   useEffect(() => {
     const on = () => setShow(window.scrollY > window.innerHeight)
     on()
-     
+
     window.addEventListener('scroll', on, { passive: true })
     window.addEventListener('resize', on)
     return () => {

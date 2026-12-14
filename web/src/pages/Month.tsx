@@ -1,6 +1,5 @@
 import { monthStepLabel, monthStatusLabel, monthActionLabel } from '../lib/workflowLanguage'
 
-
 import { useI18n } from "../i18n"
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { readContext, subscribeReads } from '../api/readCache'
@@ -118,20 +117,20 @@ function MonthWorkflowPage({ month, months }: Parameters<typeof MonthPage>[0]) {
       <Section>
         <SectionHead title={month}>{monthHistory}</SectionHead>
         <Banner tone="bad">
-          {uiText("流程指引未能读取，不能执行任务。", "Could not load the next steps. Tasks are unavailable.")}
+          {uiText("无法加载月结步骤。", "Could not load closing steps.")}
           <Button
             variant="outline"
             onClick={() => {
               void reload()
             }}
           >
-            {uiText("重新读取流程", "Reload steps")}
+            {uiText("重新加载", "Reload")}
           </Button>
         </Banner>
         {runDetails}
       </Section>
     )
-   
+
   const showingRun = liveTask || readingResult
   const waitingHere = showingRun && !log.unverified && (runView == null || runView === view)
   const steps = showingRun ? workflow.steps.map(step => step.primary_action === 'view_run'
@@ -158,7 +157,7 @@ function MonthWorkflowPage({ month, months }: Parameters<typeof MonthPage>[0]) {
       if (blocker.code === 'presentation_review_required') shownIssueDetails.push(blocker.detail)
     }
   }
-   
+
   const sourceSelectionRequired = view === 1 && statusBlockers.some(item => item.code === 'source_selection_required')
   const issueBlockers = statusBlockers.filter(item =>
     !(sourceSelectionRequired && item.code === 'source_selection_required') && !shownIssueDetails.includes(item.detail))
@@ -255,7 +254,7 @@ function MonthWorkflowPage({ month, months }: Parameters<typeof MonthPage>[0]) {
             <div className="flex flex-wrap items-center gap-2 text-sm text-warn">
               <span>{reviewIssue.message}</span>
               <Button size="sm" variant="outline" onClick={() => locateReview()}>
-                {uiText("定位未保存内容", "Find unsaved changes")}
+                {uiText("查看未保存的修改", "Find unsaved changes")}
               </Button>
             </div>
           )}
@@ -320,12 +319,12 @@ function MonthWorkflowPage({ month, months }: Parameters<typeof MonthPage>[0]) {
         <section data-month-view={2} className="space-y-3" aria-label={uiText('恢复入账', 'Resume posting')}>
           <h1 className="m-0 text-body font-bold">{month} {uiText('入账未完成', 'Posting interrupted')}</h1>
           <p className="m-0 text-sm">{recovery.action === 'apply'
-            ? uiText('重新入账会先恢复上次记录，再核验已保存的确认。', 'Reposting first restores the previous records and checks saved decisions.')
+            ? uiText('重新入账前会恢复上次记录，核对已确认的内容。', 'Reposting restores prior records and checks saved decisions.')
             : recovery.detail}</p>
           {primaryButton}
         </section>
       )}
-      { }
+
       {!issued && (!recovery || (reviewIssue && reviewIssue.kind !== 'loading' && reviewIssue.target !== 'month-review-issues'))
         && (view === 2 || visited.has(2) && lastReviewEpoch.current === epoch) && (
         <div hidden={view !== 2 || waitingHere} data-month-view={2} inert={view !== 2 || executionLocked}>
@@ -379,15 +378,15 @@ function MonthWorkflowPage({ month, months }: Parameters<typeof MonthPage>[0]) {
           )}
           {st.first_close_hint && !hintDismissed && (
             <details className="mt-4 text-sm">
-              <summary className="cursor-pointer font-bold">{uiText("首次结账前：核对存量资产", "Before the first close, check existing balances")}</summary>
-              <p>{uiText("现金、房产、贷款等账单外资产需先登记。", "Register cash, property, loans and other items outside statements first.")}</p>
-              <p>
-                {uiText("已登记的大件：", "Registered assets: ")}{st.first_close_hint.durables_count} {uiText("件；期初余额：", "items. Opening balances: ")}
-                {st.first_close_hint.has_opening ? uiText("已经填过", "Entered") : uiText("还没填", "Not entered")}。
+              <summary className="cursor-pointer font-bold">{uiText("首次结账前核对期初余额", "Check opening balances before the first close")}</summary>
+              <p>{uiText("核对账单外的现金、房产和贷款。", "Check cash, property and loans missing from statements.")}</p>
+              <p className="flex flex-wrap gap-x-5 gap-y-1">
+                <span>{uiText("已登记大件", "Registered assets")} {st.first_close_hint.durables_count}</span>
+                <span>{uiText("期初余额", "Opening balances")} {st.first_close_hint.has_opening ? uiText("已填", "Entered") : uiText("未填", "Not entered")}</span>
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" onClick={() => go(`${BASE}/booking`)}>
-                  {uiText("去建账登记", "Set up opening balances")}
+                  {uiText("建账登记", "Set up opening balances")}
                 </Button>
                 <Button
                   size="sm"
@@ -453,13 +452,13 @@ function MonthWorkflowPage({ month, months }: Parameters<typeof MonthPage>[0]) {
             <DialogTitle>{uiText("离开当前月份？", "Leave this month?")}</DialogTitle>
           </DialogHeader>
           <p className="text-sm">{navigation.leaveIssue?.kind === 'saving'
-            ? navigation.leaveIssue.message : uiText("离开后会放弃尚未保存的修改。", "You will lose unsaved changes.")}</p>
+            ? navigation.leaveIssue.message : uiText("未保存的修改将丢失。", "You will lose unsaved changes.")}</p>
           <DialogFooter>
             <Button variant="outline" onClick={() => navigation.cancelLeave()}>
               {uiText("继续编辑", "Keep editing")}
             </Button>
             {navigation.leaveIssue?.kind !== 'saving' &&
-              <Button onClick={navigation.discardAndLeave}>{uiText("放弃本地输入并离开", "Discard changes and leave")}</Button>}
+              <Button onClick={navigation.discardAndLeave}>{uiText("放弃修改并离开", "Discard changes and leave")}</Button>}
           </DialogFooter>
         </DialogContent>
       </Dialog>

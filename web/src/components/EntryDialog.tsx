@@ -2,9 +2,6 @@ import { manualKindLabel } from '../lib/ledgerLanguage'
 import { useI18n } from "../i18n"
 import { formatSourceAmount } from '../lib/presentation/amount'
 
-
-
-
 import { useEffect, useRef, useState } from 'react'
 import type { VoucherRef } from '../api/contracts/voucherReference'
 import { readContext } from '../api/readCache'
@@ -39,27 +36,19 @@ import {
   DialogTitle,
 } from './ui/dialog'
 
- 
-
- 
-
 interface Failure {
-   
-  detail: string
-   
-  field?: string
-   
-  options?: EntryOption[]
-  
 
+  detail: string
+
+  field?: string
+
+  options?: EntryOption[]
 
   reason?: 'conflict' | 'busy'
-   
+
   latestVersion?: string
   latestEntry?: unknown
 }
-
-
 
 function toFailure(e: ApiError): Failure {
   if (e.status === 400) {
@@ -76,7 +65,7 @@ function toFailure(e: ApiError): Failure {
         latestEntry: b.entry,
       }
     }
-     
+
     return { detail: e.detail, reason: 'busy' }
   }
   return { detail: e.detail }
@@ -90,7 +79,7 @@ function closedMonths(r: EntryWriteResult): string[] | null {
 function ClosedMonthDone({ months, onClose }: { months: string[]; onClose: () => void }) {
   const { t: uiText } = useI18n()
   return <div className="flex flex-col items-start gap-3">
-    <Banner tone="ok">{uiText("已保存记录。", "Saved.")}{months.length > 0 && <div className="mt-1 text-min tnum">
+    <Banner tone="ok">{uiText("已保存。", "Saved.")}{months.length > 0 && <div className="mt-1 text-min tnum">
       {uiText("涉及月份", "Months affected")} {months.join('、')}
     </div>}</Banner>
     <Button size="sm" onClick={onClose}>{uiText("知道了", "Got it")}</Button>
@@ -107,7 +96,6 @@ function Alert({ tone, children }: {
   )
 }
 
- 
 function FailureBanner({ f, onRefresh }: {
   f: Failure; onRefresh: () => void
 }) {
@@ -117,8 +105,7 @@ function FailureBanner({ f, onRefresh }: {
       <Alert tone="bad">
         <div>{f.detail}</div>
         <div className="mt-2 text-min">
-          {uiText("现在的版本是", "Current version")} <span className="tnum">{f.latestVersion ?? '—'}</span>
-          {uiText("——请先看最新内容，再决定要不要照旧改。", "Review the latest entry before editing.")}
+          {uiText("当前版本", "Current version")} <span className="tnum">{f.latestVersion ?? '—'}</span>
         </div>
         <LatestEntry entry={f.latestEntry} />
         <Button size="sm" variant="outline" className="mt-2" onClick={onRefresh}>
@@ -133,7 +120,6 @@ function FailureBanner({ f, onRefresh }: {
   return <Alert tone="bad">{f.detail}</Alert>
 }
 
- 
 function LatestEntry({ entry }: { entry: unknown }) {
   if (!entry || typeof entry !== 'object') return null
   const rows = Object.entries(entry as Record<string, unknown>).filter(([key, value]) =>
@@ -150,18 +136,6 @@ function LatestEntry({ entry }: { entry: unknown }) {
     </dl>
   )
 }
-
- 
- 
- 
- 
- 
- 
-
-
- 
-
-
 
 const today = () => {
   const d = new Date()
@@ -207,7 +181,7 @@ function NewEntryDialog({ open, onOpenChange, onDone, onPosted }: {
   const saving = useRef(false)
   const [pending, setPending] = useState<EntryAttempt | null>(null)
   const [changedReceipt, setChangedReceipt] = useState(false)
-   
+
   const [done, setDone] = useState<string[] | null>(null)
   const body = useScrollToFirstError(fail)
   const saveCorrection = useCorrectionIntent()
@@ -245,8 +219,6 @@ function NewEntryDialog({ open, onOpenChange, onDone, onPosted }: {
     && (!needCat || !!f.category)
     && (f.kind !== 'transfer' || !!f.toAccountId)
     && Boolean(disposition.data) && !disposition.busy && !disposition.error && optionsReady
-
-  
 
   const ready = pending ? !changedReceipt && pending.ledger === readContext() : isDouble ? doubleReady && Boolean(double.preview_token) : legacyReady
   const intoClosed = !pending && (isDouble ? doubleOptions.data : disposition.data)?.capabilities.manual_create_mode === 'correction'
@@ -331,7 +303,6 @@ function NewEntryDialog({ open, onOpenChange, onDone, onPosted }: {
       .finally(finish)
   }
 
-   
   const go = () => { if (ready && !busy) submit() }
 
   return (
@@ -339,10 +310,9 @@ function NewEntryDialog({ open, onOpenChange, onDone, onPosted }: {
       <DialogContent className={isDouble ? 'sm:max-w-2xl' : 'sm:max-w-lg'}>
         <DialogHeader>
           <DialogTitle>{uiText("记一笔", "Add transaction")}</DialogTitle>
-          {intoClosed && <DialogDescription>{uiText("这笔记录属于已结账月份，将作为凭证调整草稿保存。", "This period is closed. Your changes will be saved as a draft adjustment.")}</DialogDescription>}
+          {intoClosed && <DialogDescription>{uiText("已结账，将保存为凭证调整草稿。", "Period closed. Saves as an adjustment draft.")}</DialogDescription>}
         </DialogHeader>
 
-        { }
         <form {...enterSubmits(go, !ready || busy || !!done)}
               className="contents">
 
@@ -396,7 +366,7 @@ function NewEntryDialog({ open, onOpenChange, onDone, onPosted }: {
               rememberAttempt(null); setPending(null); onOpenChange(false); onDone()
             }}>{uiText('返回流水核对', 'Review transactions')}</Button> :
             <Button type="submit" disabled={!ready} loading={busy}>
-              {pending ? uiText('核对并重试原提交', 'Check and retry') : intoClosed ? uiText("保存更正草稿", "Save correction draft") : !isDouble && prepaid ? uiText("确认按月分摊", "Save monthly allocation") : uiText("记这一笔", "Save transaction")}
+              {pending ? uiText('核对并重试', 'Review and retry') : intoClosed ? uiText("保存更正草稿", "Save correction draft") : !isDouble && prepaid ? uiText("确认按月分摊", "Save monthly allocation") : uiText("记这一笔", "Save transaction")}
             </Button>}
           </DialogFooter>
         )}
@@ -407,8 +377,6 @@ function NewEntryDialog({ open, onOpenChange, onDone, onPosted }: {
   )
 }
 
- 
-
 export function EditEntryButton({ row, onDone }: { row: FeedRow; onDone: () => void }) {
   const { t: uiText } = useI18n()
   const protectedNote = isApprovedPurpose(row) || row.is_noncash === true
@@ -418,7 +386,6 @@ export function EditEntryButton({ row, onDone }: { row: FeedRow; onDone: () => v
     month={row.ym} source={row.source} edit label={uiText("调整该笔凭证", "Edit journal entry")} onChanged={onDone}/>
 }
 
- 
 export function LegacyManualVoidButton({ row, onDone }: {
   row: FeedRow; onDone: () => void
 }) {
@@ -435,17 +402,11 @@ export function LegacyManualVoidButton({ row, onDone }: {
   return <VoucherButton reference={current} edit action="manual_void" label={uiText("撤销记录", "Void entry")} onChanged={onDone}/>
 }
 
-
-
-
-
-
-
 export function WhyNoDelete() {
   const { t: uiText } = useI18n()
   return (
     <p className="m-0 text-tiny text-ink-3">
-      {uiText("原始账单保留；可用更正方式见凭证详情。", "The original statement is retained. See entry details for available corrections.")}
+      {uiText("保留原账单。更正方式见凭证详情。", "Original statement kept. See entry details for corrections.")}
     </p>
   )
 }

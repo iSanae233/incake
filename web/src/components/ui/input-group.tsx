@@ -13,12 +13,7 @@ function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="input-group"
       role="group"
       className={cn(
-         
-         
-         
-         
-         
-         
+
         "group/input-group relative flex h-10 w-full min-w-0 items-center rounded-input border border-input bg-field transition-colors outline-none has-disabled:bg-bg-neutral has-[[data-slot][aria-invalid=true]]:border-neg has-[[data-slot][aria-invalid=true]]:ring-3 has-[[data-slot][aria-invalid=true]]:ring-neg-bg aria-invalid:border-neg aria-invalid:ring-3 aria-invalid:ring-neg-bg has-[>[data-align=block-end]]:h-auto has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-start]]:h-auto has-[>[data-align=block-start]]:flex-col has-[>textarea]:h-auto has-[>[data-align=block-end]]:[&>input]:pt-3 has-[>[data-align=block-start]]:[&>input]:pb-3 has-[>[data-align=inline-end]]:[&>input]:pr-1.5 has-[>[data-align=inline-start]]:[&>input]:pl-1.5",
         transaction ? "h-8 text-sm has-[[data-slot=input-group-control]:focus-visible]:border-ink-2 has-[[data-slot=input-group-control]:focus-visible]:ring-3 has-[[data-slot=input-group-control]:focus-visible]:ring-form-focus"
           : "has-[[data-slot=input-group-control]:focus-visible]:border-forest has-[[data-slot=input-group-control]:focus-visible]:ring-3 has-[[data-slot=input-group-control]:focus-visible]:ring-bright",
@@ -123,8 +118,6 @@ function InputGroupText({ className, ...props }: React.ComponentProps<"span">) {
   )
 }
 
-
-
 function InputGroupInput({
   className,
   ...props
@@ -140,7 +133,6 @@ function InputGroupInput({
     />
   )
 }
-
 
 export {
   InputGroup,

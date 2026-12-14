@@ -1,26 +1,6 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import { REVERSAL_TAG, REVERSAL_WHY, TAG_CN, reversalCn, reversalParts } from '../api/labels'
 import { Badge } from './ui/badge'
 import { VoucherChip } from './VoucherChip'
-
-
 
 function hasReversal(tags: string): boolean {
   return splitTags(tags).some((t) => t.replace(/^#/, '') === REVERSAL_TAG)
@@ -34,20 +14,12 @@ function tagCn(t: string): string | undefined {
   return TAG_CN[t.replace(/^#/, '')]
 }
 
-
-
-
 export function tagText(tags: string): string {
   return splitTags(tags)
     .map((t) => (t.replace(/^#/, '') === REVERSAL_TAG ? reversalCn() : tagCn(t)))
     .filter(Boolean)
     .join(' ')
 }
-
-
-
-
-
 
 export function EntryTags({ tags, counterpartVoucher }: {
   tags: string
@@ -61,8 +33,7 @@ export function EntryTags({ tags, counterpartVoucher }: {
     <span className="inline-flex flex-wrap items-center gap-1.5">
       {reversal && (
         <Badge variant="mut" title={REVERSAL_WHY}>
-          {
-}
+
           {(() => {
             const { before, voucher, after } = reversalParts(counterpartVoucher)
             return voucher

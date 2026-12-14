@@ -100,7 +100,7 @@ def directory(root, queries, snapshot=None):
             continue
         formats.append({**row, 'provider': provider,
                         'can_remove': bool(row.get('installed_revision')) and key not in locked})
-    return dict(status=status, revision=snap['revision'], check_due=bool(snap.get('check_due')),
+    return dict(status=status, revision=snap['revision'],
                 formats=formats, accounts=_target_rows(root, queries))
 
 

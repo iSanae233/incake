@@ -60,9 +60,9 @@ export function N26StatementBalances({ month, statement, onConfirm, onChangeLink
         <TableCell className="text-right"><Amount raw={row.closing} unit={s.currency} /></TableCell>
       </TableRow>)}</TableBody>
     </Table>
-    {openingDiffers ? <p className="m-0 text-sm text-warn">{uiText("期初有差额。请核对上期银行结余和原期初凭证。", "Check the prior bank balance and opening entry.")}</p>
-      : closingDiffers && <p className="m-0 text-sm text-warn">{uiText("期末有差额。请核对本月银行交易及其入账金额。", "Check this month’s bank transactions and posted amounts.")}</p>}
-    {s.movements_agree === false && <p className="m-0 text-sm text-warn">{uiText("本期资金流水尚未核平，请对照本月进出账和原凭证。", "Compare this period’s inflows and outflows with the original entries.")}</p>}
+    {openingDiffers ? <p className="m-0 text-sm text-warn">{uiText("期初不符，请核对上期银行结余和期初凭证。", "Check the opening entry against the bank’s previous closing balance.")}</p>
+      : closingDiffers && <p className="m-0 text-sm text-warn">{uiText("期末不符，请核对本月流水和入账金额。", "Check this month’s bank transactions against posted amounts.")}</p>}
+    {s.movements_agree === false && <p className="m-0 text-sm text-warn">{uiText("资金未核平，请核对本月流水和凭证。", "Check this month’s transactions against the original entries.")}</p>}
     {conflicts.map(conflict => <section key={conflict.bank_row_id} aria-label={uiText("待核对的银行交易", "Bank transactions to review")}
       className="space-y-1.5 text-sm" data-n26-conflict>
       <h4 className="m-0 text-sm font-bold">{conflict.explicit_required
@@ -83,7 +83,7 @@ export function N26StatementBalances({ month, statement, onConfirm, onChangeLink
         </li>)}
       </ul>
       {conflict.explicit_required && conflict.candidates.length === 0 && !conflict.selected_voucher_ref &&
-        <p className="m-0 text-ink-3">{uiText('没有可选的原凭证，请核对本笔用途。', 'No original entry is available. Review this movement separately.')}</p>}
+        <p className="m-0 text-ink-3">{uiText('无可选凭证，请核对用途。', 'No eligible entries. Check the purpose.')}</p>}
       {savedLinks.filter(link => link.bank_row_id === conflict.bank_row_id).map(link =>
         <span key={link.bank_row_id}>{revoke(link)}</span>)}
       {conflict.selected_voucher_ref && onChangeLink && <Button type="button" variant="outline" size="sm"

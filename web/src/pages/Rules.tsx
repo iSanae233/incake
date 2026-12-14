@@ -20,9 +20,6 @@ import { useI18n } from '../i18n'
 const RULE_COLUMNS = 'sm:grid-cols-[minmax(0,2fr)_minmax(4.5rem,0.7fr)_minmax(0,1.5fr)_minmax(5rem,0.65fr)]'
 const RULE_TERM = 'mb-0.5 text-min text-ink-3 sm:sr-only'
 
-
-
-
 function conflictList(body: unknown): RuleList | null {
   const r = (body as RuleConflictBody | null)?.rules
   return r && Array.isArray(r.rules) ? r : null
@@ -69,7 +66,7 @@ export function RulesPage() {
         acceptRead('/api/rules', fresh)
         setStale(true)
       } else {
-        setCommandError(publicErrorMessage(error, t('删除未完成，请重新读取规则。', 'Removal failed. Reload the rules and try again.')))
+        setCommandError(publicErrorMessage(error, t('删除未完成，请刷新规则。', 'Removal incomplete. Reload the rules.')))
         rules.retry()
       }
     } finally {
@@ -85,7 +82,7 @@ export function RulesPage() {
         <div>
           <ReadNotice error={rules.error} retained={Boolean(d)} retry={rules.retry} />
           {commandError && <Banner tone="bad">{commandError}</Banner>}
-          {stale && <Banner tone="warn">{t('规则已更新，请重新选择要删除的规则。', 'The rules changed. Select the rule to remove again.')}</Banner>}
+          {stale && <Banner tone="warn">{t('规则已变更，请重新选择。', 'Rules changed. Select a rule again.')}</Banner>}
 
           {!d && rules.busy ? (
             <div className="flex flex-col gap-2">
@@ -93,7 +90,7 @@ export function RulesPage() {
             </div>
           ) : d && d.rules.length === 0 ? (
             <p className="m-0 text-sm text-ink-3">
-              {t('还没有分类规则。', 'No categorization rules yet.')}
+              {t('暂无分类规则。', 'No categorization rules yet.')}
             </p>
           ) : d ? (
             <>
@@ -144,7 +141,7 @@ export function RulesPage() {
                     {confirming === r.index && (
                       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-input bg-neg-bg px-3 py-2" role="group" aria-label={t('删除此分类规则', 'Remove this rule')}>
                         <p className="m-0 text-balance text-sm text-ink-2">
-                          {t('已入账分录保留，受影响的待入账交易需重新核对。', 'Review affected unposted transactions only.')}
+                          {t('已入账分录不变。受影响的待入账交易需重新核对。', 'Posted entries stay unchanged. Review affected unposted transactions.')}
                         </p>
                         <div className="flex flex-wrap gap-2">
                           <Button type="button" size="sm" variant="outline" disabled={busy} autoFocus

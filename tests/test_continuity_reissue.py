@@ -40,18 +40,22 @@ def issued(tmp_path, monkeypatch, request):
     monkeypatch.setattr(close_month,'ROOT',root)
     (root/'config').mkdir()
     (root/'ledger').mkdir()
-    (root/'config/policy.yaml').write_text('currencies: [CNY]\nfunctional_currency: CNY\nfx:\n  base_month: 2026-02\n  first_month: 2026-03\n')
+    base = 'USD' if getattr(request, 'param', None) == 'usd' else 'CNY'
+    units = 'CNY, USD' if base == 'USD' else 'CNY'
+    (root/'config/policy.yaml').write_text(f'currencies: [{units}]\nfunctional_currency: {base}\nfx:\n  base_month: 2026-02\n  first_month: 2026-03\n')
     (root/'config/durables.yaml').write_text('[]\n')
     (root/'config/rules.yaml').write_text('rules: []\n')
     accounts = [(BANK,'银行存款'),('Equity:Opening','期初权益'),('Income:FXGainLoss','汇兑损益'),
                 ('Equity:FXTranslation','外币折算对冲'),('Expenses:Food','生活费用')]
     (root/'accounts.bean').write_text(''.join(
-        f'2026-01-01 open {account} CNY\n  cn_l1: "{label}"\n  cn_l2: "Synthetic"\n'
+        f'2026-01-01 open {account} {base if account in ("Income:FXGainLoss", "Equity:FXTranslation") else "CNY"}\n  cn_l1: "{label}"\n  cn_l2: "Synthetic"\n'
         for account,label in accounts),encoding='utf-8')
     (root/'opening.bean').write_text(f'2026-02-28 * "Initial"\n  {BANK} 1000 CNY\n  Equity:Opening -1000 CNY\n')
     includes = ['accounts','opening','prices','ledger/depreciation','ledger/fairvalue','ledger/fxreval']
     for name in includes[2:]:
         (root/f'{name}.bean').touch()
+    if base == 'USD':
+        (root/'prices.bean').write_text(''.join(f'{day} price USD 5 CNY\n' for day in ('2026-02-28','2026-03-31','2026-04-30')))
     (root/'main.bean').write_text(''.join(f'include "{name}.bean"\n' for name in includes))
     app=Flask(__name__)
     app.config['TESTING']=True
@@ -261,3 +265,18 @@ def test_original_csv_replacement_invalidates_historical_preview(tmp_path, monke
     assert checked(client.post(path+'/execute',json=confirmation(ready)),409)['code']=='preview_stale'
     assert snapshots(tmp_path)==modified
     assert snapshots(tmp_path/'archives')==old
+
+
+@pytest.mark.parametrize('issued', ['usd'], indirect=True)
+def test_closed_foreign_expense_reissues_in_book_currency(issued):
+    root, client = issued
+    path, ready = preview(client, root, catchup(client, 'single'))
+    assert [Decimal(row['diff']['assets']) for row in ready['preview']['months']] == [-20, -20]
+    checked(client.post(path+'/execute', json=confirmation(ready)), 202)
+    wait(client, root, path, 'completed')
+    for month, old, new in [(MARCH, 198, 178), (APRIL, 194, 174)]:
+        for version, amount in [('v1', old), ('v2', new)]:
+            report = close_archive.replay_statements(root / 'archives' / month / version)
+            assert report['functional_currency'] == 'USD'
+            assert report['bs']['a_cny'] == amount
+            assert report['bs']['check'] == 0

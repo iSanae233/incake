@@ -1,23 +1,3 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import { useI18n } from "../i18n"
 import { MoreHorizontal } from 'lucide-react'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from './ui/dropdown-menu'
@@ -38,11 +18,8 @@ import { Input } from './ui/input'
 import { fieldInvalidProps } from './Field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
 
- 
- 
 const ERR = 'block rounded-input bg-neg-bg px-2.5 py-1.5 text-min text-neg'
   + ' animate-in fade-in-0 duration-quick'
-
 
 const ROW =
   'flex w-full items-center gap-2.5 rounded-input px-3 py-2.5 text-left text-sm'
@@ -104,7 +81,7 @@ export function WorkspaceSettings() {
   const productDefaults = uiText("产品默认", "Product defaults")
   const sourceUnavailable = Boolean(policySourceId && !selectedPolicySource)
   const sourceError = err?.field === 'policy_source_id' ? err.detail : sourceUnavailable
-    ? uiText("所选账本的政策不可用，请重新选择。", "The selected ledger’s policy is unavailable. Choose another option.")
+    ? uiText("该账本政策不可用，请重选。", "Select another ledger policy.")
     : null
   const createBlocked = busy || switching || uncertain || !name.trim() || sourceUnavailable
   const resetForm = () => {
@@ -139,7 +116,7 @@ export function WorkspaceSettings() {
           setErr({ detail: e.detail, field: (e.body as { field?: string } | null)?.field })
         } else {
           setUncertain(true)
-          setErr({ detail: uiText('未能确认创建结果，请在列表中核对并选择账本。', 'Could not verify creation. Check the list and select the ledger.') })
+          setErr({ detail: uiText('创建结果待核实，请在列表中查找并选择账本。', 'Check the list for the new ledger and select it.') })
           await Promise.all([readList(), readLedgers()])
         }
       } finally {
@@ -212,16 +189,6 @@ export function WorkspaceSettings() {
   )
 }
 
-
-
-
-
-
-
-
-
-
-
 function LedgerRow({ w, current, onSwitch, onChanged }: {
   w: WorkspaceList['workspaces'][number]
   current: string
@@ -280,8 +247,7 @@ function LedgerRow({ w, current, onSwitch, onChanged }: {
                  className="w-full min-w-0"
                  aria-invalid={err ? true : undefined}
                  onChange={(e) => { setText(e.target.value); setErr(null) }} />
-          {
-}
+
           <Button type="button" size="sm" variant="danger-solid"
                   disabled={busy || text.trim() !== w.name}
                   onClick={() => {

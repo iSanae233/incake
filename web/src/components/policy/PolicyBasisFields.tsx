@@ -54,10 +54,10 @@ export function PolicyBasisFields({ options, draft, effective, change }: {
       <SelectContent>{options.map(item => <SelectItem key={item.code} value={item.code}>{item.label}</SelectItem>)}</SelectContent>
     </Select>
     {option && (disabled
-      ? <p className="m-0 text-sm text-warn">{uiText("当前页面无法填写所选依据的全部项目。", "This page cannot capture all required information for that basis.")}</p>
+      ? <p className="m-0 text-sm text-warn">{uiText("此处无法填完所选依据。", "Some required fields are unavailable here.")}</p>
       : <>
           {fields.includes('reason') && <Field label={fieldLabels.reason}
-            hint={draft.code === 'earliest_practicable' ? uiText("说明已做的核对以及为何仍无法完整追溯。", "Explain the checks performed and why full retrospective application is impracticable.") : undefined}>
+            hint={draft.code === 'earliest_practicable' ? uiText("说明核对过程及无法追溯的原因。", "Describe checks and why tracing is incomplete.") : undefined}>
             <Textarea className="h-16" value={draft.reason} onChange={event => change({...draft, reason: event.target.value, confirmed: false})}/>
           </Field>}
           {fields.includes('standard_reference') && <Field label={fieldLabels.standard_reference}>

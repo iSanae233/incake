@@ -1,4 +1,3 @@
- 
 export interface VoucherRef {
   month: string
   entry_id: string | null

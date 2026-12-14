@@ -7,6 +7,7 @@ from decimal import Decimal, localcontext
 from pathlib import PurePath
 import re
 
+from core.journal.core.amount import Amount
 from core.journal.core.data import Commodity, Open, Price, Transaction
 from core.domain import accounting_policy
 
@@ -234,15 +235,18 @@ def latest_cached_rate(quotes, original: str, base: str, through: date) -> tuple
     return _latest_quote(quotes, original, base, "", through.isoformat())
 
 
+def quote_entries(quotes):
+    return [Price({}, date.fromisoformat(on), original, Amount(rate, quote))
+            for (original, quote), series in quotes.items() for on, rate in series]
+
+
 def _latest_quote(quotes, original, base, start, end):
-    observations = [(on, rate) for on, rate in quotes.get((original, base), ()) if start <= on <= end]
-    observed = max((on for on, _ in observations), default=None)
-    rates = {rate for on, rate in observations if on == observed}
-    if len(rates) == 1:
-        rate = next(iter(rates))
-        if rate.is_finite() and rate > 0:
+    cutoff = date.fromisoformat(end) + timedelta(days=1)
+    rate, legs = exchange_paths(quote_entries(quotes), cutoff, [original], base)[original]
+    if rate is not None:
+        observed = min((leg.date.isoformat() for leg in legs), default=end)
+        if observed >= start:
             return observed, rate
-    return None
 
 
 def _benchmark_series(prices, symbol):
@@ -301,47 +305,124 @@ def benchmark_returns(prices, symbol, month_rows, *, require_recent=False):
     return {"symbol": symbol, "quote": quote, "rows": rows, "twr": twr}
 
 
-def exchange_paths(entries, cutoff, currencies):
+REFERENCE_CURRENCY = "CNY"
+
+
+def reference_symbols(currencies, base):
+    return sorted((set(currencies) | {base}) - {REFERENCE_CURRENCY})
+
+
+def fiat_quotes(quotes, currencies, base):
+    values = {REFERENCE_CURRENCY: Decimal(1)}
+    for symbol in reference_symbols(currencies, base):
+        raw = quotes.get((symbol, REFERENCE_CURRENCY))
+        value = Decimal(str(raw)) if raw is not None else None
+        if not _positive_price(value):
+            raise ValueError(f"缺少 {symbol}/{REFERENCE_CURRENCY} 正规行情")
+        values[symbol] = value
+    return {(ccy, base): values[ccy] / values[base] for ccy in currencies if ccy != base}
+
+
+class ExchangeRates(dict):
+    def __init__(self, values, base):
+        super().__init__(values)
+        self.base = base
+
+
+def _exchange_graph(entries, cutoff, currencies):
+    from core.domain.account_vocabulary import legal_tender
+
     latest = {}
-    for e in entries:
-        if isinstance(e, Price) and e.date < cutoff:
-            key = (e.currency, e.amount.currency)
-            if key not in latest or e.date >= latest[key].date:
-                latest[key] = e
-
-    def find(ccy, depth=0):
-        if ccy == 'CNY':
-            return Decimal(1), []
-        direct = latest.get((ccy, 'CNY'))
-        if direct is not None:
-            return direct.amount.number, [direct]
-        if depth >= 2:
-            return None, []
-        for (base, quote), entry in latest.items():
-            if base == ccy:
-                rate, legs = find(quote, depth + 1)
-                if rate is not None:
-                    return entry.amount.number * rate, [entry] + legs
-        return None, []
-
-    return {ccy: find(ccy) for ccy in currencies}
-
-
-def exchange_rates(entries, cutoff, currencies):
-    return {ccy: rate or Decimal(0) for ccy, (rate, _) in exchange_paths(entries, cutoff, currencies).items()}
+    conflicts = set()
+    for entry in entries:
+        if not isinstance(entry, Price) or entry.date >= cutoff:
+            continue
+        pair = entry.currency, entry.amount.currency
+        previous = latest.get(pair)
+        if previous is None or entry.date > previous.date:
+            latest[pair] = entry
+            conflicts.discard(pair)
+        elif entry.date == previous.date and entry.amount != previous.amount:
+            conflicts.add(pair)
+    fiat = legal_tender(cutoff - timedelta(days=1))
+    graph = defaultdict(dict)
+    reverse = []
+    for (source, target), entry in latest.items():
+        if target not in fiat or source == target:
+            continue
+        if source in fiat or source in currencies:
+            graph[source][target] = entry
+        if source in fiat:
+            reverse.append((target, source, entry))
+    return graph, reverse, conflicts
 
 
-def missing_month_end_rates(entries, day, currencies):
-    """Require a positive fixing at the month end or its preceding weekday."""
+def exchange_paths(entries, cutoff, currencies, base=None):
+    base = base or accounting_policy.base_of(currencies)
+    currencies = tuple(currencies)
+    graph, reverse, conflicts = _exchange_graph(entries, cutoff, currencies)
+
+    def paths(source, visited):
+        edges = graph[source]
+        if base in edges:
+            yield [edges[base]]
+        if len(visited) == 3:
+            return
+        for target, entry in edges.items():
+            if target != base and target not in visited:
+                for rest in paths(target, visited | {target}):
+                    yield [entry, *rest]
+
+    def measured(source, legs):
+        numerator = denominator = Decimal(1)
+        for entry in reversed(legs):
+            pair = entry.currency, entry.amount.currency
+            value = entry.amount.number
+            if pair in conflicts or not _positive_price(value):
+                return None, []
+            if entry.amount.currency == source:
+                numerator *= value
+                source = entry.currency
+            else:
+                denominator *= value
+                source = entry.amount.currency
+        return numerator / denominator, legs
+
+    def priority(legs):
+        return min(entry.date for entry in legs), -len(legs)
+
+    result = {ccy: (Decimal(1), []) for ccy in currencies if ccy == base}
+    if base == 'CNY':
+        for ccy in currencies:
+            if ccy != base and (legs := next(paths(ccy, {ccy}), None)):
+                result[ccy] = measured(base, legs)
+    if len(result) < len(currencies):
+        for source, target, entry in reverse:
+            direct = graph[source].get(target)
+            if not direct or direct.date < entry.date:
+                graph[source][target] = entry
+        for ccy in currencies:
+            if ccy not in result:
+                legs = max(paths(ccy, {ccy}), key=priority, default=None)
+                result[ccy] = measured(base, legs) if legs else (None, [])
+    return {ccy: result[ccy] for ccy in currencies}
+
+
+def exchange_rates(entries, cutoff, currencies, base=None):
+    base = base or accounting_policy.base_of(currencies)
+    paths = exchange_paths(entries, cutoff, currencies, base)
+    return ExchangeRates({ccy: rate or Decimal(0) for ccy, (rate, _) in paths.items()}, base)
+
+
+def missing_month_end_rates(entries, day, currencies, base=None):
     first = month_end_fx_floor(day)
-    paths = exchange_paths(entries, day + timedelta(days=1), set(currencies) - {"CNY"})
+    base = base or accounting_policy.base_of(currencies)
+    paths = exchange_paths(entries, day + timedelta(days=1), set(currencies) - {base}, base)
     return {ccy for ccy, (rate, quotes) in paths.items()
-            if rate is None or not rate.is_finite() or rate <= 0 or not quotes
-            or any(quote.date < first for quote in quotes)}
+            if rate is None or any(quote.date < first for quote in quotes)}
 
 
-def month_end_rates(entries, currencies, cutoff=None):
-    """Reuse the exact rates for each entry month, subject to the selected cutoff."""
+def month_end_rates(entries, currencies, cutoff=None, base=None):
     cache = {}
 
     def rates_for(month):
@@ -349,7 +430,7 @@ def month_end_rates(entries, currencies, cutoff=None):
             end = month_last_day(month) + timedelta(days=1)
             if cutoff is not None:
                 end = min(cutoff, end)
-            cache[month] = exchange_rates(entries, end, currencies)
+            cache[month] = exchange_rates(entries, end, currencies, base)
         return cache[month]
 
     return rates_for

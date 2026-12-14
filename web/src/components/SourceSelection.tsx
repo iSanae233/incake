@@ -59,13 +59,13 @@ export function SourceSelection({ month, retryId, initialDirectory, onClose, onS
     setDirectory(null)
     setReadError(null)
     try {
-      if (context !== readContext()) throw new ApiError(409, uiText('账本已切换，请关闭后重新打开。', 'Ledger changed. Close and reopen this dialog.'))
+      if (context !== readContext()) throw new ApiError(409, uiText('账本已切换，请重新打开。', 'Ledger changed. Reopen this dialog.'))
       const next = await monthApi.sources(month)
       if (!current() || context !== readContext()) return
-      if (next?.month !== month) throw new ApiError(502, uiText('来源月份不符，请重试。', 'Sources did not match the selected month. Try again.'))
+      if (next?.month !== month) throw new ApiError(502, uiText('来源月份不符，请核对。', 'Check the source month.'))
       acceptDirectory(next)
     } catch (e) {
-      if (current()) setReadError(publicErrorMessage(e, uiText('来源读取失败，请重试。', 'Could not load sources. Try again.')))
+      if (current()) setReadError(publicErrorMessage(e, uiText('来源读取失败，请重试。', 'Could not load sources. Retry.')))
     } finally {
       if (current()) setLoading(false)
     }
@@ -82,7 +82,7 @@ export function SourceSelection({ month, retryId, initialDirectory, onClose, onS
 
   async function submit() {
     if (directory?.month !== month || loading || pending.current || !selected.length) return
-    if (context !== readContext()) { setError(uiText('账本已切换，请关闭后重新打开。', 'Ledger changed. Close and reopen this dialog.')); return }
+    if (context !== readContext()) { setError(uiText('账本已切换，请重新打开。', 'Ledger changed. Reopen this dialog.')); return }
     pending.current = true
     setBusy(true)
     setError(null)
@@ -91,9 +91,9 @@ export function SourceSelection({ month, retryId, initialDirectory, onClose, onS
       if (mounted.current) onClose()
     } catch (e) {
       if (!mounted.current) return
-      setError(publicErrorMessage(e, uiText('暂时无法开始识别，请重试。', 'Could not start processing. Try again.')))
+      setError(publicErrorMessage(e, uiText('识别启动失败，请重试。', 'Could not start processing. Retry.')))
       if (e instanceof ApiError && e.status === 409 && context === readContext()) {
-         
+
         intent.current = directory.sources.filter(source => selected.includes(source.id))
         await load()
       }
@@ -116,7 +116,7 @@ export function SourceSelection({ month, retryId, initialDirectory, onClose, onS
           {error && <Banner tone="bad" role="alert">{error}</Banner>}
           {readError && <Banner tone="bad">{readError}</Banner>}
           {directory && unavailable.length > 0 && <Banner role="status" className="break-words">
-            {uiText('以下所选来源已不可用：', 'Previously selected sources no longer available: ')}{unavailable.join(uiText('、', ', '))}
+            {uiText('以下来源已不可用', 'Unavailable sources')}{unavailable.join(uiText('、', ', '))}
           </Banner>}
           {loading ? <p role="status" className="m-0 text-sm text-ink-3">{uiText("正在读取来源…", "Loading sources…")}</p>
             : !directory ? <Button variant="secondary" disabled={busy} onClick={() => { void load() }}>{uiText("重新读取来源", "Reload sources")}</Button>

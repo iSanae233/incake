@@ -17,7 +17,7 @@ export interface NamedRead {
 }
 
 export function unverifiedReceipt() {
-  return new ApiError(0, '处理结果尚未核实，请重新读取。')
+  return new ApiError(0, '结果未确认，请刷新核对。')
 }
 
 export function checkedScope(value: unknown, kind: string, id?: string): ReceiptScope {

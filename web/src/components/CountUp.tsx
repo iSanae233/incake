@@ -1,64 +1,16 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import { useEffect, useRef, useState } from 'react'
 
 import { money } from '../lib/presentation/amount'
 import { prefersReducedMotion, slowMs, softEase } from '../lib/motion'
 
 export function CountUp({ value, format = money, className = '' }: {
-   
+
   value: number
-  
 
   format?: (v: number) => string
   className?: string
 }) {
   const [shown, setShown] = useState(value)
-  
 
   const cur = useRef(value)
   const raf = useRef(0)
@@ -66,8 +18,8 @@ export function CountUp({ value, format = money, className = '' }: {
   useEffect(() => {
     const from = cur.current
     const to = value
-    if (from === to) return                       
-     
+    if (from === to) return
+
     if (prefersReducedMotion() || document.visibilityState === 'hidden') {
       cur.current = to
       setShown(to)
@@ -81,7 +33,7 @@ export function CountUp({ value, format = money, className = '' }: {
       if (p >= 1) {
         raf.current = 0
         cur.current = to
-        setShown(to)                              
+        setShown(to)
         return
       }
       const v = from + (to - from) * ease(p)
@@ -96,7 +48,6 @@ export function CountUp({ value, format = money, className = '' }: {
     }
   }, [value])
 
-   
   return (
     <span data-countup className={`tnum ${className}`}>{format(shown)}</span>
   )

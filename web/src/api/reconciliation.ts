@@ -21,7 +21,7 @@ const path = (month:string) => '/api/months/' + encodeURIComponent(month) + '/re
 const valid = (m:string,r:Report) => {
   if (r?.month !== m || !Array.isArray(r.accounts) || !Array.isArray(r.blockers)
     || r.accounts.some(a=>!a?.account_id || !a.rev || !a.currency || typeof a.can_confirm !== 'boolean'))
-    throw new ApiError(502, '本月核对清单不完整，请重新读取。')
+    throw new ApiError(502, '核对清单不完整，请刷新。')
   return r
 }
 
@@ -36,7 +36,7 @@ export const reconciliation = {
     const saved=matches[0]
     if (matches.length !== 1 || !saved || saved.activity !== activity || typeof saved.actual_balance !== 'string'
       || normal(saved.actual_balance) !== normal(actual_balance))
-      throw new ApiError(502, '未能核实保存结果，请重新读取。')
+      throw new ApiError(502, '保存结果未确认，请刷新核对。')
     return next
   },
   method: async (m:string, row:ManagedSource) => {
@@ -45,7 +45,7 @@ export const reconciliation = {
     const next = await writeJson<ManagedSource>('/api/uploads/'+encodeURIComponent(m)+'/account-method',{
       method:'PUT',body:JSON.stringify({account_id,currency,mode,revision})},'all')
     if(next?.account_id !== account_id || next.currency !== currency || next.mode !== mode || !next.revision)
-      throw new ApiError(502, '请重新读取本月核对方式。')
+      throw new ApiError(502, '请刷新本月核对方式。')
     return next
   },
 }

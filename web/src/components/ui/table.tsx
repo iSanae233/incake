@@ -1,19 +1,3 @@
-/* vendor：shadcn/ui 的 Table，已过 Wise 重主题。
- *
- * 表格的四条裁定，一条都不是装饰：
- *   直角        表格不圆角——圆角会让第一列与最后一列的数字看着没对齐
- *   发丝横线    行分隔只用 1px var(--color-line)
- *   零竖线      列靠对齐区分，不靠画线。画了竖线，一张表就变成一张网格纸
- *   零斑马纹    金额列自己会对齐；斑马纹是给对不齐的表打的补丁
- *   表头        透明底 + 加重一档的底边线。**不是深色块**：表头是标签
- *                不是内容，给它一整条森绿实底等于让全页最重的一块颜色
- *                落在最不重要的一行上（产品面裁定：表头绿太深，全站退役）。
- *                身份靠字重与那根 line-strong 分界线立，不靠底色。
- *
- * 对齐策略沿用 ARCHITECTURE.md 坑 17：th 与 td 默认一起右对齐，
- * 文本列显式加 `text-left`。只给 th 定默认的年代，表头和数字各靠一边。
- */
-
 import { useI18n } from "../../i18n"
 import * as React from "react"
 
@@ -21,7 +5,6 @@ import { cn } from "@/lib/utils"
 import { Button } from './button'
 import { InfoTip } from './InfoTip'
 
- 
 const BOUNDED_HEIGHT = 'max-h-[min(70dvh,40rem,max(8rem,calc(100dvh_-_var(--month-chrome-top,3.5rem)_-_var(--month-compact-height,0px)_-_var(--month-nav-bottom,0px)_-_var(--report-period-height,0px)_-_2rem)))]'
 
 function Table({ className, containerClassName, scrollLabel, height = 'bounded', density = 'standard', ref: forwardedRef, ...props }:
@@ -45,7 +28,7 @@ function Table({ className, containerClassName, scrollLabel, height = 'bounded',
       const range = Math.max(0, el.scrollWidth - el.clientWidth)
       const previous = viewportRange.current
       viewportRange.current = range
-       
+
       if (previous > 0 && range > previous && el.scrollLeft >= previous - 1) el.scrollLeft = range
       const content = range > 1 ? el.scrollWidth : 0
       const vertical = el.scrollHeight > el.clientHeight + 1
@@ -60,7 +43,7 @@ function Table({ className, containerClassName, scrollLabel, height = 'bounded',
     if (!to) return
     const fromRange = from.scrollWidth - from.clientWidth
     if (fromRange <= 0) return
-     
+
     const toRange = Math.max(0, to.scrollWidth - to.clientWidth)
     const left = from.scrollLeft / fromRange * toRange
     if (Math.abs(to.scrollLeft - left) < 0.5) return
@@ -158,10 +141,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-         
-         
-         
-         
+
         "h-9 border-b border-line-strong px-3 text-right align-middle text-table font-bold text-ink-3 whitespace-nowrap first:pl-4 last:pr-4",
         className
       )}
@@ -175,7 +155,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
     <td
       data-slot="table-cell"
       className={cn(
-         
+
         "border-b-0 px-3 py-2.5 text-right align-middle whitespace-nowrap first:pl-4 last:pr-4",
         className
       )}
@@ -184,8 +164,6 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
   )
 }
 
-
- 
 function TableText({ children, width = 'normal', compact = false }: {
   children: React.ReactNode
   width?: 'short' | 'normal' | 'wide'
@@ -220,7 +198,6 @@ function TableText({ children, width = 'normal', compact = false }: {
   </div>
 }
 
- 
 function TableDetail({ className, ...props }: React.ComponentProps<'div'>) {
   return <div data-table-detail className={cn('sticky left-0 w-[calc(100cqw-1rem)] max-w-full whitespace-normal', className)} {...props} />
 }

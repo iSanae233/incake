@@ -4,14 +4,14 @@ import { Button } from './ui/button'
 import { goCorrection } from '../lib/correctionUi'
 import { publicErrorMessage } from '../api/errors'
 import { ArchiveReclaimed, reclaimedArchive } from './corrections/ArchiveReclaimed'
- 
+
 export function ReadNotice({ error, retained = false, retry }: { error: unknown; retained?: boolean; retry?: () => void }) {
   const { t: uiText } = useI18n()
   if (!error) return null
   if (reclaimedArchive(error)) return <ArchiveReclaimed error={error}/>
   const detail = typeof error === 'string' ? error : publicErrorMessage(error, '暂时无法读取，请重试。')
   const body = typeof error === 'object' ? (error as { body?: { code?: string; currencies?: string[]; accounts?: string[] } }).body : undefined
-  return <Banner tone="bad" className="[overflow-wrap:anywhere]">{retained && uiText("更新失败，以下为上次成功读取的数据。", "Update failed. Showing the last available data.")}{detail}
+  return <Banner tone="bad" className="[overflow-wrap:anywhere]">{retained && uiText("更新失败，显示上次数据。", "Update failed. Showing previous data.")}{detail}
     {Boolean(body?.currencies?.length) && <span className="block">{uiText("币种：", "Currency: ")}{body!.currencies!.join('、')}</span>}
     {Boolean(body?.accounts?.length) && <details className="mt-1 text-min">
       <summary className="cursor-pointer">{uiText("查看涉及的科目", "View affected accounts")}</summary>

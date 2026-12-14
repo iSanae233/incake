@@ -14,19 +14,16 @@ function SheetTrigger({ ...props }: SheetPrimitive.Trigger.Props) {
   return <SheetPrimitive.Trigger data-slot="sheet-trigger" {...props} />
 }
 
-
 function SheetPortal({ ...props }: SheetPrimitive.Portal.Props) {
   return <SheetPrimitive.Portal data-slot="sheet-portal" {...props} />
 }
-
-
 
 function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
   return (
     <SheetPrimitive.Backdrop
       data-slot="sheet-overlay"
       className={cn(
-         
+
         "fixed inset-0 z-overlay bg-scrim transition-opacity duration-slow ease-soft data-ending-style:opacity-0 data-starting-style:opacity-0",
         className
       )}
@@ -89,7 +86,6 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
     />
   )
 }
-
 
 function SheetTitle({ className, ...props }: SheetPrimitive.Title.Props) {
   return (
