@@ -1,0 +1,46 @@
+# Build from source
+
+Use a new working copy with Python 3.12, uv, Node 24.18.1 or newer and macOS
+developer tools. Run in a disposable environment without personal data.
+Use the stripped arm64 CPython 3.12.16 archive from the 20261026 release
+listed in [source locations](../packaging/notice_sources/SOURCE-LOCATIONS.txt). Verify its SHA-256
+before extracting. Set `ARCHIVE` to its absolute file path. Run these commands in Bash from the repository root.
+
+~~~sh
+set -eu
+work=$(mktemp -d)
+mkdir "$work/python"
+echo "353d5f1b4fd2715e7053f12f068435d5bbad16b91e057006b5d01e0925709a7e  $ARCHIVE" | shasum -a 256 -c -
+tar -xf "$ARCHIVE" --strip-components 1 -C "$work/python"
+(cd web && npm ci --ignore-scripts && npm run build)
+uv venv --python 3.12 "$work/env"
+py="$work/env/bin/python"
+uv pip install --python "$py" --only-binary :all: PyYAML==6.0.3
+uv build --python "$py" --wheel --out-dir "$work/wheel" vendor/china_bean_importers
+uv pip install --python "$py" --link-mode copy --target "$work/site" --only-binary :all: --no-binary proxy-tools --python-platform aarch64-apple-darwin --python-version 3.12 -r packaging/runtime.txt "$work/wheel/"*.whl
+"$py" -IB packaging/mac_release.py stage "$work/site" "$work/selected"
+"$py" -B packaging/_macos_runtime.py --python-prefix "$work/python" --site-packages "$work/selected" --output "$work/runtime" --check-native
+"$py" -IB tools/check_distribution_deps.py --root . --site-packages "$work/runtime/lib/python3.12/site-packages"
+"$py" -B packaging/mac_release.py build "$work/runtime" "$work/incake.app" 0.1.0-beta.2
+~~~
+
+The source inventory pins application inputs before building. Recreate the
+inventory for intentionally modified code. The default build uses ad hoc signing and a separate incake Development folder.
+The distributed build adds `--release` to the last command to select the release data directory.
+The original app, source tree and runtime are separate from the user data
+directory. Keep the exact pre-upgrade backup and newer data separately.
+Recover the complete old snapshot to its original location before reverting.
+Never point the previous application at a partially processed batch.
+
+## Synthetic checks
+
+In a separate clean source copy, set up a Python 3.12 environment and run
+these commands. The production runtime uses the spreadsheet fallback directly.
+Pandas is used only in the test environment for comparisons.
+
+~~~sh
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -r requirements-test.txt ./vendor/china_bean_importers pandas==2.3.3
+.venv/bin/python -B -m tests.fixtures.build_pdfs
+.venv/bin/python -B -m pytest -q tests
+~~~
