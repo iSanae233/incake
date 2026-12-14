@@ -1,0 +1,5 @@
+{
+  "id": "harbor-card", "revision": 1, "product": "credit_card",
+  "encoding": "utf-8-sig", "delimiter": ",", "decimal": ".", "date": "YMD",
+  "columns": {"booking_date": "Date", "description": "Description", "delta": "Amount"}
+}

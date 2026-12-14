@@ -1,0 +1,27 @@
+# Cash, journal booking and validation are local. No legacy accounting runtime.
+ibflex==1.1
+pdfminer.six==20260107
+# CLDR legal-tender dates for source-proven cash, separate from the reporting currency policy.
+Babel==2.18.0
+Flask==3.1.3
+click==8.5.1
+openpyxl==3.1.5
+requests==2.34.2
+PyYAML==6.0.3
+python-dateutil==2.9.0.post0
+# 微信香港截图（辅助单据）的文字识别：Windows 自带 Windows.Media.Ocr 经
+# pywinrt 分包调用（importers/wechathk_shots.py）。只在 Windows 上装——HF 演示
+# 层是 Linux，截图识别在那里如实报「读不了」。七个包 cp312 轮子合计约 0.9 MB
+winrt-runtime==3.2.1; sys_platform == "win32"
+winrt-Windows.Foundation==3.2.1; sys_platform == "win32"
+winrt-Windows.Foundation.Collections==3.2.1; sys_platform == "win32"
+winrt-Windows.Globalization==3.2.1; sys_platform == "win32"
+winrt-Windows.Graphics.Imaging==3.2.1; sys_platform == "win32"
+winrt-Windows.Media.Ocr==3.2.1; sys_platform == "win32"
+winrt-Windows.Storage.Streams==3.2.1; sys_platform == "win32"
+# china_bean_importers 使用本地补丁版（使用应用内记账模块）：
+#   pip install -e .\vendor\china_bean_importers
+# macOS protected credentials and offline screenshot OCR.
+pyobjc-framework-Security==13.0; sys_platform == "darwin"
+pyobjc-framework-Quartz==13.0; sys_platform == "darwin"
+pyobjc-framework-Vision==13.0; sys_platform == "darwin"

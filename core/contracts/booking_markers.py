@@ -1,0 +1,5 @@
+"""Stable boundaries of the account and opening blocks in a workspace ledger."""
+MARK_ACCOUNTS_IN = ";; >>> auto-accounts（建账页生成；块外的手工科目不受影响）"
+MARK_ACCOUNTS_OUT = ";; <<< auto-accounts"
+MARK_OPENING_IN = ";; >>> auto-opening（建账页生成：期初 pad + balance 机械部分）"
+MARK_OPENING_OUT = ";; <<< auto-opening"

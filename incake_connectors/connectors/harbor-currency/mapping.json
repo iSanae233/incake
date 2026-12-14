@@ -1,0 +1,5 @@
+{
+  "id": "harbor-currency", "revision": 1, "product": "deposit",
+  "encoding": "utf-8-sig", "delimiter": ",", "decimal": ".", "date": "YMD",
+  "columns": {"currency": "Currency", "booking_date": "Date", "description": "Description", "delta": "Amount"}
+}

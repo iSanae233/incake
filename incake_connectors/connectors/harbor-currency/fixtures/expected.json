@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0-draft.1", "source_ref": "source-1",
+  "identity_evidence": null, "currency": "USD",
+  "coverage": {"declared": [], "observed": {"start": "2026-01-03", "end": "2026-01-10"}},
+  "transactions": [
+    {"row": 2, "booking_date": "2026-01-03", "native_id": null, "description": "Deposit", "account_delta": "85.00"},
+    {"row": 3, "booking_date": "2026-01-10", "native_id": null, "description": "Books", "account_delta": "-19.50"}
+  ],
+  "record_count": 2
+}

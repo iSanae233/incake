@@ -1,0 +1,9 @@
+{
+  "id": "south-demo", "revision": 1,
+  "encoding": "utf-8", "delimiter": ";", "decimal": ",", "date": "DMY",
+  "columns": {
+    "identity": "Cuenta", "currency": "Divisa", "start": "Inicio", "end": "Fin",
+    "booking_date": "Fecha", "description": "Concepto", "debit": "Cargo", "credit": "Abono",
+    "opening": "Inicial", "closing": "Final"
+  }
+}

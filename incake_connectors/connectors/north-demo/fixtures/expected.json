@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0-draft.1", "source_ref": "source-1",
+  "identity_evidence": "DEMO-N", "currency": "USD",
+  "coverage": {"declared": [], "observed": {"start": "2026-01-03", "end": "2026-01-04"}},
+  "transactions": [
+    {"row": 2, "booking_date": "2026-01-03", "native_id": "N1", "description": "Books, print", "account_delta": "-12.50"},
+    {"row": 3, "booking_date": "2026-01-03", "native_id": "N2", "description": "Paper", "account_delta": "-12.50"},
+    {"row": 4, "booking_date": "2026-01-04", "native_id": null, "description": "Refund", "account_delta": "3.25"}
+  ],
+  "record_count": 3
+}

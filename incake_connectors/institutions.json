@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "formats": [
+    {
+      "institution_id": "harbor-example",
+      "region": "ZZ",
+      "name": "港湾示例银行",
+      "name_en": "Harbor Demo Bank",
+      "aliases": [
+        "Harbor"
+      ],
+      "product": "credit_card",
+      "format_id": "harbor-card",
+      "export_name": "信用卡明细",
+      "export_name_en": "Credit card transactions",
+      "revision": 1,
+      "mapping_sha256": "68ec6ed2442bd95dd739c47d6820bbdbf4970f23ae9ed883777394bdf75d6a89",
+      "status": "example",
+      "holder_verified": false,
+      "posting_verified": false,
+      "distribution_reviewed": false
+    },
+    {
+      "institution_id": "harbor-example",
+      "region": "ZZ",
+      "name": "港湾示例银行",
+      "name_en": "Harbor Demo Bank",
+      "aliases": [
+        "Harbor"
+      ],
+      "product": "deposit",
+      "format_id": "harbor-currency",
+      "export_name": "带币种的存款明细",
+      "export_name_en": "Deposit export with currency",
+      "revision": 1,
+      "mapping_sha256": "c50aa82b5b8571026139328f3bee339ab083cea8387163685f5472f893da5987",
+      "status": "example",
+      "holder_verified": false,
+      "posting_verified": false,
+      "distribution_reviewed": false
+    },
+    {
+      "institution_id": "harbor-example",
+      "region": "ZZ",
+      "name": "港湾示例银行",
+      "name_en": "Harbor Demo Bank",
+      "aliases": [
+        "Harbor"
+      ],
+      "product": "deposit",
+      "format_id": "harbor-deposit",
+      "export_name": "存款简表",
+      "export_name_en": "Short deposit export",
+      "revision": 1,
+      "mapping_sha256": "ddefd160f88cdf32ccbe0988e633c71c6d6c8debaa423c5dbe24346ee50fb53f",
+      "status": "example",
+      "holder_verified": false,
+      "posting_verified": false,
+      "distribution_reviewed": false
+    },
+    {
+      "institution_id": "harbor-example",
+      "region": "ZZ",
+      "name": "港湾示例银行",
+      "name_en": "Harbor Demo Bank",
+      "aliases": [
+        "Harbor"
+      ],
+      "product": "deposit",
+      "format_id": "harbor-identified",
+      "export_name": "带账号的存款明细",
+      "export_name_en": "Deposit export with account number",
+      "revision": 1,
+      "mapping_sha256": "998ce588914822b66657ee024bb0d63a518fce48411425969449f96f9ed93592",
+      "status": "example",
+      "holder_verified": false,
+      "posting_verified": false,
+      "distribution_reviewed": false
+    },
+    {
+      "institution_id": "north-example",
+      "region": "ZZ",
+      "name": "北岸示例银行",
+      "name_en": "North Demo Bank",
+      "aliases": [
+        "North"
+      ],
+      "product": "deposit",
+      "format_id": "north-demo",
+      "export_name": "存款收支明细",
+      "export_name_en": "Deposit transactions",
+      "revision": 1,
+      "mapping_sha256": "58b94551a00e15aa35cd6f0e8d762fd5267bc14782c0cdb6afe0d33b198f0bb0",
+      "status": "example",
+      "holder_verified": false,
+      "posting_verified": false,
+      "distribution_reviewed": false
+    },
+    {
+      "institution_id": "south-example",
+      "region": "ZZ",
+      "name": "南岸示例银行",
+      "name_en": "South Demo Bank",
+      "aliases": [
+        "South"
+      ],
+      "product": "deposit",
+      "format_id": "south-demo",
+      "export_name": "分段存款结单",
+      "export_name_en": "Deposit statement with intervals",
+      "revision": 1,
+      "mapping_sha256": "58a349a06902ff15981866a6e0b458260f7c9164cded9f638317b53c7aaff880",
+      "status": "example",
+      "holder_verified": false,
+      "posting_verified": false,
+      "distribution_reviewed": false
+    }
+  ]
+}

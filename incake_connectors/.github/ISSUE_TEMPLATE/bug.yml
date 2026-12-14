@@ -1,0 +1,29 @@
+name: Report a parser problem / 反馈解析问题
+description: Non-sensitive errors only / 仅限不涉及敏感信息的问题
+title: "[Parser] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For vulnerabilities, use the private route described in SECURITY.md. Do not paste private facts or attach files.
+        安全问题请按 SECURITY.md 说明私下反馈。不要粘贴私人数据或上传附件。
+  - type: input
+    id: versions
+    attributes:
+      label: Tool version, format ID and revision / 工具版本、格式编号与修订号
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Synthetic steps and expected result / 合成复现步骤及预期结果
+      description: Name a demo and describe invented changes. Include only the error code and logical row. / 指明示例和虚构改动，错误仅写代码及逻辑行号。
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy / 隐私
+      options:
+        - label: No private data, paths, screenshots, attachments or logs. / 没有私人数据、路径、截图、附件或日志。
+          required: true

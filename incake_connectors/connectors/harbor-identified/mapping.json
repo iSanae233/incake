@@ -1,0 +1,5 @@
+{
+  "id": "harbor-identified", "revision": 1, "product": "deposit",
+  "encoding": "utf-8-sig", "delimiter": ",", "decimal": ".", "date": "YMD",
+  "columns": {"identity": "Account", "booking_date": "Date", "description": "Description", "delta": "Amount"}
+}

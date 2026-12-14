@@ -1,0 +1,45 @@
+name: Check synthetic statements
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Read trusted tools from the target revision
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          path: trusted
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          persist-credentials: false
+          submodules: false
+      - name: Read proposed connector data
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          path: proposal
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          submodules: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /connectors/
+      - name: Check data without executing proposed code
+        if: github.event_name == 'pull_request'
+        run: python3 -ISB trusted/review.py proposal proposal
+      - name: Verify reviewed examples and catalog
+        working-directory: trusted
+        run: |
+          python3 -ISB review.py catalog
+          python3 -ISB verify.py
+          python3 -ISB test_review.py
+          python3 -ISB test_layout.py
+          python3 -ISB test_convert.py
+          python3 -ISB test_manual_csv.py
+          python3 -ISB test_institutions.py

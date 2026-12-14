@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "formats": [
+    {
+      "id": "harbor-card",
+      "revision": 1,
+      "mapping_sha256": "68ec6ed2442bd95dd739c47d6820bbdbf4970f23ae9ed883777394bdf75d6a89",
+      "name": "港湾示例信用卡（无账户和币种列）",
+      "name_en": "Harbor Demo Credit Card (no account or currency)"
+    },
+    {
+      "id": "harbor-currency",
+      "revision": 1,
+      "mapping_sha256": "c50aa82b5b8571026139328f3bee339ab083cea8387163685f5472f893da5987",
+      "name": "港湾示例存款（仅有币种列）",
+      "name_en": "Harbor Demo Deposit (currency only)"
+    },
+    {
+      "id": "harbor-deposit",
+      "revision": 1,
+      "mapping_sha256": "ddefd160f88cdf32ccbe0988e633c71c6d6c8debaa423c5dbe24346ee50fb53f",
+      "name": "港湾示例存款（无账户和币种列）",
+      "name_en": "Harbor Demo Deposit (no account or currency)"
+    },
+    {
+      "id": "harbor-identified",
+      "revision": 1,
+      "mapping_sha256": "998ce588914822b66657ee024bb0d63a518fce48411425969449f96f9ed93592",
+      "name": "港湾示例存款（仅有账户列）",
+      "name_en": "Harbor Demo Deposit (account only)"
+    },
+    {
+      "id": "north-demo",
+      "revision": 1,
+      "mapping_sha256": "58b94551a00e15aa35cd6f0e8d762fd5267bc14782c0cdb6afe0d33b198f0bb0",
+      "name": "North Demo Bank (CSV)",
+      "name_en": "North Demo Bank (CSV)"
+    },
+    {
+      "id": "south-demo",
+      "revision": 1,
+      "mapping_sha256": "58a349a06902ff15981866a6e0b458260f7c9164cded9f638317b53c7aaff880",
+      "name": "South Demo Bank (CSV)",
+      "name_en": "South Demo Bank (CSV)"
+    }
+  ]
+}

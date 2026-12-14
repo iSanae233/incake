@@ -1,0 +1,110 @@
+from functools import wraps
+
+from flask import abort, jsonify, request
+
+from core.adapters import format_store
+from core.application import statement_formats as formats
+from core.contracts.errors import WalletError
+
+
+ERRORS = {
+    'offline': '无法连接社区目录，请稍后重试。',
+    'not_published': '社区目录尚未上线。',
+    'unconfigured': '社区目录尚未上线。',
+    'expired': '请刷新目录后再安装。',
+    'stale': '格式已更新，请重新选择。',
+    'withdrawn': '此版本已撤回，请选择其他版本。',
+    'incompatible': '此格式需要新版 incake。',
+    'size': '文件超过大小限制。',
+    'storage': '格式未保存，请检查磁盘空间和权限。',
+    'busy': '正在更新目录，请稍后重试。',
+    'not_found': '未找到此格式，请刷新目录。',
+}
+
+
+def register(bp, get_root, workspace, recheck, guard, demo, wallet_error):
+    def route(action=''):
+        def decorate(handler):
+            @bp.route('/statement-formats' + action, methods=['POST' if action else 'GET'])
+            @wraps(handler)
+            def invoke():
+                if demo():
+                    abort(403, '演示环境不支持管理账单格式。')
+                root, services = get_root(), workspace()
+                try:
+                    return handler(root, services)
+                except WalletError as exc:
+                    return wallet_error(exc)
+                except format_store.StoreError as exc:
+                    return jsonify(detail=ERRORS.get(exc.code, '无法验证账单格式，已保留原版本。'),
+                                   code=exc.code), 409
+            return invoke
+        return decorate
+
+    def read(root, services, snapshot=None):
+        with services.lock(root):
+            return jsonify(formats.directory(root, services.queries, snapshot))
+
+    @route()
+    def statement_format_directory(root, services):
+        return read(root, services)
+
+    @route('/refresh')
+    def refresh_statement_formats(root, services):
+        return read(root, services, format_store.refresh())
+
+    @route('/install')
+    def install_statement_format(root, services):
+        pin = formats.selection(request.get_json(silent=True))
+        return read(root, services, format_store.install(*pin))
+
+    @route('/remove')
+    def remove_statement_format(root, services):
+        pin = formats.selection(request.get_json(silent=True))
+        with services.lock(root):
+            if conflict := recheck():
+                return conflict
+            return read(root, services, formats.remove(root, pin))
+
+    def file_bytes(limit):
+        if set(request.files) != {'file'} or len(request.files.getlist('file')) != 1:
+            raise WalletError('请选择一个文件。', 'file')
+        return request.files['file'].stream.read(limit + 1)
+
+    @route('/import')
+    def import_statement_formats(root, services):
+        data = file_bytes(32 * 1024 * 1024)
+        return read(root, services, format_store.import_bundle(data))
+
+    def preview(root, services, confirm):
+        data = file_bytes(4 * 1024 * 1024)
+        if any(len(fields) != 1 for _, fields in request.form.lists()):
+            raise WalletError('请核对提交内容。', 'file')
+        form = request.form.to_dict()
+        selected = formats.read_selection(form, data, confirm)
+        with services.lock(root):
+            if conflict := recheck():
+                return conflict
+            services.assert_ready(root)
+            services.publication.require(root, write=confirm, settle_stale=False)
+            if confirm:
+                guard()
+            return jsonify(formats.check_or_link(root, form, data, selected, services.queries, confirm))
+
+    @route('/preview')
+    def preview_statement_format(root, services):
+        return preview(root, services, False)
+
+    @route('/confirm')
+    def confirm_statement_format(root, services):
+        return preview(root, services, True)
+
+    @route('/stop')
+    def stop_statement_format(root, services):
+        with services.lock(root):
+            if conflict := recheck():
+                return conflict
+            services.assert_ready(root)
+            services.publication.require(root, write=True, settle_stale=False)
+            guard()
+            return jsonify(formats.stop(root, request.get_json(silent=True), services.queries))

@@ -1,0 +1,355 @@
+# 平台能力注册表：**我们支持哪些资产来源**。
+#
+# 这里描述的是"平台能支持什么"，不是"某个用户有什么"。用户选了哪些、
+# 卡号尾四位是多少，存在 config/setup.yaml。两者曾经压在这一个文件里
+# （渠道名直接带着作者的卡号尾号），导致新用户一进来看到的是别人的账户。
+#
+# 字段：
+#   name/region  给用户看的名字，**不带任何实例信息**
+#   source / source_en  取单路径。upload 仅控制上传页展示和补传定位，不授权导入。
+#   upload.hint / hint_en 可引用当月 {start}、{end} 和匹配到的 {accounts}。
+#   funding_mode  按卡号、钱包结单、辅助截图或充值凭证核对资金。实际关联属于当前账本。
+#   provides_cash  提供独立资金流水。bank_funding 表示可作为银行卡候选。
+#   account_statement  支持按账户归属独立上传。wallet_cash 表示钱包可独立证明同币种交易。
+#   kind         file = 上传账单；api = 填凭据后自动拉取
+#   bind_existing  允许为已有账户添加来源；须有实际安装的绑定适配器
+#   needs        选中后要用户填的实例参数。默认必填；`optional: true` = 选填
+#                （缺省/空串 = 未填，不提示「请填写」）；`secret: true` = 密码类
+#                （只进加密库，另一套语义，见 core/setup._validate）
+#   slots        固定的多实例（如微信主号/小号），由解析器写死，不可增减
+#   accounts     选中后要建的科目模板（{tail} 等占位符由 setup 填充）
+#   creds/howto  api 类：凭据字段与获取步骤
+#   role         缺省 = 资产来源（账单生分录，要收齐）；`enrichment` = **辅助单据**：
+#                只补信息（商户名）、永不生分录，不算「账单是否收齐」，
+#                不是资产来源（资产选择页不列、不建科目）
+#   enriches     辅助单据贴到哪些渠道的账单行上（用户选了其中任一个，
+#                上传页才出现这组辅助单据）
+#   multi        一个月多份文件（文件名带序号 {n}，同内容重传零副作用）
+#
+# filename 是内部约定（解析器靠它认渠道），**不要显示给用户**。
+version: 2
+channels:
+
+- id: n26
+  name: N26 月结单
+  region: 欧洲
+  kind: file
+  bind_existing: true
+  name_en: N26 monthly statement
+  needs:
+  - {key: start_month, name: 首期账单月份, name_en: First statement month, type: month}
+  source: N26 主账户 → Estratti conto → 选择月份下载 PDF
+  source_en: Open your N26 main account, choose Estratti conto, and download the PDF for the month.
+  upload: {strict_ext: true}
+  ext: ['.pdf']
+  filename: n26-{month}.pdf
+
+- id: alipay_cn
+  funding_mode: card
+  provides_cash: true
+  group: 日常消费
+  group_en: Daily spending
+  name: 支付宝
+  name_en: Alipay
+  region: 国内
+  kind: file
+  source: App → 我的 → 账单 → 右上角「…」→ 开具交易流水证明
+  source_en: In Alipay, go to Me → Bills → ⋯ → Request a transaction statement.
+  ext: ['.csv']
+  filename: alipay-{month}.csv
+  accounts:
+  - {path: 'Assets:CN:Alipay', ccy: CNY, cn_l1: 其他货币资金, cn_l2: 支付宝余额}
+  - {path: 'Assets:CN:Alipay:Yuebao', ccy: CNY, cn_l1: 其他货币资金, cn_l2: 余额宝}
+
+- id: wechat
+  funding_mode: card
+  provides_cash: true
+  group: 日常消费
+  group_en: Daily spending
+  name: 微信支付
+  name_en: WeChat Pay
+  region: 国内
+  kind: file
+  source: 我 → 服务 → 钱包 → 账单 → 常见问题 → 下载账单
+  source_en: In WeChat, go to Me → Services → Wallet → Bills → FAQ → Download bills.
+  ext: ['.xlsx']
+  filename: wechat-{slot}-{month}.xlsx
+  slots:
+  - {key: main, name: 主号, account: 'Assets:CN:WeChat:Main', cn_l2: 微信零钱（主号）}
+  - {key: alt, name: 小号, account: 'Assets:CN:WeChat:Alt', cn_l2: 微信零钱（小号）}
+  accounts:
+  - {path: '{account}', ccy: CNY, cn_l1: 其他货币资金, cn_l2: '{cn_l2}'}
+
+- id: boc
+  account_statement: true
+  bank_funding: true
+  provides_cash: true
+  wallet_cash: true
+  group: 银行账户
+  group_en: Bank accounts
+  name: 中国银行
+  name_en: Bank of China
+  region: 国内
+  kind: file
+  source: 手机银行 → 交易流水申请（PDF 发到邮箱）
+  source_en: In Bank of China mobile banking, request a transaction statement. The bank emails the PDF.
+  ext: ['.pdf']
+  filename: boc-{month}.pdf
+  needs:
+  - {key: tail, label: 卡号后四位, placeholder: '0000'}
+  # 密码类字段只进加密库（config/secrets/pdf.yaml），追加不替换——见
+  # core/credentials.add_need_secrets。hint 是给用户看的操作说明。
+  - {key: pdf_password, label: PDF 打开密码, secret: true,
+     hint: 银行发来的流水 PDF 通常带密码；银行换了密码就在这里填新的，以前填过的会继续保留用来打开旧月份的账单}
+  accounts:
+  # 人民币为展示主币种；同卡结单也有外币子账户流水。
+  - {path: 'Assets:CN:BOC:{tail}', ccy: CNY, ccys: [CNY, HKD],
+     cn_l1: 银行存款, cn_l2: '中国银行 {tail}'}
+
+- id: hsbc
+  account_statement: true
+  bank_funding: true
+  provides_cash: true
+  group: 银行账户
+  group_en: Bank accounts
+  name: 汇丰香港
+  name_en: HSBC Hong Kong
+  region: 香港
+  kind: file
+  source: 网银/App → eStatement 下载月结单
+  source_en: Download the monthly eStatement from HSBC online banking or the app.
+  ext: ['.pdf']
+  filename: hsbc-{month}.pdf
+  needs:
+  # tail 是**卡号**尾号：钱包账单里绑卡支付认的就是它，科目名也带它。
+  # 汇丰的账号与卡号是两串数——众安等渠道转账时显示的是**账号**尾号，
+  # 两者不同时由 transfer_tail 补上，否则那笔本人转账认不出、落待分类。
+  - {key: tail, label: 卡号后四位, placeholder: '0000'}
+  - {key: transfer_tail, label: 转账账号后四位, placeholder: '0000', optional: true,
+     hint: 众安等渠道转账时显示的汇丰账号尾号，与卡号后四位不同时填}
+  accounts:
+  - {path: 'Assets:HK:HSBC:{tail}', ccy: HKD, cn_l1: 银行存款, cn_l2: '汇丰银行 {tail}'}
+
+- id: za
+  account_statement: true
+  bank_funding: true
+  provides_cash: true
+  group: 银行账户
+  group_en: Bank accounts
+  name: 众安银行 ZA
+  name_en: ZA Bank
+  region: 香港
+  kind: file
+  source: App → 综合月结单（次月初生成）
+  source_en: Download the consolidated monthly statement from the ZA Bank app when it is issued early the following month.
+  ext: ['.pdf']
+  filename: za-{month}.pdf
+  needs:
+  - {key: tail, label: 账号后四位, placeholder: '0000'}
+  accounts:
+  - {path: 'Assets:HK:ZA:{tail}', ccy: HKD, cn_l1: 银行存款, cn_l2: '众安银行 {tail}'}
+
+- id: za_invest
+  singleton: true
+  dividend_provider: za
+  derived_balances: ["Assets:Invest:ZA:Cash"]
+  group: 券商与加密
+  group_en: Investments and crypto
+  name: 众安银行 投资账户
+  name_en: ZA Bank Investments
+  region: 投资
+  kind: file
+  # 与上面的 za（综合月结单 = 银行账户）是**两个账户**：同一家银行、两份
+  # 版式完全不同的结单、两套科目。落盘名也要能一眼分开——za-2026-07.pdf
+  # 是银行单，za-invest-2026-07.pdf 是投资单（月份一律取**期间月**，
+  # ZA 自己按出单月命名，解析器只认内容里的期间）。
+  source: App → 投资 → 月结单（Investment Account Monthly Statement，次月初生成）
+  source_en: In the ZA Bank app, go to Investments → Investment Account Monthly Statement. The statement is issued early the following month.
+  ext: ['.pdf']
+  filename: za-invest-{month}.pdf
+  needs:
+  - {key: tail, label: 投资账号后四位, placeholder: '0000'}
+  accounts:
+  # 持仓父科目。**具体标的科目（Assets:Invest:ZA:<代码>）不在模板里**——
+  # 模板描述的是「平台能力」，标的是这本账实际持有什么，由期初建仓
+  # （importers/za_invest.opening_lots）与逐月提取带出来（坑 32 同一条
+  # 能力/实例分层：新用户不该看到别人的持仓清单）。FVAdj 兄弟科目同理。
+  - {path: 'Assets:Invest:ZA', ccy: HKD, cn_l1: 交易性金融资产,
+     cn_l2: '众安投资账户 {tail}'}
+  # 交收清算科目。结单**没有现金段**（总金额 = 持仓等值港币合计），但买入
+  # 要有出资方、股息要有落地处，故设此科目；余额是推导量，不做断言。
+  # ccys 两个币种：美股交收 USD、港股交收 HKD（beancount 的 open 指令会把
+  # 币种写死，只声明一个的话另一个币种的 posting 会被 bean-check 拒掉）。
+  # 券商交收现金归**其他货币资金**（存出投资款性质），不归交易性金融资产
+  # ——后者只装持仓标的与其公允价值变动。与 IBKR 现金同一条口径、同一种
+  # cn_l2 写法（`docs/chart-of-accounts.md` 第二节资产类第 2 行）。
+  - {path: 'Assets:Invest:ZA:Cash', ccy: HKD, ccys: [HKD, USD],
+     cn_l1: 其他货币资金, cn_l2: 存出投资款（众安投资现金）}
+  - {path: 'Income:Invest:ZA', ccy: HKD, ccys: [HKD, USD],
+     cn_l1: 投资收益, cn_l2: 众安投资股息}
+  - {path: 'Expenses:Invest:Fees', ccy: HKD, ccys: [HKD, USD],
+     cn_l1: 金融与投资费用, cn_l2: 券商佣金}
+
+- id: alipayhk
+  funding_mode: settlement
+  group: 日常消费
+  group_en: Daily spending
+  name: AlipayHK
+  funding_field: {key: funding_account_id, label: 资金账户, optional: true}
+  region: 香港
+  kind: file
+  source: App → 交易記錄 → 匯出交易記錄證明
+  source_en: In AlipayHK, go to Transaction History → Export Transaction Record Certificate.
+  ext: ['.pdf']
+  filename: alipayhk-{month}.pdf
+  accounts:
+  - {path: 'Assets:HK:AlipayHK', ccy: HKD, cn_l1: 其他货币资金, cn_l2: AlipayHK 钱包}
+
+# 只在支持的银行结单中核对明确标为 WeChat Pay HK 的港币交易。
+- id: wechathk_shots
+  funding_mode: screenshot
+  funding_currency: HKD
+  wallet_name: 微信香港
+  wallet_name_en: WeChat Pay HK
+  name: 微信香港交易记录截图
+  region: 香港
+  kind: file
+  role: enrichment
+  enriches: [za, hsbc]
+  multi: true
+  source: 微信 → 我 → 钱包（WeChat Pay HK）→ 交易记录。逐屏截图，相邻截图可重叠。
+  source_en: WeChat → Me → Wallet (WeChat Pay HK) → Transactions. Capture each screen. Screenshots may overlap.
+  name_en: WeChat Pay HK transaction screenshots
+  upload:
+    button: 添加截图
+    button_en: Add screenshots
+    hint: '补充「{accounts}」的商户名。'
+    hint_en: 'Adds merchant names to {accounts}.'
+  ext: ['.png', '.jpg', '.jpeg']
+  filename: wechathk-{month}-{n}.png
+
+- id: wise
+  balance_prefixes: ["Assets:HK:Wise"]
+  funding_mode: topup
+  provides_cash: true
+  group: 银行账户
+  group_en: Bank accounts
+  name: Wise
+  limited_hint: 需要时，请在对应月份补传交易明细 CSV。
+  limited_hint_en: If needed, add the transaction history CSV for the relevant month.
+  region: 多币种
+  kind: api
+  source: 选择 Wise 期间结单或连接账户后同步
+  source_en: Upload Wise statements for the period or connect the account to sync.
+  secret_file: transferwise.yaml
+  creds:
+  - {key: token, label: API Token, secret: true}
+  howto:
+    url: https://wise.com/settings/
+    steps:
+    - 登录 Wise，进入 Settings → API tokens
+    - 新建一个 Read only 的 personal token
+    - 复制 token 填到下面；应用验证并读取同一默认账户资料
+  accounts:
+  - {path: 'Assets:HK:Wise', ccy: HKD, cn_l1: 其他货币资金, cn_l2: Wise 多币种钱包}
+
+- id: ibkr
+  balance_prefixes: ["Assets:Invest:IBKR"]
+  transfer_payee: Interactive Brokers
+  group: 券商与加密
+  group_en: Investments and crypto
+  name: 盈透证券 IBKR
+  name_en: Interactive Brokers
+  region: 投资
+  kind: api
+  source: 连接账户后自动同步
+  source_en: Connect the account to sync automatically.
+  secret_file: ibkr.yaml
+  creds:
+  - {key: token, label: Flex Web Service Token, secret: true}
+  - {key: queryId, label: Flex Query ID, placeholder: '例如 1234567'}
+  - {key: baseCcy, label: 账户基础货币, placeholder: 'HKD'}
+  howto:
+    url: https://www.interactivebrokers.com/
+    steps:
+    - 登录客户端门户 → Performance & Reports → Flex Queries
+    - 新建一个 Activity Flex Query，勾上 Cash Report、Trades 与 Open Positions
+    - 保存后记下 Query ID
+    - 在 Settings → Flex Web Service 生成 Token
+  accounts:
+  # 同上：券商交收现金 = 其他货币资金 / 存出投资款
+  - {path: 'Assets:Invest:IBKR:Cash', ccy: HKD, cn_l1: 其他货币资金,
+     cn_l2: 存出投资款（IBKR 现金）}
+  - {path: 'Expenses:Invest:Taxes', ccy: USD, cn_l1: 金融与投资费用, cn_l2: 境外股息税费}
+  - {path: 'Assets:Receivables:Tax:IBKR', ccy: USD, cn_l1: 其他应收款, cn_l2: IBKR应收超额股息税}
+
+- id: wise_funding_csv
+  name: Wise 交易明细（补充出资）
+  region: 境外
+  kind: file
+  role: enrichment
+  enriches: [wise]
+  multi: true
+  filename: 'wise-funding-{month}-{n}.csv'
+  ext: [.csv]
+  source: Wise 网页 → 交易 → 筛选日期 → 导出 CSV。保留全部列。
+  source_en: Wise on the web → Transactions → Filter by date → Export → CSV. Keep all columns.
+  name_en: Wise transaction history
+  upload:
+    title: 补传 Wise 交易明细
+    title_en: Add Wise transaction history
+    button: 上传交易明细
+    button_en: Upload CSV
+    icon: wise
+    recovery_action: upload_wise_csv
+  howto:
+    url: https://wise.com/help/articles/2489458/how-do-i-download-my-transaction-history
+    steps:
+    - 在 Wise 网页交易页面导出 CSV；保留原始文件和完整列
+    - 可以导出整个区间，系统按交易身份和本月 API 来源使用，不必逐月导出
+    - 支持中文和英文交易历史 CSV，直接上传 Wise 导出的原文件
+  accounts: []
+
+- id: wise_statement
+  name: Wise 期间结单
+  region: 多币种
+  kind: file
+  role: enrichment
+  enriches: [wise]
+  multi: true
+  ext: [.zip, .csv]
+  source: Wise 网页 → 头像 → 报表和报告 → 对账单 → 创建对账单。
+  source_en: Wise on the web → Profile → Statements and reports → Statements → Create a statement.
+  name_en: Wise statements
+  upload:
+    placement: statement
+    icon: wise
+    button: 上传结单
+    button_en: Upload statements
+    hint: '选择 {start} 至 {end} 和所需币种，导出英文 CSV。请保留原文件名。'
+    hint_en: 'Select {start} to {end} and the currencies you need. Export in English as CSV and keep the original filenames.'
+  accounts: []
+
+- id: kraken
+  balance_prefixes: ["Assets:Intangible:Kraken"]
+  group: 券商与加密
+  group_en: Investments and crypto
+  name: Kraken
+  region: 加密资产
+  kind: api
+  source: 连接账户后自动同步
+  source_en: Connect the account to sync automatically.
+  secret_file: kraken.yaml
+  creds:
+  - {key: key, label: API Key, secret: true}
+  - {key: secret, label: Private Key, secret: true}
+  howto:
+    url: https://www.kraken.com/u/security/api
+    steps:
+    - 登录 Kraken → 右上角头像 → Security → API
+    - 点 Add key
+    - 只勾选 Query Funds 与 Query Ledger Entries 两项权限
+    - 生成后复制 API Key 与 Private Key
+    warn: 不要勾选任何交易或提现权限——本应用只读取余额与流水
+  accounts:
+  - {path: 'Assets:Intangible:Kraken', ccy: BTC, cn_l1: 无形资产, cn_l2: 加密资产（Kraken）}

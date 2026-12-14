@@ -1,0 +1,30 @@
+name: Request a format / 建议新格式
+description: Describe the CSV structure with invented labels / 用虚构字段说明 CSV 格式
+title: "[Format] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Never attach files, account information, real rows, screenshots or logs.
+        此页面公开。请勿上传文件、账户资料、真实记录、截图或日志。
+  - type: input
+    id: variant
+    attributes:
+      label: Export format and version / 导出格式与版本
+      description: Public product name and export variant only / 仅填写公开产品名和格式版本
+    validations:
+      required: true
+  - type: textarea
+    id: structure
+    attributes:
+      label: What would the reader need to understand? / 需要识别哪些特征？
+      description: Encoding, separator, date and decimal style, amount direction and period fields / 编码、分隔符、日期、小数、收支方向及账期字段
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy / 隐私
+      options:
+        - label: All examples are fictional. No attachments. / 示例均为虚构，没有附件。
+          required: true

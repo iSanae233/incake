@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0-draft.1", "source_ref": "source-1",
+  "identity_evidence": "DEMO-S", "currency": "EUR",
+  "coverage": {
+    "declared": [
+      {"row": 2, "start": "2026-01-01", "end": "2026-01-10", "opening": "100.00", "closing": "94.60"},
+      {"row": 4, "start": "2026-01-20", "end": "2026-01-31", "opening": "75.00", "closing": "75.00"}
+    ],
+    "observed": {"start": "2026-01-02", "end": "2026-01-02"}
+  },
+  "transactions": [
+    {"row": 3, "booking_date": "2026-01-02", "native_id": null, "description": "Café", "account_delta": "-5.40"}
+  ],
+  "record_count": 3
+}

@@ -1,0 +1,847 @@
+/* 设计 token 正本（切片 0 起）——Tailwind v4 的 @theme 块。
+ *
+ * 这里是全站色彩与排版的**唯一来源**。新代码零字面 hex：颜色只许从这里
+ * 取变量或用生成的工具类（bg-bright / text-forest / border-line …）。
+ *
+ * 旧 tokens.css / base.css / review.css 三份 legacy 层样式表已随切片 4
+ * 退役删除——全站页面已迁移完毕，不再有任何消费者。旧变量名（--bg /
+ * --ink 等）与本文件的 --color-bg / --color-ink 等从未重叠，删除不影响
+ * 这里的取值。
+ *
+ * 不引 preflight：它会把元素默认样式全部覆盖掉（border-width:0、列表
+ * 符号、表单外观）。新组件所需的重置逐条写在下面的 defaults/base 层里，
+ * 范围收窄到确实需要的几条。
+ */
+
+@layer defaults, theme, base, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+/* 弹层的进出场动画（animate-in / fade-in-0 / zoom-in-95 …），vendor 件在用 */
+@import 'tw-animate-css';
+
+/* 类名扫描范围：本文件在 src/styles/ 下，显式指到 src/ 免得靠推断 */
+@source '../';
+
+/* 本地伺服的可变字体，离线零 CDN——本文件是唯一机制（旧 base.css 曾有
+ * 一份重复声明，随它一起退役删除） */
+@font-face {
+  font-family: 'Inter';
+  src: url('/static/InterVariable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  /* ╔══════════════════════════════════════════════════════════════════╗
+   * ║  色  表  ——  全站颜色都在这里，改这里就够了                      ║
+   * ╚══════════════════════════════════════════════════════════════════╝
+   *
+   *  怎么改：
+   *    1. 找到下面那一行，把 `#xxxxxx` 换成你想要的颜色。
+   *    2. 在 web/ 目录下跑一句 `npm run build`。
+   *    3. 刷新页面——全站所有用到这个色的地方一起变，一个页面都不用改。
+   *
+   *  一条纪律：**颜色只许写在这张表里**。页面代码里只写名字
+   *  （`bg-bright`、`text-ink-3`）或 `var(--color-…)`，永远不写 `#hex`。
+   *  写死一个色不会报错、不会变形，只会在下次调色那天变成一处永远改不
+   *  干净的角落——tests/test_frontend_discipline.py 会把这种写法直接判红。
+   *
+   *  名字说的是**用途**不是色相：把 --color-pos 改成蓝的，全站「收入 /
+   *  上涨」就都变成蓝的，名字不用跟着改，也不该跟着改。
+   *
+   *  每行右边那句话，说的是这个色实际出现在界面的哪里。
+   *
+   *  （先 `initial` 清空 Tailwind 自带的几百个默认色——留着的话
+   *   `bg-slate-500` 这类写法就绕过了这张表，纪律等于没有。） */
+  --color-*: initial;
+
+  /* ── ① 基础：表面与墨色 ─────────────────────────────────────── */
+  --color-bg: #ffffff;                         /* 页面底色、卡片底色 */
+  --color-bg-neutral: rgba(22, 51, 0, 0.078);  /* 浅灰填充：次级按钮、选中/禁用与交互悬停；普通输入保持白底 */
+  --color-bg-neutral-solid: #edeeec;           /* 同一个灰的不透明版：骨架屏，以及需要盖住下层内容的地方 */
+  /* 次按钮 / outline / ghost 被按下去时的那一档——比 hover 的
+   * `bg-neutral-solid` 再深一点，靠掺墨派生，不是第二套灰。 */
+  --color-bg-neutral-active: color-mix(in srgb, var(--color-bg-neutral-solid) 88%, var(--color-ink));
+  --color-ink: #0e0f0c;                        /* 正文字色 */
+  --color-ink-2: #454745;                      /* 次一级字色：说明文字、分类标签的字 */
+  --color-ink-3: #6a6c6a;                      /* 最弱字色：表头文字、单位、脚注 */
+  --color-line: rgba(14, 15, 12, 0.122);       /* 分隔线：表格的行线、卡片的边框 */
+  --color-form-focus: color-mix(in srgb, var(--color-ink-2) 20%, transparent); /* 凭证表单的中性焦点圈 */
+  --color-line-strong: rgba(14, 15, 12, 0.24); /* 加重一档的分界线 */
+  --color-field: var(--color-bg);               /* 普通输入槽；浅色保持白底 */
+  --color-field-hover: var(--color-field);
+  --color-field-expanded: var(--color-field);
+  --color-field-pressed: var(--color-field);
+  --color-control: var(--color-bg);             /* 有边界的次控件 */
+  --color-control-hover: var(--color-bg-neutral);
+  --color-control-expanded: var(--color-control-hover);
+  --color-control-pressed: var(--color-bg-neutral-solid);
+  --color-control-selected: var(--color-bg-neutral-solid);
+  --color-control-selected-fg: var(--color-ink);
+  --color-ghost-foreground: var(--color-forest);
+
+  /* 分段导航与日历保留各自的选中语义。 */
+  --color-tab-track: var(--color-bg-neutral);
+  --color-tab-hover: transparent;
+  --color-tab-pressed: transparent;
+  --color-tab-selected: var(--color-bg);
+  --color-calendar-selected: var(--color-forest);
+  --color-calendar-selected-fg: var(--color-bg);
+
+  /* ── ② 品牌绿 ───────────────────────────────────────────────── */
+  --color-forest: #163300;         /* 深绿：主按钮上的字、链接、强调文字 */
+  --color-on-bright: var(--color-forest);
+  --color-forest-hover: #0d1f00;   /* 深绿放到鼠标底下时的深一档 */
+  --color-bright: #9fe870;         /* 亮绿：主按钮的底色、键盘聚焦圈、选中状态 */
+  --color-bright-hover: #80e142;   /* 亮绿放到鼠标底下时 */
+  --color-bright-active: #65cf21;  /* 亮绿被按下去时 */
+  /* 侧栏活动项外圈那一圈淡绿——比 bright 更浅更透，箍出「你在这里」
+   * 而不抢内容注意力：掺透明派生，不是又挑一个新色相。 */
+  --color-nav-active: color-mix(in srgb, var(--color-bright) 35%, transparent);
+  /* 联想框里命中片段的底色（`<mark>`）：淡染 bright，字色不变——高亮的是
+   * 「这几个字符匹配上了」，不是又造一种「选中态」的语义色。 */
+  --color-mark-bg: color-mix(in srgb, var(--color-bright) 45%, transparent);
+
+  /* ── ③ 语义色：好消息 / 坏消息 / 提醒 ───────────────────────── */
+  /* 这个绿压过一档（原 #008026，验收裁定 2026-08-30）：它最常出现的地方
+   * 是「收入」这类浅绿底上的小字（`bg-pos-bg text-pos`），那一对实测对比度
+   * 只有 4.47，差 0.03 就够不上 12px 小字要的 4.5。压到 #007a24 之后
+   * 对浅绿底 4.82、对白底 5.51，两处都过线，色相不变、仍是同一族绿。 */
+  --color-pos: #007a24;          /* 好消息的字：收入、增益、正数 */
+  --color-pos-bg: #e2f6d5;       /* 好消息的浅底：收入标签、成功横幅 */
+  --color-neg: #cf2929;          /* 坏消息的字：亏损、负数、删除入口 */
+  --color-danger-fill: var(--color-neg); /* 实底危险确认，不与金额文字绑在一起 */
+  --color-on-danger: var(--color-bg);
+  --color-neg-hover: #ab1f1f;    /* 实底红按钮的悬停填充 */
+  /* 实底红按钮被按下去时，比 hover 再深一档——掺墨派生，红相不变 */
+  --color-neg-active: color-mix(in srgb, var(--color-neg-hover) 85%, var(--color-ink));
+  --color-neg-bg: #fbeaea;       /* 坏消息的浅底：错误横幅、删除按钮悬停时的底 */
+  /* ghost 形态的红按钮被按下去时，比 hover 的浅底再深一档 */
+  --color-neg-bg-active: color-mix(in srgb, var(--color-neg-bg) 80%, var(--color-neg));
+  --color-warn: #946000;         /* 提醒的字：在warn-bg上保持必读小字对比度 */
+  --color-warn-accent: #ffd11a;  /* 提醒的强调色：小圆点、角标 */
+  --color-warn-bg: #fdf3d0;      /* 提醒的浅底 */
+
+  /* ── ④ 图表六色轮：分类条形图、饼图、折线 ───────────────────
+   * 按 1→6 顺序取用，别跳着挑：顺序本身就是「相邻两类必然分得开」的保证。
+   * 六个色的深浅刻意接近、饱和度都偏高——分类条只有 6px 高，颜色一深就
+   * 先失去色相，看着就是一根黑条（前一版 cat-1 是品牌深绿 #163300，
+   * 产品面的「条形图没颜色」说的就是它）。
+   * 子类目不再单独配色：取父类目同一个色降透明度（见 pages/Spending.tsx），
+   * 于是子条一眼就能归到父级底下。 */
+  --color-cat-1: #2f9e44;  /* 绿（第一类目，与品牌同族但亮得多） */
+  --color-cat-2: #1f7fd1;  /* 蓝 */
+  --color-cat-3: #17a2a6;  /* 青 */
+  --color-cat-4: #9c6bde;  /* 紫 */
+  --color-cat-5: #e8a13c;  /* 琥珀 */
+  --color-cat-6: #98a09a;  /* 灰——专留给「其他 / 未分类」，它不该跟真类目抢眼 */
+  --color-chart-area: var(--color-cat-2); /* 趋势面积渐变，不参与系列描边 */
+  --color-chart-readout: var(--color-bg-neutral);
+
+  /* ── ④′ 分类标签（chip）的淡染对：底 + 同系深字 ────────────────
+   * 每一对都**由上面的六色轮派生**，不是第二套色相：改了 cat-N，chip-N
+   * 跟着变，永远不会出现「条形图是蓝的、同一分类的标签是紫的」。
+   *
+   *   --color-chip-N       底  = 该色相 12% 掺进页面白底 → 极淡的一层染色
+   *   --color-chip-N-ink   字  = 该色相 78% 掺进正文墨色 → 同系但压得住的深字
+   *
+   * 为什么是淡染而不是实底：一屏几十行流水，实底彩块会盖过数字（上一版
+   * 因此把 chip 整个静音，产品面又判「tag 没有颜色」）；12% 的染色只够让
+   * 同一分类在一屏里连成一条线，不够跟金额抢眼。
+   *
+   * chip-6 是灰的（cat-6 派生），**不进哈希池**：它只发给「其他 / 未分类」
+   * ——没归好类的那一格不该随机抽到一个鲜色，看着像个正经类目。
+   * 收入不用这套（它是方向不是分类，走 pos 系）；内部划转仍是中性灰。 */
+  --color-chip-1: color-mix(in srgb, var(--color-cat-1) 12%, var(--color-bg));
+  --color-chip-1-ink: color-mix(in srgb, var(--color-cat-1) 78%, var(--color-ink));
+  --color-chip-2: color-mix(in srgb, var(--color-cat-2) 12%, var(--color-bg));
+  --color-chip-2-ink: color-mix(in srgb, var(--color-cat-2) 78%, var(--color-ink));
+  --color-chip-3: color-mix(in srgb, var(--color-cat-3) 12%, var(--color-bg));
+  --color-chip-3-ink: color-mix(in srgb, var(--color-cat-3) 78%, var(--color-ink));
+  --color-chip-4: color-mix(in srgb, var(--color-cat-4) 12%, var(--color-bg));
+  --color-chip-4-ink: color-mix(in srgb, var(--color-cat-4) 78%, var(--color-ink));
+  --color-chip-5: color-mix(in srgb, var(--color-cat-5) 12%, var(--color-bg));
+  /* 琥珀底浅、同配方字色对比只有 ~3.1:1（12px 小字须 ≥4.5:1）——唯独
+   * 这一对把墨的掺比加深（验收裁定 2026-08-24），其余五对维持统一配方。 */
+  --color-chip-5-ink: color-mix(in srgb, var(--color-cat-5) 52%, var(--color-ink));
+  --color-chip-6: color-mix(in srgb, var(--color-cat-6) 12%, var(--color-bg));
+  --color-chip-6-ink: color-mix(in srgb, var(--color-cat-6) 78%, var(--color-ink));
+
+  /* ── ⑤ 渠道识别色：各家自己的品牌色 ─────────────────────────
+   * **这一组属数据不属主题**：换皮肤也不要改它们，改了微信就不是绿的了。
+   * 只在渠道图标上用。 */
+  --color-logo-wechat: #07c160;    /* 微信 */
+  --color-logo-alipay: #1677ff;    /* 支付宝 */
+  --color-logo-alipayhk: #00a0e9;  /* 支付宝香港 */
+  --color-logo-boc: #a71e32;       /* 中国银行 */
+  --color-logo-hsbc: #db0011;      /* 汇丰 */
+  --color-logo-za: #00b783;        /* 众安 */
+  --color-logo-wise-bg: #9fe870;   /* Wise 的底 */
+  --color-logo-wise-fg: #163300;   /* Wise 的字 */
+  --color-logo-ibkr: #d81222;      /* 盈透证券 */
+  --color-logo-kraken: #7132f5;    /* Kraken */
+  --color-logo-bank: #3d5a80;      /* 通用银行（没有专属识别色时用它） */
+  --color-logo-glyph: #ffffff;     /* 图标里那个白色图形 */
+
+  /* 以上维护颜色；下方维护字体、布局和 vendor 映射。
+   * chip-* 是保留的派生 Token 与样张能力，不用于恢复流水分类的名字哈希彩块。
+   * 呈现边界见 docs/ui/design-system.md；精确值由本文件维护。 */
+
+  /* ── 字号阶梯 ──────────────────────────────────────────────
+   * 保留原有11个用途名，tag/tiny现为min的兼容别名；正文、表格和金额大数
+   * 的用途档位不变。先initial清空Tailwind默认阶梯——留着的话
+   * text-4xl 之类会绕过这套阶梯，阶梯就形同虚设。 */
+  --text-*: initial;
+  --text-hero: 46px;
+  --text-stat: 23px;
+  --text-pool: 20px;
+  --text-brand: 17px;
+  --text-body: 15px;
+  --text-table: 14px;
+  --text-notes: 13.5px;
+  --text-sm: 13px;
+  --text-min: 12.5px;   /* 必读文字下限：包括币种、日期、权限、错误与图表读数 */
+  /* 兼容原调用名，统一落在可读下限；不是可用于单位/说明的更小档。
+   * 正文15、阅读表格14等用途档位不变，不逐页制造另一套字号。 */
+  --text-tag: var(--text-min);
+  --text-tiny: var(--text-min);
+
+  /* 字重用途：中文/混排采用 normal(400) 或 bold(700)，num(650)用于独立数字。
+   * 金额通过 Amount 按语义选择字重；initial 只保留本节定义的用途档位。
+   * 呈现规则见 docs/ui/design-system.md。 */
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-bold: 700;
+  --font-weight-num: 650;
+
+  /* ── 圆角 ──────────────────────────────────────────────────
+   * 四档到顶：卡片 / 浮层 / 输入 / 胶囊。按钮与 chip 一律全胶囊——
+   * 「圆一点」和「全圆」之间没有中间态，有了就会各页各选一个。
+   *
+   * `pop` 与 `input` **眼下同值（10px），但语义各归各**：一个说的是
+   * 「这块东西浮在页面上面」（对话框、吐司、下拉、选择器、联想、提示
+   * 气泡、月历浮层），一个说的是「这是个能往里填字的槽」。同值时写
+   * 哪个都一样好看，改的那天才见分晓——把浮层调圆而输入框不动，是一次
+   * 改 `--radius-pop`，不是全站挨个分辨「这处 rounded-input 是浮层
+   * 还是输入框」。
+   *
+   * v4 精修 · M6 之前浮层圆角是两档：dialog/toast/InfoTip/MonthInput 走
+   * card(16)、其余浮层走 input(10)，同一屏里弹两种浮层就是两种圆角。
+   * 现在八件浮层壳一律 `rounded-pop`；`rounded-card` 只剩它本来的用处
+   * （页面层已零卡片壳，见 tests/test_frontend_discipline.py 第⑤条）。
+   *
+   * **浮层描边也只有一种写法**：`ring-1 ring-popover-border`，不用
+   * `border`。ring 画在盒子外面、不占布局，八件浮层的内边距因此与描边
+   * 无关；`border` 会把 1px 算进盒子，同一个 `p-4` 在两种写法下内容宽度
+   * 差 2px。sheet 是唯一没有圆角的浮层（它贴着视口边），但描边同样走
+   * ring——原先四个方向各写一条 `data-[side=*]:border-*`。 */
+  --radius-*: initial;
+  --radius-card: 16px;
+  --radius-pop: 10px;
+  --radius-input: 10px;
+  --radius-pill: 9999px;
+
+  /* 行高与缩进由业务控件按用途选择，不在本文件另设规则表。
+   * 列表、树、内容表格及引导线的呈现边界见 docs/ui/design-system.md。 */
+
+  /* ── 禁用态：透明度 ──────────────────────────────────────────
+   * 全站唯一一档「禁用了但还看得见」的透明度。此前四处各写各的数字
+   * （40/50/60/0.35），改一个禁用态要顺手扫全站——现在只有这一个名字。
+   *
+   * 只管**非输入类**控件（按钮、tab、下拉项、菜单项……）：输入类控件
+   * （Input / Textarea / SelectTrigger）禁用时改走底色表达
+   * （`bg-bg-neutral`），不降透明度——文字要保持可读，见各自的注释。
+   *
+   * 不清空 Tailwind 自带的 `--opacity-*` 阶梯（不像色板/字号那几张表）：
+   * `opacity-0` / `opacity-100` 这类通用透明度全站还有别的用途（浮层
+   * 淡入淡出、hover 才显形的小图标……），清空会把那些一起打掉。这一档
+   * 只是往阶梯里加一个有名字的新值，「裸数字当禁用态用」那条纪律交给
+   * tests/test_frontend_discipline.py 扫源码强制。 */
+  --opacity-disabled: 40%;
+
+  /* ── 投影 ────────────────────────────────────────────────── */
+  --shadow-*: initial;
+  --shadow-card: 0 6px 20px rgba(0, 0, 0, 0.08);
+  --shadow-pop: 0 10px 30px rgba(0, 0, 0, 0.12);
+  --shadow-floating: 0 0 transparent; /* 对话框和提示气泡浅色只保留描边 */
+
+  /* ── 层级：谁盖在谁上面 ──────────────────────────────────────
+   *
+   * 一个页面上会浮起来的东西不止一件：表格粘住的表头、一直贴在视口顶上的
+   * 顶栏、点开的下拉、盖住整屏的对话框。它们谁该盖住谁，是**一件全站的事**
+   * ——可各处写各处的数字时，它就变成了二十几个各自为政的判断：这里写 40、
+   * 那里写 30，谁也不知道为什么，改一个就压坏另一个。
+   *
+   * 这张表是层级的唯一正本。页面代码只写名字（`z-chrome`、`z-overlay`），
+   * 不写数字。要调顺序就改这里的数值，全站一起跟着变。
+   *
+   * 六档，从低到高。每一档右边那句话说的是它实际盖着什么：
+   *
+   *   raised   同一块内容内部抬高一层。表格横向滚动时粘住的**首列**、
+   *            下拉浮层里那两个滚动箭头——它们只跟自己身边的东西比高低。
+   *   sticky   表格粘住的**表头**。它要盖住从下面滚上来的行，也要盖住
+   *            粘住的首列（两者交叉的那一格），所以比 raised 高一档。
+   *   chrome   页面框架里一直贴着视口的两件：顶栏、右下角的回到顶部。
+   *            它们盖住正文，但任何浮层弹出来时都该盖过它们。
+   *   popover  为不经 portal、就地定位的浮层保留。
+   *   overlay  经 portal 渲染的一族：日历、下拉菜单、选择器、说明条、
+   *            对话框与它的遮罩、抽屉、吐司容器。它们是「此刻只该看这个」
+   *            的东西，站在最上面。**这一族同档**——同时开两件时谁在上由
+   *            出场顺序决定，这就是现状，本批不动它。
+   *   toast    吐司自己的堆叠基数。吐司摞起来时后来的要压住先来的，靠
+   *            基数减去它在队列里的序号；这个数只在吐司容器**内部**比大小
+   *            （容器本身已经是 overlay 档），跟上面五档不在同一把尺子上。
+   *
+   * 一句提醒：Tailwind 的 `z-*` 允许直接写裸数字（`z-50` 照样生成 CSS），
+   * 系统本身拦不住绕过这张表的写法——所以这条纪律由
+   * tests/test_frontend_discipline.py 扫源码强制，写死一个数字就判红。 */
+  --z-index-raised: 10;
+  --z-index-sticky: 20;
+  --z-index-chrome: 30;
+  --z-index-popover: 40;
+  --z-index-overlay: 50;
+  --z-index-toast: 1000;
+
+  /* ── 动效：多快、什么手感 ────────────────────────────────────
+   *
+   * 三档到顶，按**动的是什么**分，不按「大中小」分：
+   *
+   *   quick  只换颜色的那些：按钮悬停、输入框聚焦、行的悬停底色。变色不用
+   *          走轨迹，看见「变了」就够了，再长就成了拖泥带水。全站的
+   *          `transition-colors` 吃的就是这一档（见下面的 default 两条）。
+   *   base   浮层的进出场（下拉、选择、说明条、对话框、气泡）。它们是
+   *          「点一下就该在那儿」的东西，动画只是让人看清它从哪儿冒出来。
+   *          淡入 + 轻微放大 + 8px 位移，三样一起，就这一档。
+   *   slow   真的在走长位移的：抽屉从边上滑进来、吐司从下面顶上来、回到
+   *          顶部那颗淡出淡入。长位移比变色需要更长的时间才看得清轨迹。
+   *
+   * 缓动只有一条曲线：`soft` 是一条起步快、收尾极缓的 ease-out——位移件用
+   * 它才像「滑到位」而不是「弹一下」。变色用它也不吃亏，所以它同时是全站
+   * 缺省曲线。
+   *
+   * 先 `initial` 清空两族 Tailwind 自带的阶梯（`ease-in` / `ease-out` /
+   * `ease-in-out` / `ease-linear`，以及 `--transition-duration-*` 这个命名
+   * 空间）：留着的话随手写一个 `ease-in-out` 就绕过了这张表，而且从代码上
+   * 看不出那是绕过。清空之后 `ease-in-out` 直接生成不出 CSS。时长那族
+   * Tailwind 允许裸数字（`duration-200` 照样生成），`initial` 拦不住它，
+   * 所以那一条由 tests/test_frontend_discipline.py 扫源码强制。
+   *
+   * 下面两条 `--default-transition-*` 是 Tailwind v4 给整个 `transition-*`
+   * 一族用的缺省值。改掉它们，全站二十来处 `transition-colors` 一个字都不
+   * 用动就吃上了 quick + soft——不改的话它们吃的是 Tailwind 自己的 150ms
+   * 与 `cubic-bezier(0.4, 0, 0.2, 1)`，与这张表没有任何关系。
+   *
+   * 这本账的**列表不该会动**：增删一行、悬停一行，只许换颜色，不许有进出
+   * 场动画或位移。一屏几十行流水，任何一点弹跳都会让人看不清哪一行变了。
+   * 全站现在也确实没有——这段话是写给下一个想给行加动画的人看的。
+   *
+   * 开了「减少动态效果」时这三档一起失效（见文件末尾的媒体查询）。 */
+  --transition-duration-*: initial;
+  --transition-duration-quick: 100ms;
+  --transition-duration-base: 150ms;
+  --transition-duration-slow: 250ms;
+  --ease-*: initial;
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-duration: var(--transition-duration-quick);
+  --default-transition-timing-function: var(--ease-soft);
+
+  /* ── 悬停延时：多久才当真 ────────────────────────────────────
+   *
+   * 悬停展开的浮层（设置菜单、提示气泡）要两个延时，它们解决的是两件不同
+   * 的麻烦：
+   *
+   *   open   指针只是路过时不要弹出来。太短会「扫一眼就满屏浮层」，太长
+   *          会像没反应。
+   *   close  指针从触发器挪到浮层上要经过一小段空白，收得太快浮层会在半路
+   *          消失，人就够不着它了。所以离开后再等一会儿才收。
+   *   skip   刚看完一个提示，指针挪到隔壁那个上面时**不再重新等 open**。
+   *          连着看一排图标按钮时，每个都从头等一遍是很难受的。
+   *
+   * 这三个数最终是给 JS 用的（组件库的 delay 收的是毫秒数，不是 CSS），
+   * 由 lib/motion.ts 在运行时从这里读回去——正本仍然只有这一处。 */
+  --delay-hover-open: 120ms;
+  --delay-hover-close: 220ms;
+  --delay-hover-skip: 300ms;
+
+  /* ── 行高 ────────────────────────────────────────────────── */
+  --leading-*: initial;
+  --leading-none: 1;
+  --leading-tight: 1.25;
+  --leading-normal: 1.65;
+  --leading-notes: 1.9;
+
+  /* ── 字体 ────────────────────────────────────────────────── */
+  --font-sans: Inter, 'Segoe UI', 'MiSans', 'HarmonyOS Sans SC',
+    'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei',
+    sans-serif;
+
+  /* ── 布局 ────────────────────────────────────────────────── */
+  --spacing-page: 30px;
+  /* 内容区上限。1240px 是「顶栏横排导航 + 单列内容」那一版的取值：
+   * 内容独占整个宽度，再宽下去一行文字就长得读不动了。
+   *
+   * 设计语言 v3 起版面是**左侧栏 + 主区**两栏：224px 的侧栏加 32px 的
+   * 栏间距先吃掉 256px，1240px 只剩不到 1000px 给主区——而主区要摆的是
+   * 报表矩阵（一个标签列 + 四个币种列 + 折算列，多期并列时还要再往右
+   * 铺月份列）。放宽到 1600px，主区实得 1300px 出头，正好是三大表不必
+   * 横向滚动的宽度，也仍然给 1920 屏留出两侧留白（不做满屏铺开：
+   * 一行拉到 1900px 宽时，眼睛从行首扫到行尾会丢行）。 */
+  --container-page: 1600px;
+
+  /* ── vendor 适配层 ─────────────────────────────────────────
+   * shadcn 的 vendor 件（src/components/ui/）内部按一套固定语义名写类：
+   * bg-primary / text-muted-foreground / border-border …。这里把那套名字
+   * **接到本仓库的 token 上**，一处接完，全部 15 件即刻是 Wise 皮肤，
+   * 以后 `shadcn add` 新件下来也直接是对的。
+   *
+   * 大部分值是基础色的别名；浮层、遮罩和菜单有自己的表面语义。
+   * 页面正文仍使用 bright/forest/ink 等基础语义。 */
+  --color-background: var(--color-bg);
+  --color-foreground: var(--color-ink);
+  --color-card: var(--color-bg);
+  --color-card-foreground: var(--color-ink);
+  --color-popover: var(--color-bg);
+  --color-popover-foreground: var(--color-ink);
+  --color-popover-border: color-mix(in oklab, var(--color-ink) 10%, transparent);
+  --color-modal: var(--color-popover);
+  --color-scrim: rgba(0, 0, 0, 0.10);
+  --color-tooltip: var(--color-ink);
+  --color-tooltip-foreground: var(--color-bg);
+  /* 主 = 亮绿底 + 森绿字，全站唯一的「就按这个走」按钮长相 */
+  --color-primary: var(--color-bright);
+  --color-primary-foreground: var(--color-on-bright);
+  /* 次级按钮与描边按钮在浅色下保留各自的交互色。 */
+  --color-secondary: var(--color-bg-neutral);
+  --color-secondary-foreground: var(--color-forest);
+  --color-secondary-border: transparent;
+  --color-secondary-hover: var(--color-bg-neutral-solid);
+  --color-secondary-expanded: var(--color-secondary-hover);
+  --color-secondary-pressed: var(--color-bg-neutral-active);
+  --color-secondary-selected: var(--color-secondary);
+  --color-muted: var(--color-bg-neutral);
+  --color-muted-foreground: var(--color-ink-3);
+  --color-accent: var(--color-bg-neutral);
+  --color-accent-foreground: var(--color-forest);
+  /* 浅色的已选候选项只用勾标；焦点沿用普通候选项的底色。 */
+  --color-option-selected: transparent;
+  --color-option-selected-highlighted: var(--color-accent);
+  --color-option-indicator: currentColor;
+  --color-destructive: var(--color-neg);
+  --color-destructive-hover: color-mix(in oklab, var(--color-neg) 10%, transparent);
+  --color-border: var(--color-line);
+  /* border-input 只管控件边界，bg-field 才是输入槽底。 */
+  --color-input: var(--color-line);
+  /* 聚焦环一律亮绿——键盘用户看到的就是品牌色 */
+  --color-ring: var(--color-bright);
+}
+
+:root {
+  --theme-color-scheme: light;
+  color-scheme: var(--theme-color-scheme);
+}
+
+/* 根级 token 由页面与 portal 浮层继承；组件规则不区分主题。 */
+:root[data-theme="dark"] {
+  --theme-color-scheme: dark;
+  --color-bg: #191a1d;
+  --color-field: #131417;
+  --color-field-hover: var(--color-control-hover);
+  --color-field-expanded: var(--color-control-selected);
+  --color-field-pressed: var(--color-control-pressed);
+  --color-control: #222328;
+  --color-bg-neutral: rgba(232, 234, 241, 0.09);
+  --color-bg-neutral-solid: #303238;
+  --color-control-hover: #373941;
+  --color-control-expanded: var(--color-control-selected);
+  --color-control-selected: #3e414a;
+  --color-control-selected-fg: var(--color-forest);
+  --color-control-pressed: var(--color-bg-neutral-active);
+  --color-ink: #eff0f2;
+  --color-ink-2: #c9cbd1;
+  --color-ink-3: #b8bbc4;
+  --color-line: rgba(226, 229, 238, 0.15);
+  --color-line-strong: rgba(226, 229, 238, 0.30);
+  --color-input: #747680;
+  --color-form-focus: color-mix(in srgb, var(--color-ink-2) 54%, transparent);
+  --color-ghost-foreground: var(--color-ink-2);
+  --color-secondary: var(--color-control);
+  --color-secondary-border: var(--color-input);
+  --color-secondary-hover: var(--color-control-hover);
+  --color-secondary-expanded: var(--color-control-expanded);
+  --color-secondary-pressed: var(--color-control-pressed);
+  --color-secondary-selected: var(--color-control-selected);
+  --color-accent: var(--color-control-hover);
+  --color-accent-foreground: var(--color-ink);
+  --color-option-selected: var(--color-control-selected);
+  --color-option-selected-highlighted: var(--color-control-pressed);
+  --color-option-indicator: var(--color-control-selected-fg);
+  --color-tab-track: var(--color-field);
+  --color-tab-hover: var(--color-control-hover);
+  --color-tab-pressed: var(--color-control-pressed);
+  --color-tab-selected: var(--color-control-selected);
+  --color-calendar-selected: var(--color-bright);
+  --color-calendar-selected-fg: var(--color-on-bright);
+
+  --color-popover: #292a2f;
+  --color-popover-border: rgba(226, 229, 238, 0.24);
+  --color-modal: #242529;
+  --color-scrim: rgba(5, 6, 8, 0.58);
+  --color-tooltip: var(--color-popover);
+  --color-tooltip-foreground: var(--color-ink);
+  --shadow-pop: 0 2px 8px rgba(0, 0, 0, 0.34), 0 12px 28px rgba(0, 0, 0, 0.42);
+  --shadow-floating: var(--shadow-pop);
+
+  --color-forest: #b0d99b;
+  --color-forest-hover: #cae9b9;
+  --color-on-bright: #17310b;
+  --color-mark-bg: color-mix(in srgb, var(--color-bright) 18%, var(--color-popover));
+  --color-pos: #86cfa6;
+  --color-pos-bg: #23342c;
+  --color-neg: #f5a1aa;
+  --color-neg-bg: #422b31;
+  --color-neg-bg-active: #50333b;
+  --color-danger-fill: #a43d49;
+  --color-on-danger: #fff2f3;
+  --color-neg-hover: #ad434e;
+  --color-neg-active: #90343f;
+  --color-destructive-hover: var(--color-neg-bg);
+  --color-warn: #e9c287;
+  --color-warn-bg: #382e22;
+
+  --color-cat-1: #78bc94;
+  --color-cat-2: #85b6ee;
+  --color-cat-3: #70c2c3;
+  --color-cat-4: #bc9de7;
+  --color-cat-5: #dcad6f;
+  --color-cat-6: #a0a5af;
+  --color-chart-area: #466487;
+  --color-chart-readout: var(--color-popover);
+}
+
+:root[data-theme-changing],
+:root[data-theme-changing] *,
+:root[data-theme-changing] *::before,
+:root[data-theme-changing] *::after {
+  transition: none !important;
+}
+
+/* defaults 层：排在 legacy **之前**，所以它只是「没人管时的默认值」——
+ * 旧样式与新 utility 都压得过它。没引 preflight 留下的洞在这里补。
+ *
+ * 切片 4 起 legacy 层随 tokens.css/base.css/review.css 一并退役，
+ * base.css 原有的几条全站级重置（盒模型、body 基线、表单控件字体）
+ * 不能跟着一起消失——挪到这里，仍是「没人管时的默认值」，
+ * 新组件写显式类照样压得过它们。 */
+@layer defaults {
+  *,
+  ::before,
+  ::after {
+    box-sizing: border-box;
+    /* Tailwind 的 `border` 类只给宽度，颜色靠默认值。没有 preflight 时默认是
+     * currentColor（黑框）。 */
+    border-color: var(--color-line);
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-feature-settings: 'tnum';   /* 等宽数字，数字列才能对齐——勿覆盖 */
+    font-size: var(--text-body);
+    line-height: var(--leading-normal);
+    font-weight: var(--font-weight-normal);
+  }
+
+  button, input, select, textarea { font-family: inherit; }
+
+  /* 裸 `<button>` 的元素级重置。
+   *
+   * 没引 preflight 留下的最大一个洞：浏览器给 button 一套完整的默认外观
+   * ——灰底 rgb(240,240,240)、2px outset 立体边框、内边距、13.33px 字号、
+   * buttontext 字色。凡是自己没写背景类的裸按钮就会露出这一套。收支页
+   * 的流水行正是这样（整行是一个 button，默认态只有 hover 才给底色），
+   * 于是每一行都顶着一块浏览器灰底——「行底不是白的」这个回归就是它。
+   *
+   * 只重置这五条**外观**属性，不碰 cursor / 对齐 / 焦点：那些是按钮该有
+   * 的行为。边框用 `0 solid var(--color-line)` 而不是 `border: 0`——后者
+   * 会把颜色一起打回 currentColor，写 `border` 类却不写颜色的地方就会
+   * 冒出黑框（上面那条 `*` 规则正是为了避免这个）。
+   *
+   * 这条排在 defaults 层，任何显式工具类都压得过它；shadcn 的 Button 自带
+   * 底色、边框、内边距一整套类，不受影响（它们本来就是按 preflight 写的）。 */
+  button {
+    background-color: transparent;
+    border: 0 solid var(--color-line);
+    padding: 0;
+    color: inherit;
+    font-size: inherit;
+  }
+
+  /* vendor 件的其余 slot（不是 button 的那些）同样不吃默认底色。 */
+  [data-slot] {
+    background-color: transparent;
+  }
+}
+
+/* base 层：新体系自己的基础规则。排在 defaults 之后，这里写什么都会
+ * 盖住 defaults 层的默认值——只放确定要全站生效的东西，不写通配重置。 */
+@layer base {
+  /* 数字列要对得齐，等宽数字是纪律不是偏好 */
+  .tnum {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum';
+  }
+
+  /* 页面地色归新体系管：旧 base.css 的米纸底（--bg #f7f6f2）已随切片 4
+   * 一起退役删除，全站坐新体系的白底。 */
+  body {
+    background: var(--color-bg);
+    color: var(--color-ink);
+  }
+
+  /* 页内锚点要给 sticky 顶栏让出高度（设计语言 v3 · S1）。
+   *
+   * 顶栏 56px 高、一直贴在视口顶上。锚点跳转（侧栏的报表五节目录、
+   * `#note-N` 这类交叉链接）默认把目标顶到视口第 0 行，而第 0 行正被
+   * 顶栏盖着——跳过去看见的是这一节的第二段，标题不见了，人会以为跳错了。
+   *
+   * 写在滚动容器上一次管全站：`scrollIntoView()` 与浏览器自己的锚点
+   * 跳转都吃这条，页面不必逐个给目标加 `scroll-mt-*`。 */
+  html {
+    scrollbar-gutter: stable;
+    scroll-padding-top: calc(4.5rem + var(--month-compact-height, 0px));
+    scroll-padding-bottom: calc(1rem + var(--month-nav-bottom, 0px));
+  }
+}
+
+/* ── 页内滚动容器的细滚动条（v4 精修 · M6）─────────────────────
+ *
+ * **整页的滚动条不动**，交给系统：那是用户认得的那一条，改它等于把浏览器
+ * 的一部分改掉。这一条只挂**页内**的滚动容器——报表页与投资页那两张
+ * 横滚的宽表、下拉/联想的选项列表、对话框里滚动的内容区。
+ *
+ * 为什么这几处要细的：它们是内容里的一小块，套着系统默认宽度（Windows 上
+ * 17px）的滚动条时，那条灰槽比它旁边的一整列数字还宽，一眼先看见的是滚动
+ * 条不是内容；而且它一出现就把内容挤窄一次，表格列宽跟着重排。
+ *
+ * `scrollbar-gutter: stable` 治的正是后半句：不管这一刻有没有滚动条，
+ * 都先把那 4px 留出来，内容不会因为「数据多了一行」而横着跳一下。
+ *
+ * 两套写法各管一半浏览器，**不能同时给**：Chromium 121 起只要写了
+ * `scrollbar-width`/`scrollbar-color`，`::-webkit-scrollbar` 一族就整个失效，
+ * 于是拿不到 4px（`thin` 是浏览器自己定的宽度，约 11px）。所以标准属性
+ * 锁在 `@supports not selector(::-webkit-scrollbar)` 里——只有认不得 webkit
+ * 伪元素的浏览器（Firefox）才吃它。桌面壳是 Chromium，走的是 4px 那一支。 */
+@utility scrollbar-thin {
+  scrollbar-gutter: stable;
+
+  &::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: var(--color-line);
+    border-radius: var(--radius-pill);
+  }
+
+  /* 鼠标在这块内容上时才深一档——滚动条是「需要时才存在」的东西 */
+  &:hover::-webkit-scrollbar-thumb {
+    background: var(--color-ink-3);
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line) transparent;
+  }
+}
+
+/* ── 「减少动态效果」：把全站的动画压到近零 ───────────────────────
+ *
+ * 系统设置里开了「减少动态效果」的人，多数不是嫌花哨：前庭功能失调的人
+ * 看见界面滑动、缩放、弹跳会真的头晕想吐。这不是偏好，是无障碍。
+ *
+ * 这里一处管全站：动画与过渡的时长压到 0.01ms（**不是 0**——设成 0 时
+ * 浏览器不再派发 animationend/transitionend 事件，而弹层组件正是等这个
+ * 事件才把自己从页面上摘掉，压成 0 会让关掉的对话框永远留在那里）。
+ * 循环动画按 1 次收尾，页面自己的平滑滚动改成瞬间到位。
+ *
+ * 写在所有 @layer **之外**：没进层的规则在层叠里胜过任何进了层的规则，
+ * 于是 tw-animate-css 那批弹层进出场（animate-in / fade-in-0 / zoom-in-95
+ * 与它们的 data-closed 出场对偶）与各件自己写的 transition 一并盖住，
+ * 不必逐件去改。再加 `!important` 兜住内联样式那一层。
+ *
+ * 只压时长，不动 animation-name / transform / opacity 的终值：动画照跑，
+ * 只是瞬间跑完，所以每个元素仍然落在它本该落到的样子上。 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0.01ms !important;
+  }
+
+  html {
+    scroll-behavior: auto !important;
+  }
+}
+
+@layer components {
+  .overview-page {
+    max-width: 1010px;
+  }
+
+  .overview-lead {
+    display: grid;
+    align-items: center;
+    gap: 1.75rem;
+  }
+
+  [data-overview-balance] .text-hero {
+    font-size: clamp(var(--text-hero), 6vw, calc(var(--text-hero) * 1.25));
+    letter-spacing: -.065em;
+    line-height: 1.25;
+  }
+
+  [data-overview-trend] [data-trend-chart] g[aria-hidden="true"] :is(polygon, circle:not(:only-of-type)) {
+    display: none;
+  }
+
+  [data-overview-trend] [data-trend-chart]:not(:focus-within) [data-line-focus] line {
+    visibility: hidden;
+  }
+
+  .overview-cash {
+    display: grid;
+    gap: .8rem 1.5rem;
+  }
+
+  .review-page,
+  .month-list-page {
+    max-width: 720px;
+  }
+
+  .review-transaction-heading {
+    display: grid;
+    min-width: 0;
+    align-items: baseline;
+    grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+    gap: .35rem 1rem;
+  }
+
+  .review-transaction-heading [data-review-heading] {
+    scroll-margin-top: 16px;
+  }
+
+  .review-transaction-heading [data-review-money] {
+    text-align: end;
+  }
+
+  .review-transaction-heading [data-review-money] .text-table.tnum {
+    font-size: var(--text-stat);
+  }
+
+  @media (max-width: 30rem) {
+    .review-transaction-heading {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .review-transaction-heading > * {
+      grid-column: 1 / -1;
+    }
+
+    .review-transaction-heading [data-review-money],
+    .review-transaction-heading [data-transaction-money] {
+      align-items: start;
+      text-align: start;
+    }
+  }
+
+  .review-editor [data-branch-pills] [role="radiogroup"] {
+    width: 100%;
+    display: grid;
+    gap: .2rem;
+  }
+
+  .review-editor [data-branch-pills] [data-choice-value] {
+    justify-content: flex-start;
+    column-gap: .65rem;
+    min-height: 2.5rem;
+    border-color: transparent;
+  }
+
+  .review-editor [data-branch-pills] [data-choice-value]::before {
+    content: "";
+    width: .9rem;
+    height: .9rem;
+    flex: none;
+    border: 1px solid var(--color-ink-3);
+    border-radius: 50%;
+  }
+
+  .review-editor [data-branch-pills] [data-choice-value][data-checked]::before {
+    border-color: var(--color-forest);
+    box-shadow: inset 0 0 0 3px var(--color-bg);
+    background: var(--color-forest);
+  }
+
+  @media (min-width: 48rem) {
+    .overview-lead {
+      grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+      gap: clamp(1.75rem, 5vw, 3.5rem);
+    }
+
+    .overview-cash {
+      grid-template-columns: minmax(9rem, .6fr) minmax(0, 1.4fr);
+      align-items: center;
+    }
+
+    .overview-cash > :nth-child(n+3) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 30rem) {
+    .overview-cash dd .text-stat {
+      font-size: var(--text-brand);
+    }
+  }
+}
+
+.incake-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18em;
+  font-family: Inter, sans-serif;
+  font-weight: bold;
+  font-variation-settings: 'wght' 645;
+  letter-spacing: -0.047em;
+  font-size: 24px;
+  line-height: 1;
+  color: #19201d;
+}
+.incake-brand img { height: 0.67em; }
+:root[data-theme="dark"] .incake-brand { color: var(--color-ink); }
+:root[data-theme="dark"] :is(.incake-brand, .cake-layers) img { filter: brightness(1.14); }
+
+/* Animate each face of the supplied mark, leaving the original gap at rest. */
+.cake-layers { display: grid; flex: none; }
+.cake-layers img { grid-area: 1 / 1; width: 100%; }
+.cake-layers img:first-child { clip-path: inset(0 0 50%); }
+.cake-layers img:last-child { clip-path: inset(50% 0 0); }
+@keyframes cake-lift {
+  0%, 65%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-14%); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cake-layers img { animation: cake-lift 1.6s ease-in-out infinite; }
+  .cake-layers img:last-child { animation-delay: 140ms; }
+}

@@ -1,0 +1,9 @@
+# Mappings and catalog digests must agree on every checkout.
+*.json text eol=lf
+*.csv text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+VERSION text eol=lf
+.gitattributes text eol=lf
+LICENSE text eol=lf

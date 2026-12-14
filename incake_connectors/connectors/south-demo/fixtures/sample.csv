@@ -1,0 +1,4 @@
+Cuenta;Divisa;Inicio;Fin;Fecha;Concepto;Cargo;Abono;Inicial;Final
+DEMO-S;EUR;01/01/2026;10/01/2026;;;;;100,00;94,60
+DEMO-S;EUR;;;02/01/2026;Café;5,40;;;
+DEMO-S;EUR;20/01/2026;31/01/2026;;;;;75,00;75,00

@@ -1,0 +1,136 @@
+# 会计政策**模板**（代码侧，随代码走，不是任何一本账的政策）
+#
+# 这是「建一本新账时，它的 config/policy.yaml 长什么样」的唯一来源：
+#   - core/workspaces.py:scaffold()        建账页 / 桌面首启建主账本
+#   - core/demo.py:_write_policy()         演示工作区
+#   - packaging/build_portable.py          绿色包里的代码侧模板
+# 三处以前各自读**主仓库根的 config/policy.yaml** 再各裁一遍实例段——
+# 数据搬出仓库之后那份文件不存在了，且「模板」本来就属于代码而不是数据。
+#
+# 与账本自己那份 policy.yaml 的关系：结构、注释、缺省值逐键相同；
+# **只有实例段是空的**——`fair_value.unit_cost` / `fair_value.snapshot`
+# 列的是某一本账实际持有的科目，新账本一个都不该有（坑 32：能力与实例
+# 必须拆两层）。裁剪口径与 build_portable 的净化逻辑逐字同款。
+#
+# 改这里的值 = 改「以后新建的账本」的缺省口径，不影响任何已存在的账本。
+# 已存在账本的政策住在它自己的数据根 `<root>/config/policy.yaml`。
+#
+# 加载器：config/policy.py（只做加载，不放逻辑）。
+# 口径本身的说明见 docs/accounting-policy.md。
+
+version: 1
+
+# 问卷档位：recommended = 只问 5 个大白话问题，其余取推荐值；
+#           professional = 展开全部 IFRS 选项
+profile: recommended
+
+# 首次结账后即锁定的键——改这些会让已结月份的数字失真，且**多数查不出来**。
+#
+# config/policy.py:verify_frozen() 会在加载时与 genesis 基线比对并拒绝。
+locked:
+  - functional_currency          # 改了等于整本账重算（IAS 21.35 应未来适用，本实现拒绝原地改）
+  - fx.base_month                # fx_reval.py 在此月断言 S ≡ 0
+  - fx.first_month               # 逐月铺 S(m)−S(m−1)，前移即静默删除前期损益
+  - fx.method                    # 全额重估法；改别的值当前无实现，见 unimplemented
+  - fair_value.first_month       # IFRS 1 过渡日，认定成本锚定 2026-07-31 行情价
+  - crypto.staking.recognize     # 收入确认时点；改口径属会计政策变更，需追溯
+  - crypto.staking.gross_presentation   # 毛额列报；轧差属列报政策变更
+
+# ── 记账本位币与币种域 ──────────────────────────────────────────
+# currencies 是报表与计量遍历的法币集合。坑 18：不在此列的币种，
+# 其 posting 会被三大报表与前端静默丢弃，且 fair_value.py 会直接崩。
+functional_currency: CNY
+currencies: [CNY, HKD, USD, EUR]
+
+# ── 固定资产（IAS 16）────────────────────────────────────────────
+fixed_assets:
+  # 大件处理：capitalize = 达门槛的购置资本化并按期折旧；
+  #           expense    = 一律一次性计入当期费用（不建台账、不折旧）。
+  # 引擎分支在 importers/rules.py:capitalize_durables()，按分录月取生效值
+  treatment: capitalize
+  # 国内钱包购置达到门槛先询问是否为固定资产，否认后再按商户规则分类
+  capitalize_min:
+    CNY: 500
+    HKD: 550
+  capitalize_sources:
+    - Expenses:Shopping
+    - Expenses:Groceries
+    - Expenses:Uncategorized
+  cost_account: Assets:FixedAssets:Cost
+
+  method: straight_line
+  life_months: 36
+  residual_rate: 0.10
+  start: next_month          # 购置次月起提
+  # 唯一舍入口径。此前 depreciate.py / export_registers.py 用 ROUND_HALF_UP，
+  # 而 webapp.py 用裸 quantize（银行家舍入）——约 6.25% 的原值取值下两者
+  # 相差 0.01，会让看板与 Excel 对不上。现由本键统一。
+  rounding: ROUND_HALF_UP
+
+# ── 外币折算（全额重估法）──────────────────────────────────────
+fx:
+  method: full_revaluation
+  base_month: "2026-06"      # 开账月：S ≡ 0
+  first_month: "2026-07"     # 首个入账月
+  pnl_account: Income:FXGainLoss
+  technical_equity: Equity:FXTranslation   # 技术对冲科目，不列报
+
+# ── 公允价值计量（FVTPL）────────────────────────────────────────
+fair_value:
+  first_month: "2026-07"
+  pnl_account: Income:FairValueChange
+  # 单位成本模式：基础科目 → [市值报价币, 调整兄弟科目]
+  # 兄弟科目而非子科目——坑 4：beancount 余额断言覆盖整个子科目树
+  #
+  # **模板里必须为空**：这里列的是某一本账实际持有的标的科目，属账本数据
+  # 而不是口径。建账页/演示/绿色包三处都靠这一段是空的，才不会给新用户
+  # 展示一堆他没有的持仓（坑 32）。用户建完账后由投资页/政策页按实际持仓填。
+  unit_cost: {}
+  # 投资批次成本法：weighted_average = 加权平均，fifo = 先进先出。
+  # 引擎在 core/lots.py，消费方是 /api/invest 的持仓明细与《台账与附注》
+  # 投资台账的「批次法成本」勾稽列。
+  # **语义边界**：账簿的已实现/未实现拆分以数据源成交记录为准，本键只管
+  # 辅助账列报与分析口径——三大表数字不因此键变化（FVTPL 下总损益本就
+  # 不受该拆分影响），故追溯变更时的重述差异报告必然全零，那是预期结果。
+  cost_method: weighted_average
+  # 净值快照模式：账户 → 中文名（分录叙述用）。同 unit_cost，模板里为空。
+  snapshot: {}
+  snapshot_window_days: 5
+
+# ── 投资视图（P5 v1）────────────────────────────────────────────
+# 收益率与基准对比的参照标的：需在 prices.bean 里有该 symbol 的月末价
+# 序列，否则界面不出对比入口（技术参数，不影响任何确认/计量口径）。
+
+# ── 加密资产 ────────────────────────────────────────────────────
+crypto:
+  # 计量方式：fair_value = FVTPL 月末重计量；cost = 成本法（不重计量，
+  # 持仓按认定成本列示）。分支在 scripts/fair_value.py；已结账后改计量
+  # 基础会静默改写历史，policy_change.preview 对此硬拦（出口是新建账本）
+  measurement: fair_value
+  staking:
+    recognize: on_receipt_fair_value   # 按到账日公允价值确认收入
+    gross_presentation: true           # 抽成不得与收入轧差，毛额列报
+    income_account: Income:Invest:Staking
+    fee_account: Expenses:Invest:Fees
+    ledger_types: [staking, reward, earn]
+
+# ── 跨源同笔匹配（core/matching.py）────────────────────────────
+# 同一笔钱在两份账单里各出现一次时怎么办：
+#   exact = 折成一笔、metadata 挂双来源，并进审核队列等人确认（缺省）；
+#           判据是**两侧流水号 serial 相符且金额一致**——渠道方发的号，
+#           不是我们猜的。同渠道重叠导出/重传范围更宽的一份即此形态。
+#   off   = 只诊断不改账（体检报告照出，入账维持各记一笔）。
+# 退化轮（仅日期/币种/金额相同）**不参与合并**：它在跨源场景里分不清
+# 「镜像」与「同日同额的两笔真消费」，后者是真实生活（见 core/queue.py
+# 的去塌陷 v2）。理由全文见 core/matching.py:merge_plan() 的文档串。
+# 本键只作用于尚未入账的月份；已结账月与其归档逐字节不变。
+# （写 off 关掉即可——YAML 会把裸 off 读成布尔 false，加载器已按本键还原，
+#  见 config/policy.py:BOOL_ALIASES；写 "off" 加引号同样可以。）
+matching:
+  merge: exact
+
+# ── 校验层 ──────────────────────────────────────────────────────
+audit:
+  tolerance: 0.005
+  allow_negative: []          # 允许透支的科目（未来出现透支产品在此登记）
+  coverage_window_days: 7

@@ -1,0 +1,8 @@
+{
+  "id": "north-demo", "revision": 1,
+  "encoding": "utf-8-sig", "delimiter": ",", "decimal": ".", "date": "YMD",
+  "columns": {
+    "identity": "Account", "currency": "Currency", "booking_date": "Date",
+    "native_id": "Reference", "description": "Description", "delta": "Amount"
+  }
+}

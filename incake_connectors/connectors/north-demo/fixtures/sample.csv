@@ -1,0 +1,4 @@
+Account,Currency,Date,Reference,Description,Amount
+DEMO-N,USD,2026-01-03,N1,"Books, print",-12.50
+DEMO-N,USD,2026-01-03,N2,Paper,-12.50
+DEMO-N,USD,2026-01-04,,Refund,3.25

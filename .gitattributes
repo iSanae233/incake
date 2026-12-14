@@ -1,0 +1,2 @@
+# Preserve the exact reviewed bytes on checkout, including mixed line endings.
+* -text

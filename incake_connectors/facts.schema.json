@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Statement facts (single account, single currency)",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema_version","source_ref","identity_evidence","currency","coverage","transactions","record_count"],
+  "properties": {
+    "schema_version": {"const": "1.0-draft.1"},
+    "source_ref": {"const": "source-1"},
+    "identity_evidence": {"$ref": "#/$defs/optionalText"},
+    "currency": {"type": "string", "minLength": 3, "maxLength": 3, "pattern": "^[A-Z]{3}$"},
+    "coverage": {
+      "type": "object", "additionalProperties": false, "required": ["declared","observed"],
+      "properties": {
+        "declared": {"type": "array", "maxItems": 512, "items": {"$ref": "#/$defs/period"}},
+        "observed": {"oneOf": [{"type": "null"}, {
+          "type": "object", "additionalProperties": false, "required": ["start","end"],
+          "properties": {"start": {"$ref": "#/$defs/date"}, "end": {"$ref": "#/$defs/date"}}
+        }]}
+      }
+    },
+    "transactions": {"type": "array", "maxItems": 50000, "items": {"$ref": "#/$defs/transaction"}},
+    "record_count": {"type": "integer", "minimum": 1, "maximum": 50000}
+  },
+  "$defs": {
+    "row": {"type":"integer", "minimum":1, "maximum":50065},
+    "optionalText": {"type":["string","null"], "minLength":1, "maxLength":256},
+    "date": {"type":"string","format":"date","minLength":10,"maxLength":10,"pattern":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+    "money": {"type":"string","pattern":"^-?(0|[1-9][0-9]{0,23})([.][0-9]{1,12})?$","maxLength":38},
+    "period": {
+      "type":"object","additionalProperties":false,"required":["row","start","end","opening","closing"],
+      "properties":{
+        "row":{"$ref":"#/$defs/row"}, "start":{"$ref":"#/$defs/date"}, "end":{"$ref":"#/$defs/date"},
+        "opening":{"anyOf":[{"$ref":"#/$defs/money"},{"type":"null"}]},
+        "closing":{"anyOf":[{"$ref":"#/$defs/money"},{"type":"null"}]}
+      }
+    },
+    "transaction": {
+      "type":"object","additionalProperties":false,
+      "required":["row","booking_date","native_id","description","account_delta"],
+      "properties":{
+        "row":{"$ref":"#/$defs/row"}, "booking_date":{"$ref":"#/$defs/date"},
+        "native_id":{"$ref":"#/$defs/optionalText"}, "description":{"type":"string","maxLength":4096},
+        "account_delta":{"$ref":"#/$defs/money"}
+      }
+    }
+  }
+}
