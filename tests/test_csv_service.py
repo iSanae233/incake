@@ -217,3 +217,37 @@ def test_native_fixture_fails_closed(status):
         require_denials(status)
     if status == 36:
         assert "metadata, credential denial" in str(error.value)
+
+
+@pytest.mark.parametrize("reply", [b"", b"1 -1", b"bad", b"0 938 0 0 0 -34018",
+                                   b"2 -1 0 0 0 -34018", b"1 -1 -50 -50 0 -50",
+                                   b"1 -1 0 0 0 -25300", b"1 -1 0 0 2 -34018",
+                                   b"1 -1 0 0 0 0", b"1 -1 0 -25294 0 -34018"])
+def test_isolation_requires_complete_denial_evidence(reply):
+    from subprocess import CompletedProcess
+    from tools.check_csv_isolation import check_evidence
+    with pytest.raises(RuntimeError):
+        check_evidence(CompletedProcess([], 0, reply), 938)
+
+
+def test_isolation_requires_status_and_evidence():
+    from subprocess import CompletedProcess
+    from tools.check_csv_isolation import check_evidence
+    evidence = b"1 -1 0 -34018 0 -34018"
+    check_evidence(CompletedProcess([], 0, evidence), 938)
+    with pytest.raises(RuntimeError):
+        check_evidence(CompletedProcess([], 4, evidence), 938)
+
+
+def test_native_resource_seal_is_checked_again(monkeypatch, tmp_path):
+    import subprocess
+    from unittest.mock import Mock
+    exe = tmp_path / "Broker.app/Contents/MacOS/CSVBroker"
+    verify = Mock(side_effect=[None, subprocess.CalledProcessError(1, "codesign")])
+    monkeypatch.setattr(service.subprocess, "run", verify)
+    monkeypatch.setattr(service, "_native_identity", lambda path: b"unchanged")
+    assert service._verified_native(exe) == b"unchanged"
+    with pytest.raises(subprocess.CalledProcessError):
+        service._verified_native(exe)
+    assert verify.call_count == 2
+    assert "--deep" in verify.call_args.args[0]

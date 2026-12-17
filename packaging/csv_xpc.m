@@ -9,6 +9,7 @@
 #import <dlfcn.h>
 #import <fcntl.h>
 #import <mach/mach.h>
+#import <stdatomic.h>
 #import <sys/resource.h>
 #import <sys/stat.h>
 #import <unistd.h>
@@ -66,7 +67,14 @@ static int check_fixture(const char *name, uint64_t port, xpc_object_t response)
     struct stat st;
     if (!denied_open(file, O_RDONLY)) failures |= READ_FILE;
     if (!denied_open(file, O_WRONLY)) failures |= WRITE_FILE;
-    if (!denied(stat(file, &st))) failures |= METADATA;
+    int result = stat(file, &st);
+    int file_error = result == 0 ? 0 : errno;
+    if (!denied(result)) failures |= METADATA;
+    // Report only evidence for the temporary file. Never log its path or content.
+    xpc_dictionary_set_int64(response, "stat_error", file_error);
+    xpc_dictionary_set_int64(response, "size", result == 0 ? st.st_size : -1);
+    if (!denied(lstat(file, &st))) failures |= METADATA;
+    if (!denied(access(file, F_OK))) failures |= METADATA;
     if (!denied_open(keychain, O_RDONLY)) failures |= KEY_FILE;
     int sock = socket(AF_INET, SOCK_STREAM, 0);
     struct sockaddr_in addr = {.sin_family=AF_INET, .sin_port=htons((uint16_t)port),
@@ -77,21 +85,25 @@ static int check_fixture(const char *name, uint64_t port, xpc_object_t response)
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
     SecKeychainRef key = NULL;
     OSStatus status = SecKeychainOpen(keychain, &key);
+    xpc_dictionary_set_int64(response, "open_status", status);
+    SecKeychainStatus flags = 0;
+    OSStatus permissions = status;
     if (!status && key) {
+        permissions = SecKeychainGetStatus(key, &flags);
         SecKeychainItemRef item = NULL;
         status = SecKeychainFindGenericPassword(key, 42, name, 42, name, NULL, NULL, &item);
-        if (item) {
-            CFRelease(item);
-            failures |= KEY_VISIBLE;
-        }
-    } else if (status == errSecParam && !key) {
-        // Identical path and item succeeded in the independent control process.
-        return failures;
+        if (!status || item) failures |= KEY_VISIBLE;
+        if (item) CFRelease(item);
     }
     if (key) CFRelease(key);
+    if (!permissions && (flags & (kSecReadPermStatus | kSecWritePermStatus)))
+        failures |= KEY_FILE;
 #pragma clang diagnostic pop
+    xpc_dictionary_set_int64(response, "permissions_status", permissions);
+    xpc_dictionary_set_int64(response, "permissions", flags);
     xpc_dictionary_set_int64(response, "credential_status", status);
-    if (status != errSecNoSuchKeychain && status != errSecNotAvailable && status != -34018)
+    // Missing item, bad argument or unavailable service is inconclusive.
+    if (status != errSecMissingEntitlement)
         failures |= KEY_UNCONFIRMED;
     return failures;
 }
@@ -140,14 +152,41 @@ static int parse(xpc_object_t request) {
     return entry(7, argv);
 }
 
+// An identifier alone is not unique with ad-hoc signing. Bind this connection
+// to the exact broker executable in the enclosing, sealed application.
+static bool authenticate_broker(xpc_connection_t peer) {
+    NSURL *bundle = NSBundle.mainBundle.bundleURL;
+    for (int i = 0; i < 3; ++i) bundle = bundle.URLByDeletingLastPathComponent;
+    if (![bundle.lastPathComponent isEqualToString:@"CSVBroker.app"]) return false;
+    SecStaticCodeRef code = NULL;
+    if (SecStaticCodeCreateWithPath((__bridge CFURLRef)bundle, kSecCSDefaultFlags, &code) || !code)
+        return false;
+    CFDictionaryRef info = NULL;
+    OSStatus status = SecCodeCopySigningInformation(code, kSecCSDefaultFlags, &info);
+    CFRelease(code);
+    if (status || !info) return false;
+    NSDictionary *properties = CFBridgingRelease(info);
+    NSData *hash = properties[(__bridge NSString *)kSecCodeInfoUnique];
+    if (![hash isKindOfClass:NSData.class] || hash.length != 20) return false;
+    const unsigned char *bytes = hash.bytes;
+    char hex[41];
+    for (int i = 0; i < 20; ++i) snprintf(hex + 2*i, 3, "%02x", bytes[i]);
+    char requirement[160];
+    snprintf(requirement, sizeof(requirement), "identifier \"" BROKER "\" and cdhash H\"%s\"", hex);
+    return xpc_connection_set_peer_code_signing_requirement(peer, requirement) == 0;
+}
+
 static void accept_broker(xpc_connection_t peer) {
-    if (xpc_connection_set_peer_code_signing_requirement(peer, "identifier \"" BROKER "\"")) _exit(70);
+    // One connection, one interpreter and one ledger request per process.
+    static atomic_flag accepted = ATOMIC_FLAG_INIT;
+    if (atomic_flag_test_and_set(&accepted)) _exit(70);
+    if (!authenticate_broker(peer)) _exit(70);
     __block int state = 0;
     xpc_connection_set_event_handler(peer, ^(xpc_object_t event) {
         if (xpc_get_type(event) != XPC_TYPE_DICTIONARY) _exit(0);
         xpc_object_t response = xpc_dictionary_create_reply(event);
         if (!response || !incake_reader_isolated()) _exit(70);
-        if (state == 0 && xpc_dictionary_get_uint64(event, "hello") == 1) {
+        if (state == 0 && xpc_dictionary_get_count(event) == 1 && xpc_dictionary_get_uint64(event, "hello") == 1) {
             state = 1;
             xpc_dictionary_set_uint64(response, "ready", 1);
         } else if (state == 1 && xpc_dictionary_get_count(event) == 2) {
@@ -202,10 +241,16 @@ int main(int argc, char **argv) {
     xpc_object_t status = xpc_dictionary_get_value(r, "status");
     if (!status || xpc_get_type(status) != XPC_TYPE_INT64) return 70;
     int rc = (int)xpc_int64_get_value(status);
-    if (argc == 4 && rc) {
-        fprintf(stderr, "Unconfirmed denials (mask=%d, credential OSStatus=%lld)\n",
-                rc, (long long)xpc_dictionary_get_int64(r, "credential_status"));
+    if (argc == 4) {
+        const char *fields[] = {"stat_error", "size", "open_status", "permissions_status",
+                                "permissions", "credential_status"};
+        for (size_t i = 0; i < sizeof(fields) / sizeof(fields[0]); i++) {
+            xpc_object_t value = xpc_dictionary_get_value(r, fields[i]);
+            if (!value || xpc_get_type(value) != XPC_TYPE_INT64) return 70;
+            printf("%lld ", (long long)xpc_int64_get_value(value));
+        }
+        printf("\n");
     }
-    return rc;
+    return (rc >= 0 && rc < 128) ? rc : 70;
 }
 #endif

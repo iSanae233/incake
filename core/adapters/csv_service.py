@@ -89,11 +89,17 @@ def _native_identity(exe):
     return (sha256(exe.read_bytes()).digest(), sha256((service / "MacOS/Reader").read_bytes()).digest())
 
 
-@lru_cache(maxsize=1)
 def _verified_native(exe):
+    # Recheck the signed resources (including the interpreter and standard
+    # library) for every request, even if neither executable has changed.
     subprocess.run(["/usr/bin/codesign", "--verify", "--strict", "--deep", str(exe.parents[2])],
                    check=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                    stderr=subprocess.DEVNULL, env={}, timeout=15)
+    return _pinned_native(exe)
+
+
+@lru_cache(maxsize=1)
+def _pinned_native(exe):
     return _native_identity(exe)
 
 

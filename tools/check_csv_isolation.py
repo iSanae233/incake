@@ -1,10 +1,10 @@
 """Positive and negative checks with synthetic inputs only."""
 from pathlib import Path
+import errno
 import os
 import socket
 import subprocess
 import sys
-import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 if sys.argv[1:2] == ["--bundle"]:
@@ -49,6 +49,26 @@ def require_denials(status):
     raise RuntimeError("failed isolation checks: " + ", ".join(failures))
 
 
+def check_evidence(result, expected_size):
+    # A broker that exits without a complete reply cannot pass the check.
+    if result.returncode < 0 or result.returncode >= 128 or result.returncode == 70:
+        require_denials(result.returncode)
+    try:
+        stat_error, size, opened, permissions, flags, lookup = map(int, result.stdout.split())
+    except ValueError:
+        raise RuntimeError("incomplete isolation evidence") from None
+    print(f"stat errno={stat_error} size matches={size == expected_size} "
+          f"keychain open={opened} status={permissions} flags={flags} lookup={lookup} "
+          f"failure mask={result.returncode}", flush=True)
+    require_denials(result.returncode)
+    if stat_error not in (errno.EACCES, errno.EPERM) or size != -1:
+        raise RuntimeError("metadata denial unconfirmed")
+    # errSecMissingEntitlement. Missing credentials and unavailable keychains
+    # are insufficient evidence, even with a successful control lookup.
+    if opened not in (0, -34018) or lookup != -34018 or flags or permissions not in (0, -34018):
+        raise RuntimeError("keychain denial unconfirmed")
+
+
 def check_denials():
     from uuid import uuid4
     import shutil
@@ -57,7 +77,8 @@ def check_denials():
     d.mkdir(mode=0o700)
     try:
         f = Path(d) / "synthetic.txt"
-        f.write_text("synthetic")
+        contents = os.urandom(128 + int.from_bytes(os.urandom(2), "big"))
+        f.write_bytes(contents)
         with socket.socket() as server:
             server.bind(("127.0.0.1", 0))
             server.listen(1)
@@ -79,7 +100,7 @@ def check_denials():
                         [sys.executable, "-ISB", str(Path(__file__).resolve()), *bundle_args,
                          "control", name, keychain], cwd="/", env={}, stdout=subprocess.PIPE,
                         timeout=10, check=True)
-                    if control.stdout != b"found" or f.read_text() != "synthetic":
+                    if control.stdout != b"found" or f.read_bytes() != contents:
                         raise RuntimeError("missing positive control")
 
                 positive_control()
@@ -88,7 +109,7 @@ def check_denials():
                                         cwd="/", env={}, input=b"", stdout=subprocess.PIPE,
                                         timeout=15)
                 positive_control()
-                require_denials(result.returncode)
+                check_evidence(result, len(contents))
             finally:
                 security("delete-keychain")
     finally:
@@ -105,11 +126,15 @@ def control(name, keychain):
                      ctypes.c_char_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]
     key = ctypes.c_void_p()
     item = ctypes.c_void_p()
+    flags = ctypes.c_uint32()
+    security.SecKeychainGetStatus.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32)]
 
     def lookup():
         status = security.SecKeychainOpen(os.fsencode(keychain), ctypes.byref(key))
         if status or not key.value:
             return status, None
+        if security.SecKeychainGetStatus(key, ctypes.byref(flags)) or not flags.value & 2:
+            raise RuntimeError("synthetic keychain control lacks read permission")
         return status, find(key, len(name), name, len(name), name, None, None, ctypes.byref(item))
 
     if lookup() != (0, 0) or not item.value:
