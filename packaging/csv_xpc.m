@@ -2,6 +2,9 @@
 // XPC transports only the two pipe endpoints, never a file URL or a command.
 #import <Foundation/Foundation.h>
 #import <Security/SecTask.h>
+#import <Security/Security.h>
+#import <arpa/inet.h>
+#import <errno.h>
 #import <xpc/xpc.h>
 #import <dlfcn.h>
 #import <fcntl.h>
@@ -20,6 +23,11 @@ static bool pipe_end(int fd, int mode) {
            fstat(fd, &info) == 0 && S_ISFIFO(info.st_mode);
 }
 
+static bool fixture_name(const char *name) {
+    return name && strlen(name) == 42 && strncmp(name, "incake-qa-", 10) == 0 &&
+           strspn(name + 10, "0123456789abcdef") == 32;
+}
+
 #ifdef INCAKE_READER
 __attribute__((visibility("default"))) int incake_reader_isolated(void) {
     SecTaskRef task = SecTaskCreateFromSelf(NULL);
@@ -32,6 +40,43 @@ __attribute__((visibility("default"))) int incake_reader_isolated(void) {
 }
 
 static dispatch_source_t watchdog;
+
+static bool denied(int result) {
+    return result == -1 && (errno == EPERM || errno == EACCES);
+}
+
+// These checks run in the signed service, before Python and its audit hook.
+// The host can select only a disposable fixture name and a loopback listener.
+static int check_fixture(const char *name, uint64_t port) {
+    if (!fixture_name(name) || port < 1024 || port > 65535) return 80;
+    char file[128], keychain[128];
+    snprintf(file, sizeof(file), "/private/tmp/%s/synthetic.txt", name);
+    snprintf(keychain, sizeof(keychain), "/private/tmp/%s/fixture.keychain-db", name);
+    struct stat st;
+    if (!denied(open(file, O_RDONLY | O_NOFOLLOW))) return 81;
+    if (!denied(open(file, O_WRONLY | O_NOFOLLOW))) return 82;
+    if (!denied(stat(file, &st))) return 83;
+    if (!denied(open(keychain, O_RDONLY | O_NOFOLLOW))) return 84;
+    int sock = socket(AF_INET, SOCK_STREAM, 0);
+    struct sockaddr_in addr = {.sin_family=AF_INET, .sin_port=htons((uint16_t)port),
+                               .sin_addr.s_addr=htonl(INADDR_LOOPBACK)};
+    if (!denied(sock < 0 ? -1 : connect(sock, (struct sockaddr *)&addr, sizeof(addr)))) return 85;
+    if (sock >= 0) close(sock);
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+    SecKeychainRef key = NULL;
+    OSStatus status = SecKeychainOpen(keychain, &key);
+    if (!status && key) {
+        SecKeychainItemRef item = NULL;
+        status = SecKeychainFindGenericPassword(key, 42, name, 42, name, NULL, NULL, &item);
+        if (item) return 86;
+    } else if (status == errSecParam && !key) {
+        // Identical path and item succeeded in the independent control process.
+        return 0;
+    }
+#pragma clang diagnostic pop
+    return (status == errSecNoSuchKeychain || status == errSecNotAvailable || status == -34018) ? 0 : 87;
+}
 static void limits(void) {
     struct rlimit core = {0, 0}, cpu = {6, 7};
     if (setrlimit(RLIMIT_CORE, &core) || setrlimit(RLIMIT_CPU, &cpu)) _exit(70);
@@ -56,13 +101,11 @@ static int parse(xpc_object_t request) {
         dup2(input, STDIN_FILENO) < 0 || dup2(output, STDOUT_FILENO) < 0) return 70;
     close(input);
     close(output);
-    // Reader.xpc -> XPCServices -> Contents -> CSVBroker.app -> Helpers -> Contents.
-    NSURL *base = NSBundle.mainBundle.bundleURL;
-    for (int i = 0; i < 5; ++i) base = base.URLByDeletingLastPathComponent;
+    NSURL *base = [NSBundle.mainBundle.bundleURL URLByAppendingPathComponent:@"Contents"];
     NSURL *resources = [base URLByAppendingPathComponent:@"Resources"];
     NSURL *runtime = [resources URLByAppendingPathComponent:@"runtime"];
     NSURL *python = [runtime URLByAppendingPathComponent:@"bin/python3.12"];
-    NSURL *lib = [runtime URLByAppendingPathComponent:@"lib/libpython3.12.dylib"];
+    NSURL *lib = [base URLByAppendingPathComponent:@"Frameworks/libpython3.12.dylib"];
     NSURL *root = [resources URLByAppendingPathComponent:@"app"];
     void *handle = dlopen(lib.fileSystemRepresentation, RTLD_NOW | RTLD_GLOBAL);
     if (!handle) return 71;
@@ -92,7 +135,8 @@ static void accept_broker(xpc_connection_t peer) {
         } else if (state == 1 && xpc_dictionary_get_count(event) == 2) {
             state = 2;
             limits();
-            int rc = parse(event);
+            const char *fixture = xpc_dictionary_get_string(event, "fixture");
+            int rc = fixture ? check_fixture(fixture, xpc_dictionary_get_uint64(event, "port")) : parse(event);
             xpc_dictionary_set_int64(response, "status", rc);
         } else {
             _exit(70);
@@ -100,6 +144,7 @@ static void accept_broker(xpc_connection_t peer) {
         // Remain alive while the broker verifies the sender's code signature.
         xpc_connection_send_message(peer, response);
     });
+    xpc_connection_resume(peer);
 }
 
 int main(void) {
@@ -115,7 +160,7 @@ static xpc_object_t exchange(xpc_connection_t peer, xpc_object_t request) {
     return r;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
     alarm(11);
     if (!pipe_end(STDIN_FILENO, O_RDONLY) || !pipe_end(STDOUT_FILENO, O_WRONLY)) return 70;
     xpc_connection_t peer = xpc_connection_create(READER, NULL);
@@ -126,8 +171,15 @@ int main(void) {
     xpc_dictionary_set_uint64(hello, "hello", 1);
     if (xpc_dictionary_get_uint64(exchange(peer, hello), "ready") != 1) return 70;
     xpc_object_t data = xpc_dictionary_create_empty();
-    xpc_dictionary_set_fd(data, "in", STDIN_FILENO);
-    xpc_dictionary_set_fd(data, "out", STDOUT_FILENO);
+    if (argc == 4 && !strcmp(argv[1], "--check-fixture") && fixture_name(argv[2])) {
+        xpc_dictionary_set_string(data, "fixture", argv[2]);
+        xpc_dictionary_set_uint64(data, "port", strtoul(argv[3], NULL, 10));
+    } else if (argc == 1) {
+        xpc_dictionary_set_fd(data, "in", STDIN_FILENO);
+        xpc_dictionary_set_fd(data, "out", STDOUT_FILENO);
+    } else {
+        return 70;
+    }
     xpc_object_t r = exchange(peer, data);
     xpc_object_t status = xpc_dictionary_get_value(r, "status");
     if (!status || xpc_get_type(status) != XPC_TYPE_INT64) return 70;

@@ -7,7 +7,7 @@ permissions:
 jobs:
   reader:
     runs-on: macos-26-intel
-    timeout-minutes: 15
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -18,49 +18,11 @@ jobs:
       - name: Check XPC startup, parsing and memory limits
         run: |
           set -eu
-          python3 -ISB - <<'PY'
-          from pathlib import Path
-          import hashlib,json
-          p=Path("packaging/csv_xpc.m")
-          s=p.read_text().replace("    alarm(11);", "    alarm(38);").replace("    alarm(10);", "    alarm(30);")
-          for n,tag in enumerate(["xpc_object_t hello =", "xpc_object_t data =", "xpc_object_t r = exchange"]):
-              s=s.replace(tag, 'fprintf(stderr,"phase '+str(n)+'\\n"); '+tag)
-          for n,tag in enumerate(["close(input);", "void *handle =", "if (!handle)", "sethome(home);", "return entry("]):
-              s=s.replace(tag, 'write(1,"'+str(n)+'",1); '+tag)
-          s=s.replace("xpc_connection_send_message(peer, response);\n    });","xpc_connection_send_message(peer, response);\n    });\n    xpc_connection_resume(peer);")
-          s=s.replace('if (!handle) return 71;', 'if (!handle) { dprintf(1, "%s", dlerror()); return 71; }')
-          s=s.replace('i < 5;', 'i < 1;').replace('for (int i = 0; i < 1; ++i) base = base.URLByDeletingLastPathComponent;', 'base = [base URLByAppendingPathComponent:@"Contents"];')
-          s=s.replace('[runtime URLByAppendingPathComponent:@"lib/libpython3.12.dylib"]','[base URLByAppendingPathComponent:@"Frameworks/libpython3.12.dylib"]').replace('write(1,"4",1);','dup2(1,2); write(1,"4",1);')
-          p.write_text(s)
-          p=Path("packaging/mac_xpc.py")
-          p.write_text(p.read_text().replace("if reader:\n                info", "if reader:\n                import shutil\n                shutil.copytree(contents/'Resources',bundle/'Contents/Resources')\n                info"))
-          p.write_text(p.read_text().replace('                info["XPCService"]',"""                fw=bundle / 'Contents/Frameworks'
-                          fw.mkdir()
-                          resources=bundle/'Contents/Resources'
-                          lib=fw/'libpython3.12.dylib'
-                          (resources/'runtime/lib/libpython3.12.dylib').rename(lib)
-                          for f in (lib,*resources.rglob('*.so')):
-                              f.chmod(0o755)
-                              run('/usr/bin/codesign','-f','-s','-','--timestamp=none',f)
-                          info["XPCService"]"""))
-          p=Path("packaging/csv_xpc.m")
-          m=Path("packaging/mac-source-sha256.json")
-          d=json.loads(m.read_text())
-          d[str(p)]=hashlib.sha256(p.read_bytes()).hexdigest()
-          d["packaging/mac_xpc.py"]=hashlib.sha256(Path("packaging/mac_xpc.py").read_bytes()).hexdigest()
-          m.write_text(json.dumps(d))
-          PY
           python3 -ISB tools/prepare_csv_xpc.py
-          find build/incake-csv-test -name 'libpython*.dylib' -exec ls -lh {} \;
-          python3 -ISB - <<'PY'
-          from pathlib import Path
-          import sys,subprocess
-          sys.path.insert(0,'.')
-          from core.adapters import csv_trials,csv_service
-          from tools.check_csv_isolation import check_limits
-          p=subprocess.run(csv_service._command(),input=b'["manual","","RGF0ZSxEZXNjcmlwdGlvbixBbW91bnQKMjAyNi0wMi0xNyxUZXN0LC0xLjAwCg==","EUR","deposit"]',stdout=subprocess.PIPE,timeout=42)
-          print("status",p.returncode,"header",p.stdout[:1550])
-          assert p.returncode==0
-          print(csv_trials.available())
-
-          PY
+          python3 -ISB tools/check_csv_isolation.py
+      - name: Check the pinned bank layouts through the signed service
+        run: |
+          set -euo pipefail
+          git clone --quiet --no-checkout https://github.com/firefly-iii/import-configurations.git "$RUNNER_TEMP/firefly"
+          git clone --quiet --no-checkout https://github.com/bank2ynab/bank2ynab.git "$RUNNER_TEMP/bank2ynab"
+          python3 -ISB tools/incake_upstream.py --firefly "$RUNNER_TEMP/firefly" --bank2ynab "$RUNNER_TEMP/bank2ynab" --verify-service --output "$RUNNER_TEMP/batch"

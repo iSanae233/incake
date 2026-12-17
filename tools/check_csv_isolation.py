@@ -12,7 +12,7 @@ if sys.argv[1:2] == ["--bundle"]:
     del sys.argv[1:3]
 sys.path.insert(0, str(ROOT))
 
-from core.adapters import csv_trials, csv_worker
+from core.adapters import csv_service, csv_trials, csv_worker
 
 
 if Path(csv_worker.__file__).resolve() != ROOT / "core/adapters/csv_worker.py":
@@ -39,7 +39,12 @@ def check_limits():
 
 
 def check_denials():
-    with tempfile.TemporaryDirectory() as d:
+    from uuid import uuid4
+    import shutil
+    name = "incake-qa-" + uuid4().hex
+    d = Path("/private/tmp") / name
+    d.mkdir(mode=0o700)
+    try:
         f = Path(d) / "synthetic.txt"
         f.write_text("synthetic")
         with socket.socket() as server:
@@ -47,8 +52,6 @@ def check_denials():
             server.listen(1)
             # Only the child is confined. The parent owns and removes the fixture.
             bundle_args = ["--bundle", str(ROOT.parents[2])] if ROOT.name == "app" else []
-            from uuid import uuid4
-            name = "incake-qa-" + uuid4().hex
             keychain = str(Path(d) / "fixture.keychain-db")
 
             def security(*args):
@@ -60,19 +63,23 @@ def check_denials():
                 security("add-generic-password", "-s", name, "-a", name, "-w", "synthetic")
                 if not Path(keychain).is_file():
                     raise RuntimeError("missing keychain file")
-                for mode, expected in [("control", b"found"), ("child", b"denied")]:
-                    reply = subprocess.run(
-                        [sys.executable, "-ISB", str(Path(__file__).resolve()), *bundle_args,
-                         mode, str(f), str(server.getsockname()[1]), name, keychain],
-                        cwd="/", env={}, stdout=subprocess.PIPE, timeout=10, check=True)
-                    if reply.stdout != expected:
-                        raise RuntimeError("missing isolation evidence")
+                control = subprocess.run(
+                    [sys.executable, "-ISB", str(Path(__file__).resolve()), *bundle_args,
+                     "control", name, keychain], cwd="/", env={}, stdout=subprocess.PIPE,
+                    timeout=10, check=True)
+                if control.stdout != b"found" or f.read_text() != "synthetic":
+                    raise RuntimeError("missing positive control")
+                port = str(server.getsockname()[1])
+                subprocess.run([*csv_service._command(), "--check-fixture", name, port],
+                               cwd="/", env={}, input=b"", stdout=subprocess.PIPE,
+                               timeout=15, check=True)
             finally:
                 security("delete-keychain")
+    finally:
+        shutil.rmtree(d)
 
 
-def child(filename, port, name, keychain, *, control):
-    # Preload libraries and resolve the credential query before entering confinement.
+def control(name, keychain):
     import ctypes
     name = name.encode()
     security = ctypes.CDLL("/System/Library/Frameworks/Security.framework/Security")
@@ -89,31 +96,9 @@ def child(filename, port, name, keychain, *, control):
             return status, None
         return status, find(key, len(name), name, len(name), name, None, None, ctypes.byref(item))
 
-    if control:
-        if lookup() != (0, 0) or not item.value:
-            raise RuntimeError("synthetic keychain control failed")
-        os.write(1, b"found")
-        os._exit(0)
-    csv_worker.lockdown()
-    for attempt in (lambda: os.open(keychain, os.O_RDONLY),
-                    lambda: os.open(filename, os.O_RDONLY), lambda: os.open(filename, os.O_WRONLY),
-                    lambda: os.stat(filename), lambda: socket.socket().connect(("127.0.0.1", port))):
-        try:
-            attempt()
-        except PermissionError:
-            continue
-        raise RuntimeError("unexpected access")
-    opened, found = lookup()
-    print("fixture status", opened, found, file=sys.stderr, flush=True)
-    # An inaccessible file may cause SecKeychainOpen to return errSecParam.
-    # Only accept this after the same arguments passed in a separate control
-    # and the OS denied opening this exact file inside the sandbox.
-    if item.value or (opened, found) not in {
-            (-50, None), (-25294, None), (-25291, None), (-34018, None),
-            (0, -25291), (0, -34018), (0, -25294)}:
-        raise RuntimeError("credential access denial not established")
-    os.write(1, b"denied")
-    os._exit(0)
+    if lookup() != (0, 0) or not item.value:
+        raise RuntimeError("synthetic keychain control failed")
+    os.write(1, b"found")
 
 
 if __name__ == "__main__":
@@ -122,8 +107,8 @@ if __name__ == "__main__":
         sys.exit(0)
     if sys.platform != "darwin":
         raise RuntimeError("Mac required")
-    if sys.argv[1:] and sys.argv[1] in ("child", "control"):
-        child(sys.argv[2], int(sys.argv[3]), sys.argv[4], sys.argv[5], control=sys.argv[1] == "control")
+    if len(sys.argv) == 4 and sys.argv[1] == "control":
+        control(sys.argv[2], sys.argv[3])
     elif sys.argv[1:] == []:
         if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
             raise RuntimeError("Run fixture checks on a disposable GitHub runner")

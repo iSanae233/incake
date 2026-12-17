@@ -5,12 +5,33 @@ import json
 import os
 import plistlib
 import re
+import shutil
 import subprocess
 import tempfile
 
 IDENTIFIER = "io.github.leslieeeth.incake.CSVBroker"
 SOURCE = Path(__file__).resolve().with_name("csv_xpc.m")
 ENTITLEMENTS = {"com.apple.security.app-sandbox": True}
+
+
+def _embed(resources, service, run):
+    """Only the signed reader modules and the standard library cross this boundary."""
+    target = service / "Contents/Resources"
+    for name in ("core/adapters/csv_worker.py", "incake_connectors/__init__.py",
+                 "incake_connectors/check.py", "incake_connectors/manual_csv.py"):
+        out = target / "app" / name
+        out.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(resources / "app" / name, out)
+    base = resources / "runtime/lib"
+    stdlib = target / "runtime/lib/python3.12"
+    shutil.copytree(base / "python3.12", stdlib, ignore=shutil.ignore_patterns(
+        "site-packages", "__pycache__", "test", "tests", "config-3.12-*", "idlelib"))
+    lib = service / "Contents/Frameworks/libpython3.12.dylib"
+    lib.parent.mkdir()
+    shutil.copyfile(base / lib.name, lib)
+    for binary in (lib, *stdlib.rglob("*.so")):
+        binary.chmod(0o755)
+        run("/usr/bin/codesign", "-f", "-s", "-", "--timestamp=none", binary)
 
 
 def build(contents, version):
@@ -39,6 +60,7 @@ def build(contents, version):
                         CFBundleVersion=version.rsplit(".", 1)[-1], CFBundleShortVersionString=version.split("-")[0],
                         CFBundlePackageType="XPC!" if reader else "APPL")
             if reader:
+                _embed(contents / "Resources", service, run)
                 info["XPCService"] = dict(ServiceType="Application", RunLoopType="dispatch_main")
             else:
                 info["LSBackgroundOnly"] = True
