@@ -22,12 +22,17 @@ jobs:
           python3 -ISB tools/check_csv_isolation.py
           git clone --quiet --no-checkout https://github.com/firefly-iii/import-configurations.git "$RUNNER_TEMP/firefly"
           git clone --quiet --no-checkout https://github.com/bank2ynab/bank2ynab.git "$RUNNER_TEMP/bank2ynab"
-          python3 -ISB - <<'PY'
+          python3 -ISB - "$RUNNER_TEMP" <<'PY'
+          import sys, traceback
           from pathlib import Path
-          path=Path("core/adapters/csv_service.py")
-          src=path.read_text().replace("raise ValueError('service_unavailable') from None", "raise").replace("stderr=subprocess.DEVNULL, env={}, cwd='/'","stderr=None, env={}, cwd='/'")
-          path.write_text(src)
-          path=Path("core/adapters/csv_worker.py")
-          path.write_text(path.read_text().replace("sys.exit(70)", "raise"))
+          sys.path.insert(0, ".")
+          from tools import incake_upstream
+          root = Path(sys.argv[1])
+          try:
+              print(incake_upstream.run(root/'firefly',root/'bank2ynab',root/'fixtures',True))
+          except Exception as exc:
+              if exc.__context__:
+                  traceback.print_exception(exc.__context__)
+              raise
           PY
-          python3 -ISB tools/incake_upstream.py --firefly "$RUNNER_TEMP/firefly" --bank2ynab "$RUNNER_TEMP/bank2ynab" --verify-service --output "$RUNNER_TEMP/fixtures"
+          git diff --exit-code --stat
