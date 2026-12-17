@@ -20,42 +20,30 @@ jobs:
           set -eu
           python3 -ISB - <<'PY'
           from pathlib import Path
-          import subprocess, sys,tempfile, time, threading, concurrent.futures
-          sys.path.insert(0,"packaging")
-          import mac_xpc
-          original=mac_xpc.SOURCE.read_text()
-          gen=Path("packaging/mac_xpc.py").read_text()
-          def check(case):
-              source=original.replace("xpc_object_t data =", 'fprintf(stderr,"verified peer\\n"); return 0; xpc_object_t data =')
-              service="io.github.leslieeeth.incake.Trial"+str(case)
-              source=source.replace(mac_xpc.IDENTIFIER,service)
-              src=gen.replace('"-Werror",','').replace(mac_xpc.IDENTIFIER,service)
-              if case:
-                  server="static void accept_peer(xpc_connection_t peer) {\n        xpc_connection_set_event_handler(peer, ^(xpc_object_t req) {\n            if (xpc_get_type(req) != XPC_TYPE_DICTIONARY) { _exit(0); }\n            xpc_object_t reply = xpc_dictionary_create_reply(req);\n            xpc_dictionary_set_uint64(reply,\"ready\",1);\n            xpc_connection_send_message(peer,reply);\n            /* launchd tears this instance down when the broker exits. */\n        });\n        xpc_connection_resume(peer);\n}\nint main(void) { xpc_main(accept_peer); }\n"
-                  if case&1:
-                      server=server.replace('xpc_connection_set_event_handler(peer,', 'if (xpc_connection_set_peer_code_signing_requirement(peer, "identifier \\"" BROKER "\\"")) _exit(70); xpc_connection_set_event_handler(peer,')
-                  if case&2:
-                      server=server.replace('xpc_dictionary_set_uint64(reply,"ready",1);','if(incake_reader_isolated()) xpc_dictionary_set_uint64(reply,"ready",1);')
-                  if case&4:
-                      server=server.replace('xpc_dictionary_set_uint64(reply,"ready",1);','if(xpc_dictionary_get_uint64(req,"hello")==1) xpc_dictionary_set_uint64(reply,"ready",1); else xpc_dictionary_set_int64(reply,"status",parse(req));')
-                  source=source.split("static void accept_broker")[0]+server+"\n#else\n"+source.split('#else')[1]
-              with tempfile.TemporaryDirectory() as temp:
-                  source_file=Path(temp)/"csv_xpc.m"
-                  source_file.write_text(source)
-                  mod={"__file__":str(Path(temp)/"mac_xpc.py")}
-                  exec(src,mod)
-                  exe=mod["build"](Path(temp),"0.1.0-beta.4")
-                  child=subprocess.Popen([exe],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
-                  time.sleep(1)
-                  live=subprocess.check_output(["pgrep","-fl",service],text=True) if subprocess.run(["pgrep","-f",service],stdout=subprocess.DEVNULL).returncode==0 else ""
+          import hashlib,json
+          p=Path("packaging/csv_xpc.m")
+          s=p.read_text().replace("    alarm(11);", "    alarm(38);").replace("    alarm(10);", "    alarm(30);")
+          for n,tag in enumerate(["xpc_object_t hello =", "xpc_object_t data =", "xpc_object_t r = exchange"]):
+              s=s.replace(tag, 'fprintf(stderr,"phase '+str(n)+'\\n"); '+tag)
+          for n,tag in enumerate(["close(input);", "void *handle =", "if (!handle)", "sethome(home);", "return entry("]):
+              s=s.replace(tag, 'write(1,"'+str(n)+'",1); '+tag)
+          s=s.replace("xpc_connection_send_message(peer, response);\n    });","xpc_connection_send_message(peer, response);\n    });\n    xpc_connection_resume(peer);")
+          p.write_text(s)
+          m=Path("packaging/mac-source-sha256.json")
+          d=json.loads(m.read_text())
+          d[str(p)]=hashlib.sha256(p.read_bytes()).hexdigest()
+          m.write_text(json.dumps(d))
+          PY
+          python3 -ISB tools/prepare_csv_xpc.py
+          python3 -ISB - <<'PY'
+          from pathlib import Path
+          import sys,subprocess
+          sys.path.insert(0,'.')
+          from core.adapters import csv_trials,csv_service
+          from tools.check_csv_isolation import check_limits
+          p=subprocess.run(csv_service._command(),input=b'["manual","","RGF0ZSxEZXNjcmlwdGlvbixBbW91bnQKMjAyNi0wMi0xNyxUZXN0LC0xLjAwCg==","EUR","deposit"]',stdout=subprocess.PIPE,timeout=42)
+          print("status",p.returncode,"header",p.stdout[:78])
+          assert p.returncode==0
+          print(csv_trials.available())
 
-                  if case==0 and live:
-                      for pid in subprocess.check_output(["pgrep","-f",str(exe.parents[2]/"Contents/XPCServices")],text=True).split():
-                          stack=Path(temp)/"stack.txt"
-                          subprocess.run(["sample",pid,"1","50","-file",str(stack)],timeout=75)
-                          if stack.exists(): print("stack", stack.read_text().split("Call graph:")[-1][:3000],flush=True)
-                  data,err=child.communicate(b'',timeout=15)
-                  print("case",case,child.returncode,"service active",bool(live),err[:90],flush=True)
-          with concurrent.futures.ThreadPoolExecutor(4) as pool:
-              list(pool.map(check,[0,1,2,4,5,6,7,3]))
           PY
