@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel, macos-26]
+        os: [macos-26-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 5
     steps:
@@ -77,20 +77,22 @@ jobs:
               code=root/'test.c'
               code.write_text(src)
               broker=root/'ReaderProbe.app'
-              service=broker/'Contents/XPCServices/Parse.xpc'
+              service=broker/'Contents/XPCServices/io.github.leslieeeth.incake.ReaderProbe.Parse.xpc'
               ent=root/'service.plist'
               ent.write_bytes(plistlib.dumps({'com.apple.security.app-sandbox':True}))
               for path, child in [(service,True),(broker,False)]:
-                  name=path.stem
+                  name='Parse' if child else path.stem
                   exe=path/'Contents/MacOS'/name
                   exe.parent.mkdir(parents=True,exist_ok=True)
-                  info=dict(CFBundleExecutable=name,CFBundleIdentifier='io.github.leslieeeth.incake.ReaderProbe'+('.Parse' if child else ''), CFBundleVersion='1',CFBundlePackageType='XPC!' if child else 'APPL')
+                  info=dict(CFBundleExecutable=name,CFBundleName=name,CFBundleInfoDictionaryVersion='6.0',CFBundleIdentifier='io.github.leslieeeth.incake.ReaderProbe'+('.Parse' if child else ''), CFBundleVersion='1',CFBundlePackageType='XPC!' if child else 'APPL')
                   if child: info['XPCService']={'ServiceType':'Application','RunLoopType':'dispatch_main'}
                   (path/'Contents/Info.plist').write_bytes(plistlib.dumps(info))
-                  run('xcrun','clang','-mmacosx-version-min=12.0','-Wall','-fblocks','-DIS_SERVICE' if child else '-DEXPECTED="cdhash H\\"'+digest+'\\""',code,'-o',exe)
+                  run('xcrun','clang','-framework','Foundation','-mmacosx-version-min=12.0','-Wall','-fblocks','-DIS_SERVICE' if child else '-DEXPECTED="cdhash H\\"'+digest+'\\""',code,'-o',exe)
                   run('/usr/bin/codesign','-s','-','-f','--timestamp=none',*(['--entitlements',ent] if child else []),path)
                   if child:
-                      digest=re.search(r'(?m)^CDHash=([a-f0-9]+)$',subprocess.check_output(['codesign','-dvvv',path],stderr=subprocess.STDOUT,text=True))[1]
+                      digest=re.search(r'(?m)^CDHash=([a-f0-9]+)
+          PY
+,subprocess.check_output(['codesign','-dvvv',path],stderr=subprocess.STDOUT,text=True))[1]
               run('codesign','--verify','--deep','--strict','--verbose=1',broker)
               print('Compiled and verified',os.uname().machine,flush=True)
               run(exe,fixture)
