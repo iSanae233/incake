@@ -33,9 +33,11 @@ jobs:
           p.write_text(s)
           p=Path("packaging/mac_xpc.py")
           p.write_text(p.read_text().replace("if reader:\\n                info", "if reader:\\n                import shutil\\n                shutil.copytree(contents/'Resources',bundle/'Contents/Resources')\\n                info"))
+          p=Path("packaging/csv_xpc.m")
           m=Path("packaging/mac-source-sha256.json")
           d=json.loads(m.read_text())
           d[str(p)]=hashlib.sha256(p.read_bytes()).hexdigest()
+          d["packaging/mac_xpc.py"]=hashlib.sha256(Path("packaging/mac_xpc.py").read_bytes()).hexdigest()
           m.write_text(json.dumps(d))
           PY
           python3 -ISB tools/prepare_csv_xpc.py
