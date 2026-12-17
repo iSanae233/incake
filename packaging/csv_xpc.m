@@ -47,20 +47,31 @@ static bool denied(int result) {
 
 // These checks run in the signed service, before Python and its audit hook.
 // The host can select only a disposable fixture name and a loopback listener.
-static int check_fixture(const char *name, uint64_t port) {
-    if (!fixture_name(name) || port < 1024 || port > 65535) return 80;
+static bool denied_open(const char *path, int mode) {
+    int fd = open(path, mode | O_NOFOLLOW);
+    if (fd < 0) return denied(fd);
+    close(fd);
+    return false;
+}
+
+enum { READ_FILE=1, WRITE_FILE=2, METADATA=4, KEY_FILE=8, LOOPBACK=16,
+       KEY_UNCONFIRMED=32, KEY_VISIBLE=64 };
+
+static int check_fixture(const char *name, uint64_t port, xpc_object_t response) {
+    if (!fixture_name(name) || port < 1024 || port > 65535) return 128;
+    int failures = 0;
     char file[128], keychain[128];
     snprintf(file, sizeof(file), "/private/tmp/%s/synthetic.txt", name);
     snprintf(keychain, sizeof(keychain), "/private/tmp/%s/fixture.keychain-db", name);
     struct stat st;
-    if (!denied(open(file, O_RDONLY | O_NOFOLLOW))) return 81;
-    if (!denied(open(file, O_WRONLY | O_NOFOLLOW))) return 82;
-    if (!denied(stat(file, &st))) return 83;
-    if (!denied(open(keychain, O_RDONLY | O_NOFOLLOW))) return 84;
+    if (!denied_open(file, O_RDONLY)) failures |= READ_FILE;
+    if (!denied_open(file, O_WRONLY)) failures |= WRITE_FILE;
+    if (!denied(stat(file, &st))) failures |= METADATA;
+    if (!denied_open(keychain, O_RDONLY)) failures |= KEY_FILE;
     int sock = socket(AF_INET, SOCK_STREAM, 0);
     struct sockaddr_in addr = {.sin_family=AF_INET, .sin_port=htons((uint16_t)port),
                                .sin_addr.s_addr=htonl(INADDR_LOOPBACK)};
-    if (!denied(sock < 0 ? -1 : connect(sock, (struct sockaddr *)&addr, sizeof(addr)))) return 85;
+    if (!denied(sock < 0 ? -1 : connect(sock, (struct sockaddr *)&addr, sizeof(addr)))) failures |= LOOPBACK;
     if (sock >= 0) close(sock);
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
@@ -69,13 +80,20 @@ static int check_fixture(const char *name, uint64_t port) {
     if (!status && key) {
         SecKeychainItemRef item = NULL;
         status = SecKeychainFindGenericPassword(key, 42, name, 42, name, NULL, NULL, &item);
-        if (item) return 86;
+        if (item) {
+            CFRelease(item);
+            failures |= KEY_VISIBLE;
+        }
     } else if (status == errSecParam && !key) {
         // Identical path and item succeeded in the independent control process.
-        return 0;
+        return failures;
     }
+    if (key) CFRelease(key);
 #pragma clang diagnostic pop
-    return (status == errSecNoSuchKeychain || status == errSecNotAvailable || status == -34018) ? 0 : 87;
+    xpc_dictionary_set_int64(response, "credential_status", status);
+    if (status != errSecNoSuchKeychain && status != errSecNotAvailable && status != -34018)
+        failures |= KEY_UNCONFIRMED;
+    return failures;
 }
 static void limits(void) {
     struct rlimit core = {0, 0}, cpu = {6, 7};
@@ -136,7 +154,7 @@ static void accept_broker(xpc_connection_t peer) {
             state = 2;
             limits();
             const char *fixture = xpc_dictionary_get_string(event, "fixture");
-            int rc = fixture ? check_fixture(fixture, xpc_dictionary_get_uint64(event, "port")) : parse(event);
+            int rc = fixture ? check_fixture(fixture, xpc_dictionary_get_uint64(event, "port"), response) : parse(event);
             xpc_dictionary_set_int64(response, "status", rc);
         } else {
             _exit(70);
@@ -183,6 +201,11 @@ int main(int argc, char **argv) {
     xpc_object_t r = exchange(peer, data);
     xpc_object_t status = xpc_dictionary_get_value(r, "status");
     if (!status || xpc_get_type(status) != XPC_TYPE_INT64) return 70;
-    return (int)xpc_int64_get_value(status);
+    int rc = (int)xpc_int64_get_value(status);
+    if (argc == 4 && rc) {
+        fprintf(stderr, "Unconfirmed denials (mask=%d, credential OSStatus=%lld)\n",
+                rc, (long long)xpc_dictionary_get_int64(r, "credential_status"));
+    }
+    return rc;
 }
 #endif

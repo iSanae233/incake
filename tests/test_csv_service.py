@@ -147,3 +147,73 @@ def test_lost_task_info_requires_confirmed_exit(monkeypatch, exiting):
         with pytest.raises(TimeoutExpired):
             service._check_memory(child)
     child.wait.assert_called_once_with(timeout=.05)
+
+
+@pytest.mark.parametrize("changed", ["broker", "service", "source", "missing"])
+def test_mac_xpc_stops_before_input_on_substitution(tmp_path, monkeypatch, changed):
+    from types import SimpleNamespace
+
+    contents = tmp_path / "Fixture.app/Contents"
+    root = contents / "Resources/app"
+    monkeypatch.setattr(service, "ROOT", root)
+    monkeypatch.setattr(service, "sys", SimpleNamespace(platform="darwin"))
+    broker = service._broker()
+    assert broker == contents / "Helpers/CSVBroker.app/Contents/MacOS/CSVBroker"
+    server = broker.parents[1] / "XPCServices/io.github.leslieeeth.incake.CSVBroker.Reader.xpc/Contents"
+    binary = server / "MacOS/Reader"
+    for exe in (broker, binary):
+        exe.parent.mkdir(parents=True)
+        exe.write_bytes(b"binary")
+    for folder in (root, server / "Resources/app"):
+        for name in service.COMPONENTS:
+            (folder / name).parent.mkdir(parents=True, exist_ok=True)
+            (folder / name).write_bytes(b"original")
+    expected = service._native_identity(broker)
+    monkeypatch.setattr(service, "_verified_native", lambda exe: expected)
+    assert service._command() == [str(broker)]
+    if changed == "missing":
+        broker.unlink()
+    else:
+        target = {"broker": broker, "service": binary, "source": server / "Resources/app" / service.COMPONENTS[0]}
+        target[changed].write_bytes(b"changed")
+    with pytest.raises(ValueError):
+        service._command()
+
+
+def test_mac_worker_rejects_direct_python_execution(monkeypatch):
+    from core.adapters import csv_worker
+    monkeypatch.setattr(csv_worker.ctypes, "CDLL", lambda name: object())
+    with pytest.raises(RuntimeError, match="sandboxed service"):
+        csv_worker._darwin()
+
+
+def test_parser_blocks_python_metadata_even_when_native_stat_is_available():
+    import subprocess
+    program = """
+import os, posix, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from core.adapters import csv_worker
+assert os.stat("/")
+csv_worker.ctypes.CDLL = lambda _: type("Service", (), {"incake_reader_isolated": lambda: 1})
+def denied():
+    raise PermissionError
+csv_worker._network_probe = denied
+csv_worker._darwin()
+for fn in (os.stat, posix.lstat, Path.stat, open, os.readlink):
+    try:
+        fn(Path("/"))
+    except PermissionError:
+        continue
+    raise AssertionError(fn)
+"""
+    subprocess.run([service.sys.executable, "-ISB", "-c", program, str(service.ROOT)], check=True, timeout=10)
+
+
+@pytest.mark.parametrize("status", [-9, 1, 2, 4, 8, 16, 32, 36, 64, 70, 128])
+def test_native_fixture_fails_closed(status):
+    from tools.check_csv_isolation import require_denials
+    with pytest.raises(RuntimeError) as error:
+        require_denials(status)
+    if status == 36:
+        assert "metadata, credential denial" in str(error.value)

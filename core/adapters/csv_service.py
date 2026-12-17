@@ -81,11 +81,27 @@ def _broker():
     return contents / "Helpers/CSVBroker.app/Contents/MacOS/CSVBroker"
 
 
+def _native_identity(exe):
+    service = exe.parents[1] / "XPCServices/io.github.leslieeeth.incake.CSVBroker.Reader.xpc/Contents"
+    facts.require(digest(service / "Resources/app") == digest(ROOT))
+    for path in (exe, service / "MacOS/Reader"):
+        facts.require(path.resolve() == path and path.is_file())
+    return (sha256(exe.read_bytes()).digest(), sha256((service / "MacOS/Reader").read_bytes()).digest())
+
+
+@lru_cache(maxsize=1)
+def _verified_native(exe):
+    subprocess.run(["/usr/bin/codesign", "--verify", "--strict", "--deep", str(exe.parents[2])],
+                   check=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                   stderr=subprocess.DEVNULL, env={}, timeout=15)
+    return _native_identity(exe)
+
+
 def _command():
     if sys.platform != "darwin":
         return [sys.executable, '-ISB', '-X', 'pycache_prefix=/dev/null', str(WORKER)]
     exe = _broker()
-    facts.require(exe.resolve() == exe and exe.is_file())
+    facts.require(_verified_native(exe) == _native_identity(exe))
     return [str(exe)]
 
 

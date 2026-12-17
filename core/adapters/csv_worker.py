@@ -46,8 +46,9 @@ def _linux():
 def _darwin():
     # Only the signed XPC server exports this entitlement check. A direct
     # invocation with Python must stop before the request handshake.
-    if ctypes.CDLL(None).incake_reader_isolated() != 1:
-        raise RuntimeError
+    isolated = getattr(ctypes.CDLL(None), "incake_reader_isolated", None)
+    if isolated is None or isolated() != 1:
+        raise RuntimeError("signed sandboxed service required")
     try:
         _network_probe()
     except PermissionError:
@@ -61,6 +62,16 @@ def _darwin():
         if event == 'open' or event.startswith(('os.', 'subprocess.', 'socket.', 'ctypes.')):
             raise PermissionError
 
+    # CPython does not emit audit events for stat(). Guard the Python
+    # entry points too. Native permissions are tested separately in XPC.
+    import posix
+
+    def deny_metadata(*args, **kwargs):
+        raise PermissionError
+
+    for module in (os, posix):
+        for method in ("stat", "lstat", "access", "readlink", "statvfs", "pathconf"):
+            setattr(module, method, deny_metadata)
     sys.addaudithook(restrict)
 
 
@@ -80,7 +91,7 @@ def lockdown():
         _linux()
     elif sys.platform == "darwin":
         # Darwin does not implement a reliable RLIMIT_DATA. The host watches resident bytes.
-        return _darwin()
+        _darwin()
     else:
         raise RuntimeError
     for probe in (lambda: os.open(__file__, os.O_RDONLY), _network_probe, lambda: os.stat("/")):

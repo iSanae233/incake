@@ -35,7 +35,18 @@ def check_limits():
     assert facts["record_count"] == count
     assert all(row["row"] == k and row["account_delta"] == "-1.00"
                for k, row in enumerate(facts["transactions"], start=2))
-    print(f"Verified {count} rows at {size} bytes in {time.monotonic() - start:.2f}s")
+    print(f"Verified {count} rows at {size} bytes in {time.monotonic() - start:.2f}s", flush=True)
+
+
+def require_denials(status):
+    if status == 0:
+        return
+    if status < 0 or status >= 128 or status == 70:
+        raise RuntimeError(f"fixture process failed ({status})")
+    names = ("file read", "file write", "metadata", "keychain file",
+             "loopback", "credential denial", "credential visible")
+    failures = [name for bit, name in enumerate(names) if status & (1 << bit)]
+    raise RuntimeError("failed isolation checks: " + ", ".join(failures))
 
 
 def check_denials():
@@ -63,16 +74,21 @@ def check_denials():
                 security("add-generic-password", "-s", name, "-a", name, "-w", "synthetic")
                 if not Path(keychain).is_file():
                     raise RuntimeError("missing keychain file")
-                control = subprocess.run(
-                    [sys.executable, "-ISB", str(Path(__file__).resolve()), *bundle_args,
-                     "control", name, keychain], cwd="/", env={}, stdout=subprocess.PIPE,
-                    timeout=10, check=True)
-                if control.stdout != b"found" or f.read_text() != "synthetic":
-                    raise RuntimeError("missing positive control")
+                def positive_control():
+                    control = subprocess.run(
+                        [sys.executable, "-ISB", str(Path(__file__).resolve()), *bundle_args,
+                         "control", name, keychain], cwd="/", env={}, stdout=subprocess.PIPE,
+                        timeout=10, check=True)
+                    if control.stdout != b"found" or f.read_text() != "synthetic":
+                        raise RuntimeError("missing positive control")
+
+                positive_control()
                 port = str(server.getsockname()[1])
-                subprocess.run([*csv_service._command(), "--check-fixture", name, port],
-                               cwd="/", env={}, input=b"", stdout=subprocess.PIPE,
-                               timeout=15, check=True)
+                result = subprocess.run([*csv_service._command(), "--check-fixture", name, port],
+                                        cwd="/", env={}, input=b"", stdout=subprocess.PIPE,
+                                        timeout=15)
+                positive_control()
+                require_denials(result.returncode)
             finally:
                 security("delete-keychain")
     finally:
@@ -116,8 +132,8 @@ if __name__ == "__main__":
             raise RuntimeError("isolated CSV trial failed")
         if len(csv_trials.directory()["formats"]) != 180:
             raise RuntimeError("unexpected catalog")
-        check_denials()
         check_limits()
+        check_denials()
         print("Trial succeeded. File, network and credential checks passed.")
     else:
         raise ValueError("unexpected arguments")
