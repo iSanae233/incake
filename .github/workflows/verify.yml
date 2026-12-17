@@ -31,11 +31,12 @@ jobs:
               source=source.replace(mac_xpc.IDENTIFIER,service)
               src=gen.replace('"-Werror",','').replace(mac_xpc.IDENTIFIER,service)
               if case&1:
-                  source=source.replace('int rc = parse(event);','int rc=77;')
+                  source=source.replace('__block int state = 0;', 'static int state = 0;')
               if case&2:
-                  source=source.replace('if (!response || !incake_reader_isolated())','if (!response)')
-              if case&4:
+                  source=source.replace('limits();','').replace('int rc = parse(event);','int rc=77;').replace('if (!response || !incake_reader_isolated())','if (!response)')
                   source="\n".join(l for l in source.splitlines() if 'requirement(peer, "identifier' not in l)
+              if case&4:
+                  source=source.split('static void accept_broker')[0]+"static void accept_peer(xpc_connection_t peer) {\n        xpc_connection_set_event_handler(peer, ^(xpc_object_t req) {\n            if (xpc_get_type(req) != XPC_TYPE_DICTIONARY) { _exit(0); }\n            xpc_object_t reply = xpc_dictionary_create_reply(req);\n            xpc_dictionary_set_uint64(reply,\"ready\",1);\n            xpc_connection_send_message(peer,reply);\n            /* launchd tears this instance down when the broker exits. */\n        });\n        xpc_connection_resume(peer);\n}\nint main(void) { xpc_main(accept_peer); }\n"+'\n#else\n'+source.split('#else')[1]
               with tempfile.TemporaryDirectory() as temp:
                   source_file=Path(temp)/"csv_xpc.m"
                   source_file.write_text(source)
@@ -46,8 +47,13 @@ jobs:
                   time.sleep(1)
                   live=subprocess.check_output(["pgrep","-fl",service],text=True) if subprocess.run(["pgrep","-f",service],stdout=subprocess.DEVNULL).returncode==0 else ""
 
+                  if live and case==2:
+                      for pid in subprocess.check_output(["pgrep","-f",str(exe.parents[2]/"Contents/XPCServices")],text=True).split():
+                          stack=Path(temp)/"stack.txt"
+                          subprocess.run(["sample",pid,"1","50","-noSymbolication","-file",str(stack)],timeout=10)
+                          if stack.exists(): print("stack", stack.read_text().split("Call graph:")[-1][:2400],flush=True)
                   data,err=child.communicate(b'',timeout=15)
                   print("case",case,child.returncode,"service active",bool(live),err[:90],flush=True)
           with concurrent.futures.ThreadPoolExecutor(4) as pool:
-              list(pool.map(check,[1,3,5,7,0,2,4,6]))
+              list(pool.map(check,[4,1,2,3]))
           PY
