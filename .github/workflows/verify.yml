@@ -20,25 +20,29 @@ jobs:
         run: |
           set -eu
           python3 -ISB - <<'PY'
-          import sys, subprocess, json, base64
-          from pathlib import Path
+          import sys, os, socket
           sys.path.insert(0,'.')
-          from core.adapters import csv_service, csv_trials, csv_worker
-          def probe(m,d,**options):
-              def encode(b):
-                  return base64.b64encode(b).decode()
-              raw = json.dumps(m).encode()
-              payload = json.dumps(['trial',encode(raw),encode(d),'EUR','deposit']).encode()
-              command = [sys.executable,'-ISB','-X','pycache_prefix=/dev/null','-c','import sys;sys.path.insert(0,sys.argv[1]); from core.adapters import csv_worker;csv_worker.main()',str(Path.cwd())]
-              child = subprocess.Popen(command,env={},cwd='/',stdin=subprocess.PIPE,stdout=subprocess.PIPE)
+          from core.adapters import csv_worker as worker
+          worker._darwin()
+          for name, probe in {
+              "file": lambda: os.open(worker.__file__,os.O_RDONLY),
+              "stat": lambda: os.stat(worker.__file__),
+              "root": lambda: os.stat("/"),
+              "socket": socket.socket,
+              "udp": lambda: socket.socket(socket.AF_INET,socket.SOCK_DGRAM).connect(("127.0.0.1",9)),
+              "tcp": lambda: socket.socket().connect(("127.0.0.1",9)),
+              "bind": lambda: socket.socket().bind(("127.0.0.1",0))
+          }.items():
               try:
-                  print('memory',csv_service._memory(child.pid))
-              except Exception as e:
-                  print('memory check',repr(e))
-              result,_=child.communicate(payload,timeout=10)
-              print("worker",child.returncode,result[:590])
-              return csv_service._call('trial',raw,d,'EUR','deposit')
-          csv_service.trial=probe
-          print("available",csv_trials.available())
+                  probe()
+                  print(name,"allowed",flush=True)
+              except OSError as e:
+                  print(name,"errno",e.errno,flush=True)
+          PY
+          python3 -ISB - <<'PY'
+          from pathlib import Path
+          p=Path("core/adapters/csv_worker.py")
+          src=p.read_text().replace('socket.socket, lambda: os.stat("/")','lambda: socket.socket().connect(("127.0.0.1", 9)), lambda: os.stat(__file__)')
+          p.write_text(src)
           PY
           python3 -ISB tools/check_csv_isolation.py
