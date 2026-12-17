@@ -19,10 +19,21 @@ _MAX_CONFIG = 256 * 1024
 _FF_DATES = {
     "Y-m-d": "YMD", "d/m/Y": "DMY", "d.m.Y": "DMY_DOT", "d-m-Y": "DMY_DASH",
     "Ymd": "YMD_COMPACT", "m/d/Y": "MDY", "Y/m/d": "YMD_SLASH",
+    "fr:d/m/Y": "DMY", "d/n/Y": "DMY_FLEX_MONTH", "j/m/Y": "DMY_FLEX_DAY",
+    "n/j/Y": "MDY_FLEX", "m#d#Y": "MDY_SEP",
+    "d/m/y": "DMY_YY_70", "d.m.y": "DMY_DOT_YY_70", "d M y": "D_MON_YY_70",
+    "d M Y": "D_MON_Y", "M d, Y": "MON_D_COMMA_Y", "d M, Y": "D_MON_COMMA_Y",
+    "Y-m-d H:i:s": "YMD_HMS", "Y-m-d H:i:s.v": "YMD_HMS_MS",
+    "d/m/Y H:i": "DMY_HM", "H:i, d/m/Y": "HM_DMY", "m/d/Y g:i:s a": "MDY_HMS_12",
 }
 _YNAB_DATES = {
     "%Y-%m-%d": "YMD", "%d/%m/%Y": "DMY", "%d.%m.%Y": "DMY_DOT", "%d-%m-%Y": "DMY_DASH",
     "%Y%m%d": "YMD_COMPACT", "%m/%d/%Y": "MDY", "%Y/%m/%d": "YMD_SLASH",
+    "%d/%m/%y": "DMY_YY_69", "%d.%m.%y": "DMY_DOT_YY_69", "%d %b %y": "D_MON_YY_69",
+    "%d %b %Y": "D_MON_Y", "%d-%b-%Y": "D_MON_Y_DASH",
+    "%Y.%m.%d": "YMD_DOT", "%Y.%m.%d.": "YMD_DOT_END",
+    "%Y-%m-%d %H:%M:%S": "YMD_HMS", "%Y-%m-%d %H:%M:%S +0000": "YMD_HMS_UTC",
+    "%d-%m-%Y / %H:%M": "DMY_DASH_HM",
 }
 # Roles that cannot select the user's account or settlement currency are
 # retained in the layout width, never promoted to evidence or a posting.
@@ -120,7 +131,7 @@ def _count(value):
     return int(value)
 
 
-def _bank2ynab(text, section):
+def _bank2ynab(text, section, missing_date_format):
     _require(type(section) is str and section and section != "DEFAULT", "section_required")
     # Parse DEFAULT as an ordinary section. Only explicitly allowed format
     # defaults can apply. In particular, never invent roles for a section.
@@ -141,6 +152,10 @@ def _bank2ynab(text, section):
     _require(not field("Inflow or Outflow Indicator"), "direction_indicator")
     _require(field("Currency Conversion Factor", "1") == "1", "conversion_factor")
     day = spec.get("Date Format")
+    if missing_date_format is not None:
+        _require(not field("Date Format"), "unexpected_date_format")
+        _require(isinstance(missing_date_format, str), "date_format")
+        day = missing_date_format
     _require(day in _YNAB_DATES, "date_format")
     delim = field("Source CSV Delimiter", ",")
     _require(delim in (",", ";", r"\t"), "delimiter")
@@ -162,7 +177,7 @@ def _bank2ynab(text, section):
 
 def convert(raw: bytes, *, source, format_id, header=None, section=None, product="deposit",
             revision=1, encoding="utf-8-sig", decimal=".", identity_index=None,
-            currency_name_is_code=False) -> dict:
+            currency_name_is_code=False, missing_date_format=None) -> dict:
     """Return a validated local draft. Column indexes are zero-based."""
     _require(type(raw) is bytes and 0 < len(raw) <= _MAX_CONFIG, "config_size")
     _require(type(currency_name_is_code) is bool, "currency_confirmation")
@@ -176,11 +191,12 @@ def convert(raw: bytes, *, source, format_id, header=None, section=None, product
         raise ConversionError("config_encoding") from None
     _require("\x00" not in text, "invalid_config")
     if source == "firefly":
+        _require(missing_date_format is None, "unexpected_date_format")
         _require(section is None, "unexpected_section")
         spec = _firefly(text, identity_index, currency_name_is_code)
     elif source == "bank2ynab":
         _require(identity_index is None and not currency_name_is_code, "unexpected_evidence_options")
-        spec = _bank2ynab(text, section)
+        spec = _bank2ynab(text, section, missing_date_format)
     else:
         raise ConversionError("source")
     columns, width, delimiter, day, heads, footer, reverse = spec
@@ -216,6 +232,7 @@ def main(argv=None):
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--format-id", required=True)
     parser.add_argument("--section", help="Exact bank2ynab section name")
+    parser.add_argument("--missing-date-format", help="Verified bank2ynab date pattern for an unset Date Format")
     parser.add_argument("--product", choices=("deposit", "credit_card"), required=True)
     headers = parser.add_mutually_exclusive_group()
     headers.add_argument("--header-json", help="Exact column names as a JSON list. Omit for headerless files.")
@@ -244,7 +261,7 @@ def main(argv=None):
                        format_id=args.format_id, header=header, section=args.section,
                        product=args.product, revision=args.revision, encoding=args.encoding,
                        decimal=args.decimal, identity_index=args.identity_index,
-                       currency_name_is_code=args.currency_name_is_code)
+                       currency_name_is_code=args.currency_name_is_code, missing_date_format=args.missing_date_format)
         payload = _encode(data)
         if args.output is not None:
             with args.output.open("xb") as stream:

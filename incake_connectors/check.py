@@ -62,11 +62,48 @@ def mapping(raw):
     return m
 
 
-DATES = {
-    "YMD": ("-", "YMD"), "DMY": ("/", "DMY"), "DMY_DOT": (".", "DMY"),
-    "DMY_DASH": ("-", "DMY"), "YMD_COMPACT": ("", "YMD"),
-    "MDY": ("/", "MDY"), "YMD_SLASH": ("/", "YMD"),
+# Only these local patterns are executable. A mapping selects a name and never
+# supplies a regex, locale or clock. Keep the original seven widths strict.
+_Y, _M, _D = r"(?P<year>[0-9]{4})", r"(?P<month>[0-9]{2})", r"(?P<day>[0-9]{2})"
+_MON = r"(?P<month>[a-z]{3})"
+_MONTHS = {name: i for i, name in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split(), 1)}
+_HM = r"(?:[01][0-9]|2[0-3]):[0-5][0-9]"
+_HMS = _HM + r":[0-5][0-9]"
+_ISO = f"{_Y}-{_M}-{_D}"
+_DMY = f"{_D}/{_M}/{_Y}"
+_SEP = r"[;:/.,()-]"  # PHP's # token
+_DATES = {
+    "YMD": _ISO, "DMY": _DMY, "DMY_DOT": rf"{_D}\.{_M}\.{_Y}",
+    "DMY_DASH": f"{_D}-{_M}-{_Y}", "YMD_COMPACT": _Y + _M + _D,
+    "MDY": f"{_M}/{_D}/{_Y}", "YMD_SLASH": f"{_Y}/{_M}/{_D}",
+    "YMD_DOT": rf"{_Y}\.{_M}\.{_D}", "YMD_DOT_END": rf"{_Y}\.{_M}\.{_D}\.",
+    "DMY_FLEX_MONTH": rf"{_D}/(?P<month>[0-9]{{1,2}})/{_Y}",
+    "DMY_FLEX_DAY": rf"(?P<day>[0-9]{{1,2}})/{_M}/{_Y}",
+    "MDY_FLEX": r"(?P<month>[0-9]{1,2})/(?P<day>[0-9]{1,2})/" + _Y,
+    "MDY_SEP": _M + _SEP + _D + _SEP + _Y,
+    "D_MON_Y": f"{_D} {_MON} {_Y}", "D_MON_Y_DASH": f"{_D}-{_MON}-{_Y}",
+    "D_MON_COMMA_Y": f"{_D} {_MON}, {_Y}", "MON_D_COMMA_Y": f"{_MON} {_D}, {_Y}",
+    "YMD_HMS": f"{_ISO} {_HMS}", "YMD_HMS_MS": rf"{_ISO} {_HMS}\.[0-9]{{3}}",
+    "YMD_HMS_UTC": rf"{_ISO} {_HMS} \+0000",
+    "DMY_HM": f"{_DMY} {_HM}", "HM_DMY": f"{_HM}, {_DMY}",
+    "DMY_DASH_HM": f"{_D}-{_M}-{_Y} / {_HM}",
+    "MDY_HMS_12": f"{_M}/{_D}/{_Y} " + r"(?:0?[1-9]|1[0-2]):[0-5][0-9]:[0-5][0-9] [ap]m",
 }
+# Two-digit years use distinct, fixed windows in PHP and POSIX. Capture
+# the pivot in the mapping ID so historical replay needs no upstream config.
+for _pivot in (69, 70):
+    _yy = r"(?P<year>[0-9]{2})"
+    _DATES[f"DMY_YY_{_pivot}"] = f"{_D}/{_M}/{_yy}"
+    _DATES[f"DMY_DOT_YY_{_pivot}"] = rf"{_D}\.{_M}\.{_yy}"
+    _DATES[f"D_MON_YY_{_pivot}"] = f"{_D} {_MON} {_yy}"
+DATES = {name: re.compile(pattern, re.ASCII | re.IGNORECASE) for name, pattern in _DATES.items()}
+_V1_DATES = frozenset({"YMD", "DMY", "DMY_DOT", "DMY_DASH", "YMD_COMPACT", "MDY", "YMD_SLASH"})
+
+
+def date_protocol(style):
+    """Minimum mapping protocol, independent of catalog and receipt versions."""
+    require(isinstance(style, str) and style in DATES, "format_options")
+    return 1 if style in _V1_DATES else 2
 
 
 def validate_layout(layout, cols):
@@ -87,15 +124,17 @@ def validate_layout(layout, cols):
 
 
 def parse_day(value, style, row):
-    sep, order = DATES[style]
-    parts = value.split(sep) if sep else [value[:4], value[4:6], value[6:]]
-    require(len(parts) == 3 and all(
-        len(part) == (4 if key == "Y" else 2) and part.isascii() and part.isdecimal()
-        for key, part in zip(order, parts)), "date", row)
-    d = dict(zip(order, parts))
+    match = DATES[style].fullmatch(value)
+    require(match, "date", row)
+    year = int(match["year"])
+    if len(match["year"]) == 2:
+        pivot = int(style.rsplit("_", 1)[1])
+        year += 2000 if year < pivot else 1900
+    month = match["month"]
     try:
-        return date(int(d["Y"]), int(d["M"]), int(d["D"])).isoformat()
-    except ValueError:
+        number = int(month) if month.isdecimal() else _MONTHS[month.lower()]
+        return date(year, number, int(match["day"])).isoformat()
+    except (ValueError, KeyError):
         raise Invalid(f"date (row {row})") from None
 
 
@@ -143,7 +182,7 @@ def records(reader, m):
         for _ in range(layout["skip"]):
             row, cells = next(lines, (None, None))
             require(cells is not None, "missing_preamble")
-            check_margin(cells, row, indices)
+            check_margin(cells, row, indices, m["date"])
         if layout["header"] is not None:
             _, header = next(lines, (None, None))
             require(header == layout["header"], "header")
@@ -157,10 +196,10 @@ def records(reader, m):
         yield row, {k: cells[i] for k, i in indices.items()}
     require(len(pending) == footer, "missing_footer")
     for row, cells in pending:
-        check_margin(cells, row, indices)
+        check_margin(cells, row, indices, m["date"])
 
 
-def check_margin(cells, row, indices):
+def check_margin(cells, row, indices, style):
     # A changed header/trailer count must not drop a dated movement silently.
     for key in ("delta", "debit", "credit", "start", "end"):
         index = indices.get(key)
@@ -168,8 +207,10 @@ def check_margin(cells, row, indices):
             require(not any(c.isdigit() for c in cells[index]), "unexpected_record", row)
     column = indices["booking_date"]
     if column < len(cells):
-        require(not re.search(r"[0-9]{1,4}[./-][0-9]{1,2}[./-][0-9]{1,4}|[0-9]{8}",
-                              cells[column]), "unexpected_record", row)
+        text = cells[column]
+        require(not DATES[style].search(text) and
+                not re.search(r"[0-9]{1,4}[./-][0-9]{1,2}[./-][0-9]{1,4}|[0-9]{8}", text),
+                "unexpected_record", row)
 
 
 def parse(raw_mapping, data, *, currency_hint=None):

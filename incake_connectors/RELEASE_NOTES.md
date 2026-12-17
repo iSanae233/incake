@@ -1,6 +1,11 @@
-# incake-connectors 1.0.0-rc.3
+# incake-connectors 1.0.0-rc.5
 
 Local release candidate · 本地候选版
+
+- Read [additional date formats](GUIDE.md#dates--日期), including timestamps and abbreviated English months. 新增时间戳、英文月份缩写和两位年份等格式，按原件日期归月。
+- Supply a verified date pattern for a bank2ynab section that omits it. 可为未声明日期格式的 bank2ynab 配置补充已核实的规则。
+
+## 1.0.0-rc.3
 
 - Record manual entries from a [three-column table](GUIDE.md#manual). 用中英文三列模板补记交易。
 - Keep developer examples separate from reviewed bank formats. The live directory starts empty. 开发样本与正式格式分列，当前没有经审核上线的银行格式。

@@ -110,6 +110,27 @@ class Layout(unittest.TestCase):
         self.assertEqual(R["parse_day"]("03/04/2026", "MDY", 1), "2026-03-04")
         self.assertEqual(R["parse_day"]("03/04/2026", "DMY", 1), "2026-04-03")
 
+    def test_invalid_dates_and_times_never_fall_back_to_a_prefix(self):
+        for style, value in [
+            ("YMD_HMS", "2026-02-01 24:00:00"), ("YMD_HMS", "2026-02-01 23:59:60"),
+            ("YMD_HMS", "2026-02-01"), ("YMD_HMS_UTC", "2026-02-01 23:01:23 +0800"),
+            ("YMD_HMS_MS", "2026-02-01 23:59:59.0001"), ("DMY_HM", "01/02/2026 06:60"),
+            ("MDY_HMS_12", "02/01/2026 0:01:23 pm"), ("MDY_SEP", "02#01#2026"),
+            ("D_MON_Y", "29 Feb 2026"), ("D_MON_Y", "01 Xxx 2026"), ("D_MON_Y", "01 Mar 2026\n"),
+            ("DMY_YY_69", "29/02/01"), ("YMD_DOT_END", "2026.02.01"),
+        ]:
+            with self.subTest(value=value), self.assertRaisesRegex(Invalid, r"date \(row 2\)"):
+                parse(mapping(header=HEAD, date=style), rows(HEAD, [value, *A[1:]]))
+
+    def test_periods_and_margins_use_the_configured_date(self):
+        spec = mapping(date="D_MON_Y", width=5, footer=1,
+                       cols=dict(booking_date=0, description=1, delta=2, start=3, end=4))
+        data = [["", "", "", "01 Feb 2024", "29 Feb 2024"], ["29 Feb 2024", "Tea", "-2", "", ""]]
+        facts = parse(spec, rows(*data, ["End"]))
+        self.assertEqual(facts["coverage"]["declared"][0]["end"], "2024-02-29")
+        with self.assertRaisesRegex(Invalid, "unexpected_record"):
+            parse(spec, rows(*data, ["01 Mar 2024"]))
+
     def test_card_sign_is_normalized_once(self):
         data = rows([A[0], "Purchase", "100.00", ""], [A[0], "Refund", "-20.00", ""],
                     [B[0], "Payment", "-80.00", ""])

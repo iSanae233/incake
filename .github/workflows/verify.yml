@@ -1,0 +1,23 @@
+name: Verify CSV isolation on Apple Silicon
+on:
+  push:
+    branches: [release/csv-beta-4]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          submodules: false
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
+        with:
+          python-version: '3.12'
+      - name: Check confinement and the bundled catalog on a clean Mac
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          python3 -ISB tools/check_csv_isolation.py

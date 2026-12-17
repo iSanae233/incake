@@ -115,7 +115,31 @@ Choose the actual settlement currency. Preview returns counts and a mapping dige
 - `product` is `deposit` or `credit_card`. Select it explicitly when building a draft. 在映射中明确选定存款或信用卡。消费为负，退款和还款为正。
 - `layout` fixes the column count, exact header or null, leading and trailing rows, and sign reversal for a single amount. 位置模式从 0 起计列号。先跳过声明的说明行，再核对表头。无表头时，请特别核对列序和收支方向。
 - For two identifiers, `--identity-index` selects the verified account column. The second identifier must also stay consistent. 有两个本方标识时核对主列，另一列也必须一致。只有确认币种名称列实际存放三位大写代码时才使用 `--currency-name-is-code`。
-- Supported date patterns are `YMD` (2026-01-31), `DMY` (31/01/2026), `DMY_DOT` (31.01.2026), `DMY_DASH` (31-01-2026), `YMD_COMPACT` (20260131), `MDY` (01/31/2026) and `YMD_SLASH` (2026/01/31). Firefly’s booking date takes precedence over its transaction date. 双日期只映射一个记账日。选定列缺失就报错，不逐行切换。
+
+### Dates · 日期
+
+Use one pattern per mapping. Firefly's booking date takes precedence over its transaction date. The reader validates the entire timestamp and keeps the printed day without timezone conversion. An invalid date or missing year stops the preview.
+
+每份映射使用一种日期格式。优先使用记账日，选定列缺失时不切换到交易日。时间必须完整有效，按原件日期归月，不换算时区。缺少年份时停止预览。
+
+| Mapping ID · 映射名称 | Example · 示例 |
+|---|---|
+| `YMD`, `YMD_SLASH`, `YMD_COMPACT` | 2026-03-04 · 2026/03/04 · 20260304 |
+| `DMY`, `DMY_DOT`, `DMY_DASH`, `MDY` | 04/03/2026 · 04.03.2026 · 04-03-2026 · 03/04/2026 |
+| `YMD_DOT`, `YMD_DOT_END` | 2026.03.04 · 2026.03.04. |
+| `DMY_FLEX_MONTH`, `DMY_FLEX_DAY`, `MDY_FLEX` | 04/3/2026 · 4/03/2026 · 3/4/2026 |
+| `MDY_SEP` | 03/04/2026 · 03-04-2026 (Firefly `m#d#Y`) |
+| `D_MON_Y`, `D_MON_Y_DASH` | 04 Mar 2026 · 04-Mar-2026 |
+| `D_MON_COMMA_Y`, `MON_D_COMMA_Y` | 04 Mar, 2026 · Mar 04, 2026 |
+| `DMY_YY_70`, `DMY_DOT_YY_70`, `D_MON_YY_70` | 04/03/26 · 04.03.26 · 04 Mar 26 (1970–2069) |
+| `DMY_YY_69`, `DMY_DOT_YY_69`, `D_MON_YY_69` | 04/03/26 · 04.03.26 · 04 Mar 26 (1969–2068) |
+| `YMD_HMS`, `YMD_HMS_MS`, `YMD_HMS_UTC` | 2026-03-04 13:25:00 · 2026-03-04 13:25:00.001 · 2026-03-04 13:25:00 +0000 |
+| `DMY_HM`, `HM_DMY`, `DMY_DASH_HM` | 04/03/2026 13:25 · 13:25, 04/03/2026 · 04-03-2026 / 13:25 |
+| `MDY_HMS_12` | 03/04/2026 1:25:00 pm |
+
+For two-digit years, the converter selects the 1970 window for Firefly and the 1969 window for bank2ynab. Month names use English three-letter abbreviations. If bank2ynab omits the date format, verify it locally before adding an option such as `--missing-date-format '%d/%m/%Y'`. This option cannot replace a declared format.
+
+两位年份按来源确定范围，Firefly 用 1970–2069，bank2ynab 用 1969–2068。月份名称使用英文三字母缩写。若 bank2ynab 未声明日期格式，先核对原件。例如确认是日/月/四位年后，加上 `--missing-date-format '%d/%m/%Y'`。该参数无法覆盖已有声明。
 
 ## 3. Review the catalog · 审阅目录
 

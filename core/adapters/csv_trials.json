@@ -1,0 +1,5536 @@
+{
+  "formats": [
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-firefly-21d525cd26f5",
+      "has_header": true,
+      "locator": "ar/BancoNacionArgentina/default.json",
+      "name": "AR · BancoNacionArgentina · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 2,
+          "description": 1
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-21d525cd26f5",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 5
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-firefly-b896ac401739",
+      "has_header": false,
+      "locator": "at/easybank/default.json",
+      "name": "AT · easybank · default",
+      "needs_currency": false,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 3,
+          "currency": 5,
+          "delta": 4,
+          "description": 1,
+          "identity": 0
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-b896ac401739",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 6
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-firefly-9b3356c3f090",
+      "has_header": true,
+      "locator": "at/erstebank/default.json",
+      "name": "AT · erstebank · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "delta": 2,
+          "description": 8
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-9b3356c3f090",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 9
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-firefly-dc8e1bd60497",
+      "has_header": false,
+      "locator": "at/raiffeisenbank/default.json",
+      "name": "AT · raiffeisenbank · default",
+      "needs_currency": false,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 2,
+          "currency": 4,
+          "delta": 3,
+          "description": 1
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-dc8e1bd60497",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 6
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-firefly-a22d843c0fd0",
+      "has_header": false,
+      "locator": "at/raiffeisenbank/parsed.json",
+      "name": "AT · raiffeisenbank · parsed",
+      "needs_currency": false,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 2,
+          "currency": 4,
+          "delta": 3,
+          "description": 1
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-a22d843c0fd0",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 11
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/2/2026",
+      "format_id": "trial-firefly-26b826207b5d",
+      "has_header": false,
+      "locator": "au/anz/default.json",
+      "name": "AU · anz · default",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 1,
+          "description": 2
+        },
+        "date": "DMY_FLEX_MONTH",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-26b826207b5d",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 8
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-firefly-ae6a728afb61",
+      "has_header": false,
+      "locator": "au/commonwealth-bank/default.json",
+      "name": "AU · commonwealth-bank · default",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 1,
+          "description": 2
+        },
+        "date": "DMY_FLEX_DAY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-ae6a728afb61",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 4
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-firefly-6548d102b402",
+      "has_header": true,
+      "locator": "au/ing/default.json",
+      "name": "AU · ing · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 2,
+          "debit": 3,
+          "description": 1
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-6548d102b402",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 5
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17 Feb 2026",
+      "format_id": "trial-firefly-1a8002377981",
+      "has_header": true,
+      "locator": "au/macquarie/default.json",
+      "name": "AU · macquarie · default",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 7,
+          "debit": 6,
+          "description": 1
+        },
+        "date": "D_MON_Y",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-1a8002377981",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 10
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17-02-2026",
+      "format_id": "trial-firefly-aaff45b22910",
+      "has_header": true,
+      "locator": "be/argenta/default.json",
+      "name": "BE · argenta · default",
+      "needs_currency": false,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "currency": 6,
+          "delta": 5,
+          "description": 4,
+          "identity": 0,
+          "native_id": 3
+        },
+        "date": "DMY_DASH",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-aaff45b22910",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 11
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [
+        "currency_name_unverified"
+      ],
+      "date_example": "17/02/2026",
+      "format_id": "trial-firefly-f1c6de3b1ce4",
+      "has_header": true,
+      "locator": "be/bnp-paribas-fortis/default.json",
+      "name": "BE · bnp-paribas-fortis · default",
+      "needs_currency": false,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 2,
+          "currency": 4,
+          "delta": 3,
+          "description": 6,
+          "identity": 7,
+          "native_id": 0
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-f1c6de3b1ce4",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 8
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-firefly-ab89b87ef1d4",
+      "has_header": true,
+      "locator": "be/crelan/default.json",
+      "name": "BE · crelan · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 1,
+          "description": 7,
+          "identity": 8
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-ab89b87ef1d4",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 9
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-firefly-72dcfa3bed34",
+      "has_header": true,
+      "locator": "be/fintro/default.json",
+      "name": "BE · fintro · default",
+      "needs_currency": false,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 2,
+          "currency": 4,
+          "delta": 3,
+          "description": 6,
+          "identity": 7,
+          "native_id": 0
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-72dcfa3bed34",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 8
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-firefly-37cc2edd21e8",
+      "has_header": true,
+      "locator": "be/ing/default.json",
+      "name": "BE · ing · default",
+      "needs_currency": false,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 5,
+          "currency": 7,
+          "delta": 6,
+          "description": 8,
+          "identity": 0
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-37cc2edd21e8",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 11
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-firefly-ff13a45ee30b",
+      "has_header": true,
+      "locator": "br/banco-do-brasil/default.json",
+      "name": "BR · banco-do-brasil · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 5,
+          "description": 2
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-ff13a45ee30b",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 7
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17",
+      "format_id": "trial-firefly-85eb4b145676",
+      "has_header": true,
+      "locator": "br/bradesco/default.json",
+      "name": "BR · bradesco · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 1,
+          "description": 4,
+          "native_id": 6
+        },
+        "date": "YMD",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-85eb4b145676",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 7
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/26",
+      "format_id": "trial-firefly-30044c94011d",
+      "has_header": true,
+      "locator": "br/inter/default.json",
+      "name": "BR · inter · default",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 2,
+          "description": 1
+        },
+        "date": "DMY_YY_70",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-30044c94011d",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 4
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-firefly-ef59120eb3f3",
+      "has_header": false,
+      "locator": "br/itau/default.json",
+      "name": "BR · itau · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 2,
+          "description": 1
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-ef59120eb3f3",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 3
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "02/17/2026",
+      "format_id": "trial-firefly-1219e6f922d5",
+      "has_header": false,
+      "locator": "ca/american-express/default.json",
+      "name": "CA · american-express · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 2,
+          "description": 3
+        },
+        "date": "MDY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-1219e6f922d5",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 6
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17",
+      "format_id": "trial-firefly-7e52bda489dd",
+      "has_header": true,
+      "locator": "ca/capital-one/default.json",
+      "name": "CA · capital-one · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 6,
+          "debit": 5,
+          "description": 3,
+          "identity": 2
+        },
+        "date": "YMD",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-7e52bda489dd",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 7
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17",
+      "format_id": "trial-firefly-9016845e4c8e",
+      "has_header": false,
+      "locator": "ca/cibc/default.json",
+      "name": "CA · cibc · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 3,
+          "debit": 2,
+          "description": 1
+        },
+        "date": "YMD",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-9016845e4c8e",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 5
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026/02/17",
+      "format_id": "trial-firefly-6b19bbcb9418",
+      "has_header": false,
+      "locator": "ca/desjardins/account.json",
+      "name": "CA · desjardins · account",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 3,
+          "credit": 8,
+          "debit": 7,
+          "description": 5,
+          "identity": 1
+        },
+        "date": "YMD_SLASH",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-6b19bbcb9418",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 14
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "02/17/2026 9:10:55 pm",
+      "format_id": "trial-firefly-70e8894427f4",
+      "has_header": true,
+      "locator": "ca/questrade/default.json",
+      "name": "CA · questrade · default",
+      "needs_currency": false,
+      "protocol": 2,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "currency": 10,
+          "delta": 9,
+          "description": 4
+        },
+        "date": "MDY_HMS_12",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-70e8894427f4",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 14
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "02/17/2026",
+      "format_id": "trial-firefly-c69bd7a414c8",
+      "has_header": false,
+      "locator": "ca/scotiabank/checking account.json",
+      "name": "CA · scotiabank · checking account",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 1,
+          "description": 4
+        },
+        "date": "MDY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-c69bd7a414c8",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 5
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "02/17/2026",
+      "format_id": "trial-firefly-71ce468c2944",
+      "has_header": false,
+      "locator": "ca/scotiabank/credit card.json",
+      "name": "CA · scotiabank · credit card",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 2,
+          "description": 1
+        },
+        "date": "MDY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-71ce468c2944",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 3
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "02/17/2026",
+      "format_id": "trial-firefly-e5e3f4072389",
+      "has_header": true,
+      "locator": "ca/simplii/default.json",
+      "name": "CA · simplii · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 3,
+          "debit": 2,
+          "description": 1
+        },
+        "date": "MDY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-e5e3f4072389",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 4
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "02/17/2026",
+      "format_id": "trial-firefly-a2321cfe6bfb",
+      "has_header": true,
+      "locator": "ca/tangerine/default.json",
+      "name": "CA · tangerine · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 4,
+          "description": 2
+        },
+        "date": "MDY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-a2321cfe6bfb",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 5
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "02/17/2026",
+      "format_id": "trial-firefly-5a9e3861287f",
+      "has_header": false,
+      "locator": "ca/td/default.json",
+      "name": "CA · td · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 3,
+          "debit": 2,
+          "description": 1
+        },
+        "date": "MDY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-5a9e3861287f",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 5
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17",
+      "format_id": "trial-firefly-df88dc61aa57",
+      "has_header": true,
+      "locator": "ca/wealthsimple/default.json",
+      "name": "CA · wealthsimple · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 3,
+          "description": 2
+        },
+        "date": "YMD",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-df88dc61aa57",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 5
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-firefly-786cea4b32ec",
+      "has_header": true,
+      "locator": "ch/creditsuisse/default.json",
+      "name": "CH · creditsuisse · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 3,
+          "debit": 2,
+          "description": 1
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-786cea4b32ec",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 5
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17 23:59:59.999",
+      "format_id": "trial-firefly-9ff4088252db",
+      "has_header": true,
+      "locator": "ch/raiffeisen/default.json",
+      "name": "CH · raiffeisen · default",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "delta": 3,
+          "description": 2,
+          "identity": 0
+        },
+        "date": "YMD_HMS_MS",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-9ff4088252db",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 6
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-firefly-2aec88830100",
+      "has_header": true,
+      "locator": "cz/airbank/default.json",
+      "name": "CZ · airbank · default",
+      "needs_currency": false,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "currency": 4,
+          "delta": 5,
+          "description": 19
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-2aec88830100",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 45
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-firefly-ba14da930722",
+      "has_header": true,
+      "locator": "cz/postovnisporitelna/default.json",
+      "name": "CZ · postovnisporitelna · default",
+      "needs_currency": false,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "currency": 3,
+          "delta": 2,
+          "description": 13
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-ba14da930722",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 15
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-firefly-be116950283d",
+      "has_header": true,
+      "locator": "de/barclays/barclays.json",
+      "name": "DE · barclays · barclays",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "delta": 3,
+          "description": 14
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-be116950283d",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 15
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [
+        "identifier_order_unverified",
+        "currency_name_unverified"
+      ],
+      "date_example": "17.02.2026",
+      "format_id": "trial-firefly-676d752e2435",
+      "has_header": true,
+      "locator": "de/commerzbank/csv-giro.json",
+      "name": "DE · commerzbank · csv-giro",
+      "needs_currency": false,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "currency": 5,
+          "delta": 4,
+          "description": 3,
+          "identity": 6,
+          "identity_check": 8
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-676d752e2435",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 10
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-firefly-425277d6f1ea",
+      "has_header": true,
+      "locator": "de/dkb/csv-credit-legacy.json",
+      "name": "DE · dkb · csv-credit-legacy",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "delta": 4,
+          "description": 3
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-425277d6f1ea",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 7
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-firefly-71193c996ae0",
+      "has_header": true,
+      "locator": "de/dkb/csv-giro-legacy.json",
+      "name": "DE · dkb · csv-giro-legacy",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 7,
+          "description": 4
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-71193c996ae0",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 12
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.26",
+      "format_id": "trial-firefly-318d4721bf16",
+      "has_header": true,
+      "locator": "de/dkb/csv-giro.json",
+      "name": "DE · dkb · csv-giro",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 8,
+          "description": 5,
+          "identity": 7
+        },
+        "date": "DMY_DOT_YY_70",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-318d4721bf16",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 12
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-firefly-a7c36c33e94c",
+      "has_header": true,
+      "locator": "de/flatex/import.json",
+      "name": "DE · flatex · import",
+      "needs_currency": false,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "currency": 7,
+          "delta": 6,
+          "description": 4,
+          "identity": 8
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-a7c36c33e94c",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 10
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-firefly-2860eea4604a",
+      "has_header": true,
+      "locator": "de/ing/csv-giro.json",
+      "name": "DE · ing · csv-giro",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 7,
+          "description": 4
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-2860eea4604a",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 9
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-firefly-d3fe3b2360db",
+      "has_header": true,
+      "locator": "de/raiffeisenbank/bonn-rhein-sieg/csv-giro.json",
+      "name": "DE · raiffeisenbank · bonn-rhein-sieg · csv-giro",
+      "needs_currency": false,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 4,
+          "currency": 12,
+          "delta": 11,
+          "description": 10,
+          "identity": 1
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-d3fe3b2360db",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 19
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.26",
+      "format_id": "trial-firefly-9b55730e4866",
+      "has_header": true,
+      "locator": "de/sparkasse/neubrandenburg-demmin/csv-mt940.json",
+      "name": "DE · sparkasse · neubrandenburg-demmin · csv-mt940",
+      "needs_currency": false,
+      "protocol": 2,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 2,
+          "currency": 9,
+          "delta": 8,
+          "description": 4,
+          "identity": 0
+        },
+        "date": "DMY_DOT_YY_70",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-9b55730e4866",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 11
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17",
+      "format_id": "trial-firefly-9e42c725d57a",
+      "has_header": true,
+      "locator": "de/tomorrow/csv-import.json",
+      "name": "DE · tomorrow · csv-import",
+      "needs_currency": false,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "currency": 9,
+          "delta": 8,
+          "description": 6
+        },
+        "date": "YMD",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-9e42c725d57a",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 10
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-firefly-9bda8cf90a71",
+      "has_header": true,
+      "locator": "de/volksbank/stuttgart/import.json",
+      "name": "DE · volksbank · stuttgart · import",
+      "needs_currency": false,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 5,
+          "currency": 12,
+          "delta": 11,
+          "description": 10
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-9bda8cf90a71",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 19
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-firefly-0da05f84b24c",
+      "has_header": true,
+      "locator": "de/volksbank/wildeshauser-geest/import.json",
+      "name": "DE · volksbank · wildeshauser-geest · import",
+      "needs_currency": false,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "currency": 10,
+          "delta": 11,
+          "description": 8,
+          "identity": 5
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-0da05f84b24c",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 13
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-firefly-07a57cf4cc6d",
+      "has_header": true,
+      "locator": "es/cajasur/default.json",
+      "name": "ES · cajasur · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 2,
+          "delta": 3,
+          "description": 1
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-07a57cf4cc6d",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 5
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17",
+      "format_id": "trial-firefly-ccb83ff460ca",
+      "has_header": true,
+      "locator": "es/n26/default.json",
+      "name": "ES · n26 · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 6,
+          "description": 4
+        },
+        "date": "YMD",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-ccb83ff460ca",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 10
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-firefly-a195b89f91e4",
+      "has_header": true,
+      "locator": "fr/boursorama/default.json",
+      "name": "FR · boursorama · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 6,
+          "description": 2,
+          "identity": 7
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-a195b89f91e4",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 10
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-firefly-3cf4ed45d36c",
+      "has_header": true,
+      "locator": "fr/fortuneo/default.json",
+      "name": "FR · fortuneo · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "credit": 4,
+          "debit": 3,
+          "description": 2
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-3cf4ed45d36c",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 6
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17 Feb 26",
+      "format_id": "trial-firefly-db0d3329633d",
+      "has_header": false,
+      "locator": "gb/barclaycard/default.json",
+      "name": "GB · barclaycard · default",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 5,
+          "debit": 6,
+          "description": 1
+        },
+        "date": "D_MON_YY_70",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-db0d3329633d",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 7
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-firefly-6b7464c2c039",
+      "has_header": true,
+      "locator": "gb/barclays/default.json",
+      "name": "GB · barclays · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "delta": 3,
+          "description": 5,
+          "identity": 2
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-6b7464c2c039",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 6
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-firefly-039e88cc00ad",
+      "has_header": true,
+      "locator": "gb/halifax/default.json",
+      "name": "GB · halifax · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 6,
+          "debit": 5,
+          "description": 4,
+          "identity": 3
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-039e88cc00ad",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 9
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-firefly-d186d1db4e78",
+      "has_header": true,
+      "locator": "gb/lloyds/default.json",
+      "name": "GB · lloyds · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 6,
+          "debit": 5,
+          "description": 4,
+          "identity": 3
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-d186d1db4e78",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 9
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-firefly-a9b8bd0c8d47",
+      "has_header": true,
+      "locator": "gb/monzo/default.json",
+      "name": "GB · monzo · default",
+      "needs_currency": false,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "credit": 17,
+          "currency": 8,
+          "debit": 16,
+          "description": 14
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-a9b8bd0c8d47",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 18
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "Feb 17, 2026",
+      "format_id": "trial-firefly-2505493357ec",
+      "has_header": true,
+      "locator": "gb/revolut/default.json",
+      "name": "GB · revolut · default",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 3,
+          "debit": 2,
+          "description": 1
+        },
+        "date": "MON_D_COMMA_Y",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-2505493357ec",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 9
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-firefly-04e7d2478ab5",
+      "has_header": true,
+      "locator": "gb/starling/default.json",
+      "name": "GB · starling · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 4,
+          "description": 2
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-04e7d2478ab5",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 7
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026 23:59",
+      "format_id": "trial-firefly-0fe51bf8c9ce",
+      "has_header": true,
+      "locator": "gr/alpha/cards.json",
+      "name": "GR · alpha · cards",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 4,
+          "description": 1
+        },
+        "date": "DMY_HM",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-0fe51bf8c9ce",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 6
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "20260217",
+      "format_id": "trial-firefly-e0260578d9cb",
+      "has_header": false,
+      "locator": "hu/otp/default.json",
+      "name": "HU · otp · default",
+      "needs_currency": false,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 4,
+          "currency": 3,
+          "delta": 2,
+          "description": 9,
+          "identity": 0
+        },
+        "date": "YMD_COMPACT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-e0260578d9cb",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 14
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/26",
+      "format_id": "trial-firefly-d2cb5b6768f8",
+      "has_header": true,
+      "locator": "ie/aib/aib.json",
+      "name": "IE · aib · aib",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "credit": 4,
+          "debit": 3,
+          "description": 2,
+          "identity": 0
+        },
+        "date": "DMY_YY_70",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-d2cb5b6768f8",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 7
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "23:59, 17/02/2026",
+      "format_id": "trial-firefly-9efd7402e9e1",
+      "has_header": true,
+      "locator": "ie/aib/credit_card.json",
+      "name": "IE · aib · credit card",
+      "needs_currency": false,
+      "protocol": 2,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "credit": 5,
+          "currency": 6,
+          "debit": 4,
+          "description": 3,
+          "identity": 0
+        },
+        "date": "HM_DMY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-9efd7402e9e1",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 9
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-firefly-9ddb94b134db",
+      "has_header": true,
+      "locator": "ie/boi/boi.json",
+      "name": "IE · boi · boi",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 3,
+          "debit": 2,
+          "description": 1
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-9ddb94b134db",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 5
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17 23:59:59",
+      "format_id": "trial-firefly-ca1ebb2b1229",
+      "has_header": true,
+      "locator": "ie/revolut/default.json",
+      "name": "IE · revolut · default",
+      "needs_currency": false,
+      "protocol": 2,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 2,
+          "currency": 7,
+          "delta": 5,
+          "description": 4
+        },
+        "date": "YMD_HMS",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-ca1ebb2b1229",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 10
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17-02-2026",
+      "format_id": "trial-firefly-a21366938a78",
+      "has_header": true,
+      "locator": "in/icici/default.json",
+      "name": "IN · icici · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 3,
+          "debit": 4,
+          "description": 2
+        },
+        "date": "DMY_DASH",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-a21366938a78",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 6
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-firefly-f51a9a9960ad",
+      "has_header": true,
+      "locator": "it/bper/default.json",
+      "name": "IT · bper · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 2,
+          "delta": 4,
+          "description": 6,
+          "identity": 1
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-f51a9a9960ad",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 9
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-firefly-7e4ab40a88c4",
+      "has_header": true,
+      "locator": "it/fineco/default.json",
+      "name": "IT · fineco · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 2,
+          "debit": 3,
+          "description": 5
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-7e4ab40a88c4",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 8
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-firefly-78adf47acacc",
+      "has_header": false,
+      "locator": "mx/hsbc/default.json",
+      "name": "MX · hsbc · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 2,
+          "description": 1
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-78adf47acacc",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 3
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "20260217",
+      "format_id": "trial-firefly-136bb4e94600",
+      "has_header": false,
+      "locator": "nl/abnamro/default.json",
+      "name": "NL · abnamro · default",
+      "needs_currency": false,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 2,
+          "currency": 1,
+          "delta": 6,
+          "description": 7,
+          "identity": 0
+        },
+        "date": "YMD_COMPACT",
+        "decimal": ".",
+        "delimiter": "\t",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-136bb4e94600",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 10
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17-02-2026",
+      "format_id": "trial-firefly-77c52c39b4e6",
+      "has_header": false,
+      "locator": "nl/asnbank/default.json",
+      "name": "NL · asnbank · default",
+      "needs_currency": false,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "currency": 9,
+          "delta": 10,
+          "description": 17,
+          "identity": 1,
+          "native_id": 16
+        },
+        "date": "DMY_DASH",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-77c52c39b4e6",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 19
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17",
+      "format_id": "trial-firefly-58c608d65571",
+      "has_header": true,
+      "locator": "nl/bunq/default.json",
+      "name": "NL · bunq · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 1,
+          "description": 5,
+          "identity": 2
+        },
+        "date": "YMD",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-58c608d65571",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 6
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17-02-2026",
+      "format_id": "trial-firefly-29446c93b385",
+      "has_header": true,
+      "locator": "nl/nibc/default.json",
+      "name": "NL · nibc · default",
+      "needs_currency": false,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "currency": 4,
+          "delta": 3,
+          "description": 2
+        },
+        "date": "DMY_DASH",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-29446c93b385",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 11
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17-02-2026",
+      "format_id": "trial-firefly-f24023e3eb72",
+      "has_header": false,
+      "locator": "nl/sns/default.json",
+      "name": "NL · sns · default",
+      "needs_currency": false,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "currency": 7,
+          "delta": 10,
+          "description": 17,
+          "identity": 1
+        },
+        "date": "DMY_DASH",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-f24023e3eb72",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 19
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-firefly-5582196020e6",
+      "has_header": true,
+      "locator": "no/dnb/default.json",
+      "name": "NO · dnb · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 4,
+          "debit": 3,
+          "description": 1
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-5582196020e6",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 5
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [
+        "identifier_order_unverified"
+      ],
+      "date_example": "17.02.2026",
+      "format_id": "trial-firefly-4ad4646276c5",
+      "has_header": true,
+      "locator": "no/sparebank1/default.json",
+      "name": "NO · sparebank1 · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 3,
+          "debit": 4,
+          "description": 1,
+          "identity": 5,
+          "identity_check": 6
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-4ad4646276c5",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 8
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17-02-2026",
+      "format_id": "trial-firefly-b18ad30c8eae",
+      "has_header": true,
+      "locator": "nz/Kiwibank/default.json",
+      "name": "NZ · Kiwibank · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "delta": 14,
+          "description": 2,
+          "identity": 0
+        },
+        "date": "DMY_DASH",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-b18ad30c8eae",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 16
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-firefly-98b5c3cfc5b7",
+      "has_header": true,
+      "locator": "nz/anz/default.json",
+      "name": "NZ · anz · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 6,
+          "delta": 5,
+          "description": 1,
+          "native_id": 3
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-98b5c3cfc5b7",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 9
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-firefly-3564f9b09a2a",
+      "has_header": true,
+      "locator": "nz/westpac/default.json",
+      "name": "NZ · westpac · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 1,
+          "description": 2
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-3564f9b09a2a",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 7
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17",
+      "format_id": "trial-firefly-136ed9e07d8b",
+      "has_header": true,
+      "locator": "pl/mbank/default.json",
+      "name": "PL · mbank · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 4,
+          "description": 1
+        },
+        "date": "YMD",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-136ed9e07d8b",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 7
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [
+        "currency_name_unverified"
+      ],
+      "date_example": "2026-02-17",
+      "format_id": "trial-firefly-08e2372e2640",
+      "has_header": true,
+      "locator": "pl/millenium/default.json",
+      "name": "PL · millenium · default",
+      "needs_currency": false,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "credit": 8,
+          "currency": 10,
+          "debit": 7,
+          "description": 6
+        },
+        "date": "YMD",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-08e2372e2640",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 11
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17-02-2026",
+      "format_id": "trial-firefly-6b7bffbedb37",
+      "has_header": true,
+      "locator": "pl/santander/default.json",
+      "name": "PL · santander · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "delta": 5,
+          "description": 2
+        },
+        "date": "DMY_DASH",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-6b7bffbedb37",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 9
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-firefly-d57040fcac13",
+      "has_header": true,
+      "locator": "ro/bcr/bcr.json",
+      "name": "RO · bcr · bcr",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "delta": 2,
+          "description": 8
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-d57040fcac13",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 9
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "02/17/2026",
+      "format_id": "trial-firefly-ed28340a8617",
+      "has_header": true,
+      "locator": "us/chase/default.json",
+      "name": "US · chase · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "delta": 3,
+          "description": 2
+        },
+        "date": "MDY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-ed28340a8617",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 8
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "02/17/2026",
+      "format_id": "trial-firefly-e277e837880b",
+      "has_header": true,
+      "locator": "us/citi/default.json",
+      "name": "US · citi · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "credit": 4,
+          "debit": 3,
+          "description": 2
+        },
+        "date": "MDY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-e277e837880b",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 5
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "02/17/2026",
+      "format_id": "trial-firefly-90043906fff0",
+      "has_header": true,
+      "locator": "us/nc-secu/default.json",
+      "name": "US · nc-secu · default",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 3,
+          "debit": 4,
+          "description": 2
+        },
+        "date": "MDY_SEP",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-90043906fff0",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 5
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17 Feb, 2026",
+      "format_id": "trial-firefly-196bc45026f6",
+      "has_header": true,
+      "locator": "us/payoneer/default.json",
+      "name": "US · payoneer · default",
+      "needs_currency": false,
+      "protocol": 2,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "currency": 3,
+          "delta": 2,
+          "description": 1
+        },
+        "date": "D_MON_COMMA_Y",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-196bc45026f6",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 7
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "02/17/2026",
+      "format_id": "trial-firefly-4bc0bd343f0c",
+      "has_header": false,
+      "locator": "us/wellsfargo/default.json",
+      "name": "US · wellsfargo · default",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 1,
+          "description": 4
+        },
+        "date": "MDY_SEP",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-4bc0bd343f0c",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 5
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026/02/17",
+      "format_id": "trial-firefly-ca5a0b8ff07d",
+      "has_header": true,
+      "locator": "za/fnb/default.json",
+      "name": "ZA · fnb · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 1,
+          "description": 3
+        },
+        "date": "YMD_SLASH",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-ca5a0b8ff07d",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 4
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026/02/17",
+      "format_id": "trial-firefly-12ae9bb9d49d",
+      "has_header": true,
+      "locator": "za/investec/default.json",
+      "name": "ZA · investec · default",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "firefly",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 4,
+          "debit": 3,
+          "description": 2
+        },
+        "date": "YMD_SLASH",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-firefly-12ae9bb9d49d",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 6
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-bank2ynab-8a7974f42611",
+      "has_header": false,
+      "locator": "AT Raiffeisen Bank 2018",
+      "name": "AT Raiffeisen Bank 2018",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 2,
+          "delta": 3,
+          "description": 1
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-8a7974f42611",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 7
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-bank2ynab-d153ca24c67a",
+      "has_header": false,
+      "locator": "AT Raiffeisen Bank 2019 checking",
+      "name": "AT Raiffeisen Bank 2019 checking",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 2,
+          "delta": 3,
+          "description": 1
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-d153ca24c67a",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 7
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-bank2ynab-19ed68059e10",
+      "has_header": false,
+      "locator": "AT Raiffeisen Bank 2021 checking",
+      "name": "AT Raiffeisen Bank 2021 checking",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 2,
+          "delta": 3,
+          "description": 1
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-19ed68059e10",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 6
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-bank2ynab-63e3a308f445",
+      "has_header": false,
+      "locator": "AT easybank credit card",
+      "name": "AT easybank credit card",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 3,
+          "delta": 4,
+          "description": 1
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-63e3a308f445",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 6
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/26",
+      "format_id": "trial-bank2ynab-011e5345a853",
+      "has_header": false,
+      "locator": "AU ANZ",
+      "name": "AU ANZ",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 1,
+          "description": 2
+        },
+        "date": "DMY_YY_69",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-011e5345a853",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 3
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17 Feb 26",
+      "format_id": "trial-bank2ynab-ff506faf8344",
+      "has_header": false,
+      "locator": "AU National Australia Bank",
+      "name": "AU National Australia Bank",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 1,
+          "description": 5
+        },
+        "date": "D_MON_YY_69",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-ff506faf8344",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 7
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-bank2ynab-31c69c34d546",
+      "has_header": true,
+      "locator": "BE BNP Paribas Fortis Export",
+      "name": "BE BNP Paribas Fortis Export",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "delta": 3,
+          "description": 10
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-31c69c34d546",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 13
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-bank2ynab-e65ac8050fc2",
+      "has_header": true,
+      "locator": "BE BNP Paribas Fortis old",
+      "name": "BE BNP Paribas Fortis old",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "delta": 3,
+          "description": 6
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-e65ac8050fc2",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 8
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-bank2ynab-521e445366cd",
+      "has_header": true,
+      "locator": "BE KBC credit",
+      "name": "BE KBC credit",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 3,
+          "delta": 10,
+          "description": 12
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-521e445366cd",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 16
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-bank2ynab-4643959b8f23",
+      "has_header": true,
+      "locator": "BE Keytrade Bank",
+      "name": "BE Keytrade Bank",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "delta": 5,
+          "description": 3
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-4643959b8f23",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 7
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-bank2ynab-308e24f92df0",
+      "has_header": true,
+      "locator": "BR Banco do Brasil, checking",
+      "name": "BR Banco do Brasil, checking",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 5,
+          "description": 2
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-308e24f92df0",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 6
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "02/17/2026",
+      "format_id": "trial-bank2ynab-38c259ab1fea",
+      "has_header": false,
+      "locator": "CA TD Canada Trust, checking+Visa",
+      "name": "CA TD Canada Trust, checking+Visa",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 3,
+          "debit": 2,
+          "description": 1
+        },
+        "date": "MDY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-38c259ab1fea",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 5
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17",
+      "format_id": "trial-bank2ynab-db86609fcf3b",
+      "has_header": true,
+      "locator": "CH Neon Monthly Account Statement",
+      "name": "CH Neon Monthly Account Statement",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 1,
+          "description": 5
+        },
+        "date": "YMD",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-db86609fcf3b",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 11
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17",
+      "format_id": "trial-bank2ynab-1b69daa7ca15",
+      "has_header": true,
+      "locator": "CH Neon Yearly Account Statement",
+      "name": "CH Neon Yearly Account Statement",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 1,
+          "description": 5
+        },
+        "date": "YMD",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-1b69daa7ca15",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 11
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-bank2ynab-0d4ffe9aed1a",
+      "has_header": true,
+      "locator": "CH SwissCard",
+      "name": "CH SwissCard",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 5,
+          "description": 2
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-0d4ffe9aed1a",
+        "layout": {
+          "footer": 0,
+          "reverse": true,
+          "skip": 0,
+          "width": 12
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-bank2ynab-b56b475b3f9f",
+      "has_header": true,
+      "locator": "CH UBS Checking account",
+      "name": "CH UBS Checking account",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 9,
+          "credit": 19,
+          "debit": 18,
+          "description": 13
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-b56b475b3f9f",
+        "layout": {
+          "footer": 3,
+          "reverse": false,
+          "skip": 0,
+          "width": 21
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-bank2ynab-aedd005ae2fa",
+      "has_header": true,
+      "locator": "CH UBS Credit card",
+      "name": "CH UBS Credit card",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 3,
+          "credit": 11,
+          "debit": 10,
+          "description": 4
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-aedd005ae2fa",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 1,
+          "width": 13
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-bank2ynab-38f49670cec4",
+      "has_header": true,
+      "locator": "CH ZKB Erweiterte Suche",
+      "name": "CH ZKB Erweiterte Suche",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 5,
+          "debit": 4,
+          "description": 1
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-38f49670cec4",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 6
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17",
+      "format_id": "trial-bank2ynab-9f072c629b0a",
+      "has_header": true,
+      "locator": "CH ZKB Finanzassistent-Chronik",
+      "name": "CH ZKB Finanzassistent-Chronik",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 3,
+          "description": 5
+        },
+        "date": "YMD",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-9f072c629b0a",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 7
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-bank2ynab-dfdba1df35f7",
+      "has_header": true,
+      "locator": "CH ZKB Konto CSV-Export (Mit Details)",
+      "name": "CH ZKB Konto CSV-Export (Mit Details)",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 8,
+          "credit": 7,
+          "debit": 6,
+          "description": 1
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-dfdba1df35f7",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 12
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.26",
+      "format_id": "trial-bank2ynab-ec7b5026f8ab",
+      "has_header": true,
+      "locator": "CH ZugerKB Kontoauszug",
+      "name": "CH ZugerKB Kontoauszug",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 3,
+          "delta": 2,
+          "description": 1
+        },
+        "date": "DMY_DOT_YY_69",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-ec7b5026f8ab",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 11,
+          "width": 4
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026/02/17",
+      "format_id": "trial-bank2ynab-b65c0b313c60",
+      "has_header": true,
+      "locator": "CZ Ceska Sporitelna",
+      "name": "CZ Ceska Sporitelna",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "delta": 2,
+          "description": 3
+        },
+        "date": "YMD_SLASH",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-b65c0b313c60",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 11
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-bank2ynab-8d22fcd82f2f",
+      "has_header": true,
+      "locator": "CZ Raiffeisen bank",
+      "name": "CZ Raiffeisen bank",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 13,
+          "description": 5
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-8d22fcd82f2f",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 14
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17 23:59:59",
+      "format_id": "trial-bank2ynab-e584a170d0c4",
+      "has_header": true,
+      "locator": "Crypto.com",
+      "name": "Crypto.com",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 7,
+          "description": 1
+        },
+        "date": "YMD_HMS",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-e584a170d0c4",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 11
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-bank2ynab-9b886fa32a1d",
+      "has_header": true,
+      "locator": "DE Amazon VISA LBB",
+      "name": "DE Amazon VISA LBB",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "delta": 8,
+          "description": 3
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-9b886fa32a1d",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 1,
+          "width": 11
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-bank2ynab-2312680806a8",
+      "has_header": true,
+      "locator": "DE Commerzbank checking",
+      "name": "DE Commerzbank checking",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 4,
+          "description": 3
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-2312680806a8",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 9
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-bank2ynab-641e9c8fbc79",
+      "has_header": true,
+      "locator": "DE Consorsbank checking",
+      "name": "DE Consorsbank checking",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 7,
+          "description": 2
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-641e9c8fbc79",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 8
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "02/17/2026",
+      "format_id": "trial-bank2ynab-30a80c798478",
+      "has_header": true,
+      "locator": "DE Deutsche Bank",
+      "name": "DE Deutsche Bank",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 16,
+          "debit": 15,
+          "description": 3
+        },
+        "date": "MDY",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-30a80c798478",
+        "layout": {
+          "footer": 1,
+          "reverse": false,
+          "skip": 3,
+          "width": 18
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "02/17/2026",
+      "format_id": "trial-bank2ynab-ce1eeacaad32",
+      "has_header": true,
+      "locator": "DE Deutsche Bank Credit Card",
+      "name": "DE Deutsche Bank Credit Card",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 6,
+          "description": 2
+        },
+        "date": "MDY",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-ce1eeacaad32",
+        "layout": {
+          "footer": 1,
+          "reverse": false,
+          "skip": 3,
+          "width": 8
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-bank2ynab-3d775f671ba7",
+      "has_header": true,
+      "locator": "DE Deutsche Kreditbank checking",
+      "name": "DE Deutsche Kreditbank checking",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "delta": 7,
+          "description": 3
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-3d775f671ba7",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 6,
+          "width": 11
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.26",
+      "format_id": "trial-bank2ynab-0df36b799b60",
+      "has_header": true,
+      "locator": "DE Deutsche Kreditbank checking new",
+      "name": "DE Deutsche Kreditbank checking new",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "delta": 8,
+          "description": 4
+        },
+        "date": "DMY_DOT_YY_69",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-0df36b799b60",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 4,
+          "width": 12
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-bank2ynab-491e39fdbdad",
+      "has_header": true,
+      "locator": "DE Deutsche Kreditbank credit card",
+      "name": "DE Deutsche Kreditbank credit card",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 2,
+          "delta": 4,
+          "description": 3
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-491e39fdbdad",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 6,
+          "width": 6
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-bank2ynab-d8dcea5760d7",
+      "has_header": true,
+      "locator": "DE ING-DiBa",
+      "name": "DE ING-DiBa",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 7,
+          "description": 2
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-d8dcea5760d7",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 12,
+          "width": 9
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17",
+      "format_id": "trial-bank2ynab-87004c49a3a1",
+      "has_header": true,
+      "locator": "DE N26",
+      "name": "DE N26",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 6,
+          "description": 1
+        },
+        "date": "YMD",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-87004c49a3a1",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 10
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.26",
+      "format_id": "trial-bank2ynab-65459a0e5e7f",
+      "has_header": true,
+      "locator": "DE Ostseesparkasse Rostock checking",
+      "name": "DE Ostseesparkasse Rostock checking",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 2,
+          "delta": 8,
+          "description": 5
+        },
+        "date": "DMY_DOT_YY_69",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-65459a0e5e7f",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 11
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.26",
+      "format_id": "trial-bank2ynab-3d157dbd008d",
+      "has_header": true,
+      "locator": "DE Ostseesparkasse Rostock credit card",
+      "name": "DE Ostseesparkasse Rostock credit card",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 2,
+          "delta": 6,
+          "description": 8
+        },
+        "date": "DMY_DOT_YY_69",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-3d157dbd008d",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 16
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.26",
+      "format_id": "trial-bank2ynab-97a0f38b73c9",
+      "has_header": true,
+      "locator": "DE Sparkasse Rhein-Neckar-Nord",
+      "name": "DE Sparkasse Rhein-Neckar-Nord",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "delta": 14,
+          "description": 11
+        },
+        "date": "DMY_DOT_YY_69",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-97a0f38b73c9",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 17
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.26",
+      "format_id": "trial-bank2ynab-a67adbc9051d",
+      "has_header": true,
+      "locator": "DE Sparkasse Südholstein",
+      "name": "DE Sparkasse Südholstein",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "delta": 14,
+          "description": 11
+        },
+        "date": "DMY_DOT_YY_69",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-a67adbc9051d",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 17
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17-02-2026",
+      "format_id": "trial-bank2ynab-70d2d2066e1b",
+      "has_header": false,
+      "locator": "DK Bankernes EDB Central",
+      "name": "DK Bankernes EDB Central",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 2,
+          "description": 1
+        },
+        "date": "DMY_DASH",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-70d2d2066e1b",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 4
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-bank2ynab-9b83dddf248d",
+      "has_header": true,
+      "locator": "DK Danske Bank",
+      "name": "DK Danske Bank",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 4,
+          "description": 1
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-9b83dddf248d",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 8
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17",
+      "format_id": "trial-bank2ynab-ba63b02c1887",
+      "has_header": true,
+      "locator": "DK Nordea",
+      "name": "DK Nordea",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 3,
+          "description": 1
+        },
+        "date": "YMD",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-ba63b02c1887",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 5
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17-02-2026",
+      "format_id": "trial-bank2ynab-1ff4957c136e",
+      "has_header": false,
+      "locator": "DK Portalbank",
+      "name": "DK Portalbank",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "delta": 3,
+          "description": 2
+        },
+        "date": "DMY_DASH",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-1ff4957c136e",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 5
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026.02.17.",
+      "format_id": "trial-bank2ynab-cfe0082daea1",
+      "has_header": true,
+      "locator": "HU Erste Bank checking",
+      "name": "HU Erste Bank checking",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 6,
+          "description": 13
+        },
+        "date": "YMD_DOT_END",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-cfe0082daea1",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 16
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026.02.17",
+      "format_id": "trial-bank2ynab-5e396a75ffed",
+      "has_header": true,
+      "locator": "HU K&H",
+      "name": "HU K&H",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 7,
+          "description": 6
+        },
+        "date": "YMD_DOT",
+        "decimal": ".",
+        "delimiter": "\t",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-5e396a75ffed",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 21
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "20260217",
+      "format_id": "trial-bank2ynab-f61c04b30700",
+      "has_header": false,
+      "locator": "HU OTP",
+      "name": "HU OTP",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 4,
+          "delta": 2,
+          "description": 8
+        },
+        "date": "YMD_COMPACT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-f61c04b30700",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 15
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-bank2ynab-5c47b4fb4670",
+      "has_header": true,
+      "locator": "Hibiscus banking software",
+      "name": "Hibiscus banking software",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 9,
+          "delta": 7,
+          "description": 6
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-5c47b4fb4670",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 24
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-bank2ynab-a6165057ca55",
+      "has_header": true,
+      "locator": "IE AIB Ireland",
+      "name": "IE AIB Ireland",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "credit": 6,
+          "debit": 5,
+          "description": 2
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-a6165057ca55",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 11
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-bank2ynab-a27400f956f2",
+      "has_header": true,
+      "locator": "IE Bank of Ireland",
+      "name": "IE Bank of Ireland",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 3,
+          "debit": 2,
+          "description": 1
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-a27400f956f2",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 5
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17",
+      "format_id": "trial-bank2ynab-3f4df5887f41",
+      "has_header": true,
+      "locator": "IE N26",
+      "name": "IE N26",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 7,
+          "description": 2
+        },
+        "date": "YMD",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-3f4df5887f41",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 11
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-bank2ynab-ce9134a6df02",
+      "has_header": true,
+      "locator": "IE Ulster Bank, savings",
+      "name": "IE Ulster Bank, savings",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 3,
+          "description": 2
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-ce9134a6df02",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 7
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-bank2ynab-3fe182acade5",
+      "has_header": true,
+      "locator": "IT RomagnaBanca Inbank",
+      "name": "IT RomagnaBanca Inbank",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 3,
+          "debit": 2,
+          "description": 5
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-3fe182acade5",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 7
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17-02-2026 / 23:59",
+      "format_id": "trial-bank2ynab-0aec3eab7799",
+      "has_header": true,
+      "locator": "NETELLER",
+      "name": "NETELLER",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 4,
+          "delta": 6,
+          "description": 3
+        },
+        "date": "DMY_DASH_HM",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-0aec3eab7799",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 18
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "02/17/2026",
+      "format_id": "trial-bank2ynab-d628b06e74e1",
+      "has_header": true,
+      "locator": "NL American Express (AMEX)",
+      "name": "NL American Express (AMEX)",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 2,
+          "description": 1
+        },
+        "date": "MDY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-d628b06e74e1",
+        "layout": {
+          "footer": 0,
+          "reverse": true,
+          "skip": 0,
+          "width": 3
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17",
+      "format_id": "trial-bank2ynab-79e0a33559e5",
+      "has_header": true,
+      "locator": "NL Bunq checking",
+      "name": "NL Bunq checking",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 1,
+          "description": 4
+        },
+        "date": "YMD",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-79e0a33559e5",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 6
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "20260217",
+      "format_id": "trial-bank2ynab-b7a01e81a8d2",
+      "has_header": true,
+      "locator": "NL Rabobank Credit Card",
+      "name": "NL Rabobank Credit Card",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 7,
+          "delta": 8,
+          "description": 9
+        },
+        "date": "YMD_COMPACT",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-b7a01e81a8d2",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 13
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17",
+      "format_id": "trial-bank2ynab-4052073f84f8",
+      "has_header": true,
+      "locator": "NL Rabobank-2018",
+      "name": "NL Rabobank-2018",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 4,
+          "delta": 6,
+          "description": 9
+        },
+        "date": "YMD",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-4052073f84f8",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 26
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17-02-2026",
+      "format_id": "trial-bank2ynab-a8d89fd076e8",
+      "has_header": false,
+      "locator": "NL RegioBank",
+      "name": "NL RegioBank",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 10,
+          "description": 3
+        },
+        "date": "DMY_DASH",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-a8d89fd076e8",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 20
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17",
+      "format_id": "trial-bank2ynab-107f335bebf3",
+      "has_header": true,
+      "locator": "NL bunqDesktop software",
+      "name": "NL bunqDesktop software",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 1,
+          "description": 3
+        },
+        "date": "YMD",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-107f335bebf3",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 6
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17",
+      "format_id": "trial-bank2ynab-836aecdb7a71",
+      "has_header": true,
+      "locator": "NL bunqDesktop software 2",
+      "name": "NL bunqDesktop software 2",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 2,
+          "description": 4
+        },
+        "date": "YMD",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-836aecdb7a71",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 14
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-bank2ynab-d0d5ef484aca",
+      "has_header": true,
+      "locator": "NO DNB",
+      "name": "NO DNB",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 4,
+          "debit": 3,
+          "description": 1
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-d0d5ef484aca",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 5
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-bank2ynab-8b60d4b6bcbf",
+      "has_header": true,
+      "locator": "NO Sparebank 1 VISA",
+      "name": "NO Sparebank 1 VISA",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 3,
+          "debit": 4,
+          "description": 1
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-8b60d4b6bcbf",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 7
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17-02-2026",
+      "format_id": "trial-bank2ynab-79487f6eb72d",
+      "has_header": true,
+      "locator": "PL Alior Bank",
+      "name": "PL Alior Bank",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 5,
+          "description": 2
+        },
+        "date": "DMY_DASH",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-79487f6eb72d",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 1,
+          "width": 12
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-bank2ynab-07ed72d82253",
+      "has_header": true,
+      "locator": "PL Bank Pekao",
+      "name": "PL Bank Pekao",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 7,
+          "description": 2
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-07ed72d82253",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 11
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17",
+      "format_id": "trial-bank2ynab-c5aa7ab6c291",
+      "has_header": true,
+      "locator": "PL PKO BP",
+      "name": "PL PKO BP",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 3,
+          "description": 6
+        },
+        "date": "YMD",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-c5aa7ab6c291",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 10
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17",
+      "format_id": "trial-bank2ynab-7bd324caaf98",
+      "has_header": true,
+      "locator": "Personal Capital",
+      "name": "Personal Capital",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 5,
+          "description": 1
+        },
+        "date": "YMD",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-7bd324caaf98",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 6
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17 23:59:59",
+      "format_id": "trial-bank2ynab-56fbc76c1c33",
+      "has_header": true,
+      "locator": "Revolut",
+      "name": "Revolut",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 2,
+          "delta": 5,
+          "description": 4
+        },
+        "date": "YMD_HMS",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-56fbc76c1c33",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 10
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17",
+      "format_id": "trial-bank2ynab-07471935c992",
+      "has_header": true,
+      "locator": "SE Länsförsäkringar checking",
+      "name": "SE Länsförsäkringar checking",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "delta": 4,
+          "description": 3
+        },
+        "date": "YMD",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-07471935c992",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 3,
+          "width": 5
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17.02.2026",
+      "format_id": "trial-bank2ynab-bb7b6b6a9c13",
+      "has_header": true,
+      "locator": "SE Morrow Bank",
+      "name": "SE Morrow Bank",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 5,
+          "description": 2
+        },
+        "date": "DMY_DOT",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-bb7b6b6a9c13",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 11
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17",
+      "format_id": "trial-bank2ynab-b62d2a4a1f56",
+      "has_header": true,
+      "locator": "SE Nordea - internetbanken.privat.nordea.se",
+      "name": "SE Nordea - internetbanken.privat.nordea.se",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 3,
+          "description": 1
+        },
+        "date": "YMD",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-b62d2a4a1f56",
+        "layout": {
+          "footer": 2,
+          "reverse": false,
+          "skip": 0,
+          "width": 5
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17",
+      "format_id": "trial-bank2ynab-1ecddfa07af5",
+      "has_header": true,
+      "locator": "SE Nordea - netbank.nordea.se",
+      "name": "SE Nordea - netbank.nordea.se",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 1,
+          "description": 5
+        },
+        "date": "YMD",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-1ecddfa07af5",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 8
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17",
+      "format_id": "trial-bank2ynab-e698934fd358",
+      "has_header": true,
+      "locator": "SE SEB Skandinaviska Enskilda Banken",
+      "name": "SE SEB Skandinaviska Enskilda Banken",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 4,
+          "description": 3
+        },
+        "date": "YMD",
+        "decimal": ".",
+        "delimiter": ";",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-e698934fd358",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 6
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17",
+      "format_id": "trial-bank2ynab-638d1c3cfb4e",
+      "has_header": false,
+      "locator": "SE Sparbanken Tanum",
+      "name": "SE Sparbanken Tanum",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "delta": 3,
+          "description": 0
+        },
+        "date": "YMD",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-638d1c3cfb4e",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 5
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17",
+      "format_id": "trial-bank2ynab-b1c85c04c2c5",
+      "has_header": true,
+      "locator": "SE Swedbank 2019",
+      "name": "SE Swedbank 2019",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "delta": 3,
+          "description": 0
+        },
+        "date": "YMD",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-b1c85c04c2c5",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 5
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17",
+      "format_id": "trial-bank2ynab-ef3cf83d0945",
+      "has_header": true,
+      "locator": "SE Swedbank 2020",
+      "name": "SE Swedbank 2020",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 5,
+          "delta": 10,
+          "description": 8
+        },
+        "date": "YMD",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-ef3cf83d0945",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 1,
+          "width": 12
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "sg-hsbc-card",
+      "has_header": false,
+      "locator": "SG HSBC Credit Card",
+      "name": "SG HSBC Credit Card",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 2,
+          "description": 1
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "sg-hsbc-card",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 3
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "sg-hsbc-savings",
+      "has_header": false,
+      "locator": "SG HSBC Savings Account",
+      "name": "SG HSBC Savings Account",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 2,
+          "description": 1
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "sg-hsbc-savings",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 4
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17 Feb 2026",
+      "format_id": "trial-bank2ynab-55ffac17e67b",
+      "has_header": false,
+      "locator": "SG POSB savings",
+      "name": "SG POSB savings",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 3,
+          "debit": 2,
+          "description": 4
+        },
+        "date": "D_MON_Y",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-55ffac17e67b",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 7
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "20260217",
+      "format_id": "trial-bank2ynab-cd681f1566c3",
+      "has_header": true,
+      "locator": "SK VUB",
+      "name": "SK VUB",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 5,
+          "description": 11
+        },
+        "date": "YMD_COMPACT",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-cd681f1566c3",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 15
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-bank2ynab-2c1c92acf26c",
+      "has_header": true,
+      "locator": "UK Barclaycard Business Credit Card",
+      "name": "UK Barclaycard Business Credit Card",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 2,
+          "delta": 5,
+          "description": 3
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-2c1c92acf26c",
+        "layout": {
+          "footer": 0,
+          "reverse": true,
+          "skip": 0,
+          "width": 21
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17 Feb 26",
+      "format_id": "trial-bank2ynab-83837355b97b",
+      "has_header": false,
+      "locator": "UK Barclaycard credit card",
+      "name": "UK Barclaycard credit card",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 6,
+          "debit": 7,
+          "description": 1
+        },
+        "date": "D_MON_YY_69",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-83837355b97b",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 8
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17/02/2026",
+      "format_id": "trial-bank2ynab-17fd88b017bc",
+      "has_header": true,
+      "locator": "UK John Lewis Partnership Card (NewDay Format)",
+      "name": "UK John Lewis Partnership Card (NewDay Format)",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 3,
+          "description": 1
+        },
+        "date": "DMY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-17fd88b017bc",
+        "layout": {
+          "footer": 0,
+          "reverse": true,
+          "skip": 0,
+          "width": 4
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "17-Feb-2026",
+      "format_id": "trial-bank2ynab-084759e6aaef",
+      "has_header": true,
+      "locator": "UK John Lewis Partnership Card (Pre-2022 Format)",
+      "name": "UK John Lewis Partnership Card (Pre-2022 Format)",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 2,
+          "description": 1
+        },
+        "date": "D_MON_Y_DASH",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-084759e6aaef",
+        "layout": {
+          "footer": 0,
+          "reverse": true,
+          "skip": 0,
+          "width": 4
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17 23:59:59 +0000",
+      "format_id": "trial-bank2ynab-74185a16cc0f",
+      "has_header": true,
+      "locator": "UK Monzo checking",
+      "name": "UK Monzo checking",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "delta": 2,
+          "description": 8
+        },
+        "date": "YMD_HMS_UTC",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-74185a16cc0f",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 12
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "02/17/2026",
+      "format_id": "trial-bank2ynab-456b70bd129a",
+      "has_header": true,
+      "locator": "US Bank of America",
+      "name": "US Bank of America",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 2,
+          "description": 1
+        },
+        "date": "MDY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-456b70bd129a",
+        "layout": {
+          "footer": 0,
+          "reverse": true,
+          "skip": 6,
+          "width": 4
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "02/17/2026",
+      "format_id": "trial-bank2ynab-c46b31920b28",
+      "has_header": true,
+      "locator": "US Bank of America Credit Card",
+      "name": "US Bank of America Credit Card",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 4,
+          "description": 2
+        },
+        "date": "MDY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-c46b31920b28",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 5
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "02/17/2026",
+      "format_id": "trial-bank2ynab-61c590c05a4f",
+      "has_header": true,
+      "locator": "US Chase Credit Card 2017",
+      "name": "US Chase Credit Card 2017",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "delta": 4,
+          "description": 3
+        },
+        "date": "MDY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-61c590c05a4f",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 5
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "02/17/2026",
+      "format_id": "trial-bank2ynab-69529094f2ea",
+      "has_header": true,
+      "locator": "US Chase Credit Card 2019",
+      "name": "US Chase Credit Card 2019",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 1,
+          "delta": 6,
+          "description": 3
+        },
+        "date": "MDY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-69529094f2ea",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 7
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "02/17/2026",
+      "format_id": "trial-bank2ynab-68968cfc739e",
+      "has_header": true,
+      "locator": "US Fidelity CMA",
+      "name": "US Fidelity CMA",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "delta": 10,
+          "description": 1
+        },
+        "date": "MDY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-68968cfc739e",
+        "layout": {
+          "footer": 14,
+          "reverse": false,
+          "skip": 2,
+          "width": 13
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "02/17/2026",
+      "format_id": "trial-bank2ynab-f6374ed08f61",
+      "has_header": true,
+      "locator": "US Schwab Checking",
+      "name": "US Schwab Checking",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 5,
+          "debit": 4,
+          "description": 3
+        },
+        "date": "MDY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-f6374ed08f61",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 2,
+          "width": 7
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "02/17/2026",
+      "format_id": "trial-bank2ynab-b9fd5dacd659",
+      "has_header": true,
+      "locator": "US Schwab Savings",
+      "name": "US Schwab Savings",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 5,
+          "debit": 4,
+          "description": 3
+        },
+        "date": "MDY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-b9fd5dacd659",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 2,
+          "width": 7
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "02/17/2026",
+      "format_id": "trial-bank2ynab-c7f8bccf151b",
+      "has_header": false,
+      "locator": "US TB Bank",
+      "name": "US TB Bank",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 0,
+          "credit": 6,
+          "debit": 5,
+          "description": 4
+        },
+        "date": "MDY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-c7f8bccf151b",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 10
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "02/17/2026",
+      "format_id": "trial-bank2ynab-5bf376eb0f6f",
+      "has_header": false,
+      "locator": "US USAA",
+      "name": "US USAA",
+      "needs_currency": true,
+      "protocol": 1,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 2,
+          "delta": 6,
+          "description": 4
+        },
+        "date": "MDY",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "trial-bank2ynab-5bf376eb0f6f",
+        "layout": {
+          "footer": 0,
+          "reverse": false,
+          "skip": 0,
+          "width": 7
+        },
+        "revision": 1
+      }
+    },
+    {
+      "assumptions": [],
+      "date_example": "2026-02-17 23:59:59",
+      "format_id": "wise-timestamp",
+      "has_header": true,
+      "locator": "Wise",
+      "name": "Wise",
+      "needs_currency": true,
+      "protocol": 2,
+      "source": "bank2ynab",
+      "template": {
+        "columns": {
+          "booking_date": 3,
+          "delta": 13,
+          "description": 12
+        },
+        "date": "YMD_HMS",
+        "decimal": ".",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "id": "wise-timestamp",
+        "layout": {
+          "footer": 0,
+          "reverse": true,
+          "skip": 0,
+          "width": 18
+        },
+        "revision": 1
+      }
+    }
+  ],
+  "schema": 1,
+  "sources": {
+    "bank2ynab": {
+      "changes": "Adapted column positions, date and amount rules for incake CSV trials.",
+      "commit": "9f3b3e89ea3d559d6c8e132d21d59659d45b7e82",
+      "license": "MIT",
+      "notice": "MIT License\n\nCopyright (c) 2017 all contributors to the project listed at:\nhttps://github.com/bank2ynab/bank2ynab\nin particular but not limited to the users listed at:\nhttps://github.com/bank2ynab/bank2ynab/graphs/contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
+      "path": "bank2ynab/data/bank2ynab.conf",
+      "repository": "https://github.com/bank2ynab/bank2ynab"
+    },
+    "firefly": {
+      "changes": "Adapted column positions, date and amount rules for incake CSV trials.",
+      "commit": "cea1aa12a6ff5332b5f69a51f409eba5cd4b5135",
+      "license": "CC BY-SA 4.0",
+      "notice": "Copyright (C) 2016 thegrumpydictator@gmail.com\n\nThis work is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License.\n\nhttps://creativecommons.org/licenses/by-sa/4.0/\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n",
+      "repository": "https://github.com/firefly-iii/import-configurations"
+    }
+  }
+}

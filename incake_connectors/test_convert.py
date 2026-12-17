@@ -142,9 +142,59 @@ class Conversion(unittest.TestCase):
                     self.assertEqual(result["transactions"][0]["booking_date"], "2026-03-04")
                     self.assertEqual(result["transactions"][0]["account_delta"], "-1.20")
 
+    def test_date_extensions_read_the_printed_calendar_day(self):
+        examples = [
+            ("fr:d/m/Y", None, "04/03/2026"), ("d/n/Y", None, "04/3/2026"),
+            ("j/m/Y", None, "4/03/2026"), ("n/j/Y", None, "3/4/2026"),
+            ("m#d#Y", None, "03-04-2026"), ("d/m/y", "%d/%m/%y", "04/03/26"),
+            ("d.m.y", "%d.%m.%y", "04.03.26"), ("d M y", "%d %b %y", "04 MAR 26"),
+            ("d M Y", "%d %b %Y", "04 Mar 2026"), (None, "%d-%b-%Y", "04-mar-2026"),
+            ("d M, Y", None, "04 Mar, 2026"), ("M d, Y", None, "Mar 04, 2026"),
+            (None, "%Y.%m.%d", "2026.03.04"), (None, "%Y.%m.%d.", "2026.03.04."),
+            ("Y-m-d H:i:s", "%Y-%m-%d %H:%M:%S", "2026-03-04 23:59:59"),
+            ("Y-m-d H:i:s.v", None, "2026-03-04 00:00:00.001"),
+            (None, "%Y-%m-%d %H:%M:%S +0000", "2026-03-04 23:59:59 +0000"),
+            ("H:i, d/m/Y", None, "00:01, 04/03/2026"), ("d/m/Y H:i", None, "04/03/2026 23:59"),
+            (None, "%d-%m-%Y / %H:%M", "04-03-2026 / 01:12"),
+            ("m/d/Y g:i:s a", None, "03/04/2026 9:02:04 pm"),
+        ]
+        for php, fmt, value in examples:
+            with self.subTest(php=php, fmt=fmt):
+                drafts = []
+                if php:
+                    drafts.append(fire(firefly(date=php)))
+                if fmt:
+                    drafts.append(bank(f"[Example]\nHeader Rows=0\nDate Format={fmt}\nInput Columns=Date,Payee,Inflow\n"))
+                for draft in drafts:
+                    result = facts(draft, f'"{value}",Tea,-1.20\n', "CAD")
+                    self.assertEqual(result["transactions"][0]["booking_date"], "2026-03-04")
+
+    def test_fixed_two_digit_year_windows(self):
+        php = fire(firefly(date="d/m/y"))
+        ini = bank("[Example]\nHeader Rows=0\nDate Format=%d/%m/%y\nInput Columns=Date,Payee,Inflow\n")
+        for draft, boundary in ((php, 2069), (ini, 1969)):
+            for yy, year in (("00", 2000), ("68", 2068), ("69", boundary), ("70", 1970), ("99", 1999)):
+                result = facts(draft, f"31/12/{yy},Tea,-2\n", "CAD")
+                self.assertEqual(result["transactions"][0]["booking_date"], f"{year}-12-31")
+
+    def test_only_unset_bank_dates_can_be_supplied(self):
+        raw = "[Example]\nHeader Rows=0\nInput Columns=Date,Payee,Inflow\n"
+        for missing in (raw, raw + "Date Format=\n"):
+            with self.assertRaisesRegex(ValueError, "date_format"):
+                bank(missing)
+            draft = bank(missing, missing_date_format="%d/%m/%Y")
+            self.assertEqual(draft["date"], "DMY")
+        for fmt in ("%d.%m", "%Y-%m-%d", "unknown"):
+            with self.assertRaisesRegex(ValueError, "unexpected_date_format"):
+                bank(raw + f"Date Format={fmt}\n", missing_date_format="%Y%m%d")
+        with self.assertRaisesRegex(ValueError, "date_format"):
+            bank(raw + "Date Format=%d.%m\n")
+        with self.assertRaisesRegex(ValueError, "date_format"):
+            bank(raw, missing_date_format=".*")
+
     def test_format_rejections(self):
         for raw in (firefly(headers=1), firefly(version=2), firefly(version=3.0), firefly(flow="api"),
-                    firefly(content_type="xml"), firefly(delimiter="pipe"), firefly(date="d/m/y"),
+                    firefly(content_type="xml"), firefly(delimiter="pipe"), firefly(date="d/m"),
                     firefly(BASIC + ["account-number"] * 3), firefly(BASIC + ["date_transaction"]),
                     firefly(BASIC + ["amount_debit"]), firefly(BASIC + ["foreign-currency-code"]),
                     firefly(BASIC + ["description"]), firefly({"0": "date_transaction"}),
