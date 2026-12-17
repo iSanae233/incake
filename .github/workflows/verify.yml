@@ -18,30 +18,37 @@ jobs:
       - name: Check XPC startup, parsing and memory limits
         run: |
           set -eu
-          python3 -ISB tools/prepare_csv_xpc.py
           python3 -ISB - <<'PY'
           from pathlib import Path
-          import subprocess, sys, tempfile
+          import subprocess, sys,tempfile, time, threading, concurrent.futures
           sys.path.insert(0,"packaging")
           import mac_xpc
           original=mac_xpc.SOURCE.read_text()
-          def check(exe):
-              subprocess.run(["codesign","-dv",exe])
-              try:
-                  result=subprocess.run([exe],input=b"",stdout=subprocess.PIPE,timeout=14)
-                  print(result.returncode,result.stdout[:95],flush=True)
-              except subprocess.TimeoutExpired:
-                  print("timeout",flush=True)
-          check(Path("build/incake-csv-test/Contents/Helpers/CSVBroker.app/Contents/MacOS/CSVBroker"))
-          for n in range(3):
+          gen=Path("packaging/mac_xpc.py").read_text()
+          def check(case):
+              source=original.replace("xpc_object_t data =", 'fprintf(stderr,"verified peer\\n"); return 0; xpc_object_t data =')
+              service="io.github.leslieeeth.incake.Trial"+str(case)
+              source=source.replace(mac_xpc.IDENTIFIER,service)
+              src=gen.replace(mac_xpc.IDENTIFIER,service)
+              if case&1:
+                  src=src.replace('"-fobjc-arc",','')
+              if case&2:
+                  src=src.replace('contents / "Helpers/CSVBroker.app"', 'contents / "CSVBroker.app"').replace('info["LSBackgroundOnly"] = True','pass')
+              if case&4:
+                  source=source.replace('= xpc_connection_create(READER, NULL)', '= xpc_connection_create(READER, dispatch_get_global_queue(0,0))')
+                  source=source.replace('if (!response || !incake_reader_isolated())','if (!response)')
+                  source="\n".join(l for l in source.splitlines() if 'requirement(peer, "identifier' not in l)
               with tempfile.TemporaryDirectory() as temp:
-                  s=original.replace("xpc_object_t data =", 'fprintf(stderr,"verified peer\\n"); return 0; xpc_object_t data =')
-                  if n in (1,2):
-                      s="\n".join(line for line in s.splitlines() if "requirement(peer, \"identifier" not in line)
-                  if n==2:
-                      s=s.replace("if (!response || !incake_reader_isolated())","if (!response)")
-                  print("Handshake only, variant",n,flush=True)
-                  mac_xpc.SOURCE=Path(temp)/"test.m"
-                  mac_xpc.SOURCE.write_text(s)
-                  check(mac_xpc.build(Path(temp)/"Contents","0.1.0-beta.4"))
+                  source_file=Path(temp)/"csv_xpc.m"
+                  source_file.write_text(source)
+                  mod={"__file__":str(Path(temp)/"mac_xpc.py")}
+                  exec(src,mod)
+                  exe=mod["build"](Path(temp),"0.1.0-beta.4")
+                  child=subprocess.Popen([exe],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+                  time.sleep(1)
+                  live=subprocess.check_output(["pgrep","-fl",service],text=True) if subprocess.run(["pgrep","-f",service],stdout=subprocess.DEVNULL).returncode==0 else ""
+                  data,err=child.communicate(b'',timeout=15)
+                  print("case",case,child.returncode,"service active",bool(live),err[:90],flush=True)
+          with concurrent.futures.ThreadPoolExecutor(4) as pool:
+              list(pool.map(check,range(8)))
           PY
