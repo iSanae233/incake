@@ -1,10 +1,60 @@
-name: Diagnose signed XPC handshake on Intel (no release)
+name: Verify XPC isolation, CSV trials and Apple Silicon upgrade
 on:
   push:
     branches: [verify/csv-beta-4]
 permissions:
   contents: read
 jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          submodules: false
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
+        with:
+          python-version: '3.12'
+      - name: Test the parser with real Linux confinement
+        run: |
+          set -euo pipefail
+          python3 -ISB -c 'import sys; sys.path.insert(0,"."); from core.adapters import csv_trials; assert csv_trials.available()'
+          python3 -ISB tools/check_csv_isolation.py --limits
+          python3 -m pip install -q -r requirements-test.txt ./vendor/china_bean_importers pandas==2.3.3
+      - name: Verify both pinned upstream data sets and replay synthetic ledgers
+        env:
+          LEDGER_CORRECTION_OFFLINE: '1'
+          PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          set -euo pipefail
+          export LEDGER_DATA_HOME="$RUNNER_TEMP/test-home" LEDGER_ROOT="$RUNNER_TEMP/test-ledger"
+          export INCAKE_BATCH="$RUNNER_TEMP/batch"
+          git clone --quiet --no-checkout https://github.com/firefly-iii/import-configurations.git "$RUNNER_TEMP/firefly"
+          git clone --quiet --no-checkout https://github.com/bank2ynab/bank2ynab.git "$RUNNER_TEMP/bank2ynab"
+          python3 -ISB tools/incake_upstream.py --firefly "$RUNNER_TEMP/firefly" --bank2ynab "$RUNNER_TEMP/bank2ynab" --verify-service --output "$INCAKE_BATCH"
+          python3 -B - <<'PY'
+          from concurrent.futures import ThreadPoolExecutor
+          import json, os, subprocess, sys, xml.etree.ElementTree as ET
+          from pathlib import Path
+          cases = json.loads(Path("core/adapters/csv_trials.json").read_bytes())["formats"]
+          assert len({case["format_id"] for case in cases}) == len(cases) == 180
+          def test(name, args):
+              report = Path(os.environ["RUNNER_TEMP"]) / (name + ".xml")
+              subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                              "--junitxml", str(report), *args], check=True)
+              tests = ET.parse(report).findall(".//testcase")
+              assert tests and all(t.find("skipped") is None for t in tests)
+              return len(tests)
+          def verify(k):
+              names = ["tests/test_csv_trials.py::test_trial_and_closing["+f["format_id"]+"]" for f in cases[k::4]]
+              assert test("batch-"+str(k), names) == len(names)
+          with ThreadPoolExecutor(4) as pool:
+              list(pool.map(verify, range(4)))
+          test("other", ["-k", "not trial_and_closing", "tests/test_csv_service.py", "tests/test_csv_trials.py",
+                         "tests/test_csv_closing.py", "tests/test_statement_formats_http.py", "tests/test_format_store.py"])
+          PY
   reader:
     runs-on: macos-26-intel
     timeout-minutes: 40
@@ -32,3 +82,171 @@ jobs:
           PY
       - name: Run the native isolation probes
         run: python3 -ISB tools/check_csv_isolation.py
+      - name: Check the pinned bank layouts through the signed service
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          git clone --quiet --no-checkout https://github.com/firefly-iii/import-configurations.git "$RUNNER_TEMP/firefly"
+          git clone --quiet --no-checkout https://github.com/bank2ynab/bank2ynab.git "$RUNNER_TEMP/bank2ynab"
+          python3 -ISB tools/incake_upstream.py --firefly "$RUNNER_TEMP/firefly" --bank2ynab "$RUNNER_TEMP/bank2ynab" --verify-service --output "$RUNNER_TEMP/batch"
+  verify:
+    runs-on: macos-26
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          submodules: false
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
+        with:
+          python-version: '3.12'
+      - name: Prepare the native Apple Silicon service from this commit
+        id: native
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -ISB tools/prepare_csv_xpc.py
+      - name: Check native permissions and the trial catalog
+        run: python3 -ISB tools/check_csv_isolation.py
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        id: node
+        if: ${{ !cancelled() && steps.native.outcome == 'success' }}
+        with:
+          node-version: '24.18.1'
+      - name: Build and test the statement dialog
+        id: web
+        if: ${{ !cancelled() && steps.node.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          npm --prefix web ci --ignore-scripts
+          npm --prefix web run build
+          git diff --exit-code --stat -- scripts/webstatic/app
+          export LEDGER_TEST_BROWSER="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+          node --test tests/frontend_statement_formats.test.mjs
+      - name: Verify both pinned upstream data sets and replay synthetic ledgers
+        if: ${{ !cancelled() && steps.native.outcome == 'success' }}
+        env:
+          LEDGER_CORRECTION_OFFLINE: '1'
+          PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          set -euo pipefail
+          export LEDGER_DATA_HOME="$RUNNER_TEMP/test-home" LEDGER_ROOT="$RUNNER_TEMP/test-ledger"
+          export INCAKE_BATCH="$RUNNER_TEMP/batch"
+          git clone --quiet --no-checkout https://github.com/firefly-iii/import-configurations.git "$RUNNER_TEMP/firefly"
+          git clone --quiet --no-checkout https://github.com/bank2ynab/bank2ynab.git "$RUNNER_TEMP/bank2ynab"
+          python3 -ISB tools/incake_upstream.py --firefly "$RUNNER_TEMP/firefly" --bank2ynab "$RUNNER_TEMP/bank2ynab" --verify-service --output "$INCAKE_BATCH"
+          python3 -m pip install -q -r requirements-test.txt ./vendor/china_bean_importers pandas==2.3.3
+          python3 -B - <<'PY'
+          from concurrent.futures import ThreadPoolExecutor
+          import json, os, subprocess, sys, xml.etree.ElementTree as ET
+          from pathlib import Path
+          cases = json.loads(Path("core/adapters/csv_trials.json").read_bytes())["formats"]
+          assert len({case["format_id"] for case in cases}) == len(cases) == 180
+          def test(name, args):
+              report = Path(os.environ["RUNNER_TEMP"]) / (name + ".xml")
+              subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                              "--junitxml", str(report), *args], check=True)
+              tests = ET.parse(report).findall(".//testcase")
+              assert tests and all(t.find("skipped") is None for t in tests)
+              return len(tests)
+          def verify(k):
+              names = ["tests/test_csv_trials.py::test_trial_and_closing["+f["format_id"]+"]" for f in cases[k::4]]
+              assert test("batch-"+str(k), names) == len(names)
+          with ThreadPoolExecutor(4) as pool:
+              list(pool.map(verify, range(4)))
+          test("other", ["-k", "not trial_and_closing", "tests/test_csv_service.py", "tests/test_csv_trials.py",
+                         "tests/test_csv_closing.py", "tests/test_statement_formats_http.py", "tests/test_format_store.py"])
+          PY
+      - name: Test a private signed build and replay the upgrade and rollback
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --fail --location --silent --show-error --retry 3 https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.3/incake-0.1.0-beta.3-macos-arm64.zip -o previous.zip
+          echo "315a6ff79432e2407ca2b07ce682f82db7639c221c688a4514ad181d23c0d05d  previous.zip" | shasum -a 256 -c -
+          ditto -x -k previous.zip previous
+          codesign --verify --strict --deep previous/incake.app
+          runtime="$RUNNER_TEMP/previous/incake.app/Contents/Resources/runtime"
+          cd "$GITHUB_WORKSPACE"
+          out="$RUNNER_TEMP/build"
+          mkdir -p "$out" "$RUNNER_TEMP/assets"
+          "$runtime/bin/python3.12" -IB packaging/mac_release.py build "$runtime" "$out/incake.app" 0.1.0-beta.4 --release
+          git archive --format=zip --prefix=incake-0.1.0-beta.4/ "$GITHUB_SHA" -o "$RUNNER_TEMP/assets/incake-0.1.0-beta.4-source.zip"
+          cd "$out"
+          ditto -c -k --keepParent --norsrc incake.app "$RUNNER_TEMP/assets/incake-0.1.0-beta.4-macos-arm64.zip"
+          cd "$RUNNER_TEMP/assets"
+          ditto -x -k incake-0.1.0-beta.4-macos-arm64.zip "$RUNNER_TEMP/unpacked"
+          app="$RUNNER_TEMP/unpacked/incake.app"
+          codesign --verify --strict --deep "$app"
+          diff -qr "$out/incake.app" "$app"
+          broker="$app/Contents/Helpers/CSVBroker.app/Contents"
+          reader="$broker/XPCServices/io.github.leslieeeth.incake.CSVBroker.Reader.xpc/Contents"
+          for binary in "$broker/MacOS/CSVBroker" "$reader/MacOS/Reader" "$reader/Frameworks/libpython3.12.dylib" "$app/Contents/Resources/runtime/bin/python3.12"; do
+            lipo -verify_arch arm64 "$binary"
+            codesign --verify --strict "$binary"
+          done
+          codesign -d --entitlements - --xml "$reader/.." | python3 -ISB -c 'import plistlib,sys; assert plistlib.loads(sys.stdin.buffer.read()) == {"com.apple.security.app-sandbox":True}'
+          home="$RUNNER_TEMP/synthetic-home"
+          mkdir "$home"
+          HOME="$home" "$RUNNER_TEMP/previous/incake.app/Contents/MacOS/Ledger" --initialize
+          export HOME_FOR_TEST="$home"
+          cp -R "$RUNNER_TEMP/previous/incake.app/Contents/Resources/app/demo" "$home/history"
+          cat > "$RUNNER_TEMP/replay.py" <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, sys
+          base = Path(sys.argv[1]).resolve() / 'Contents/Resources'
+          source = base/'app'
+          sys.path[:0] = [str(source/'scripts'),str(source)]
+          root = Path(os.environ['LEDGER_ROOT']).resolve()
+          assert root.is_relative_to(Path.home().resolve())
+          assert root.name == 'history'
+          from core import close_archive, statement_models
+          from core.journal import loader
+          from core.journal.core.data import Transaction
+          assert Path(close_archive.__file__).resolve().is_relative_to(source)
+          issued = root/'archives/2026-07/v1'
+          assert close_archive.verify(issued) == []
+          report = close_archive.replay_statements(issued)
+          entries, errors, _ = loader.load_file(str(root/'main.bean'))
+          assert not errors
+          from config.policy import currencies_of, eq_tech_of
+          version = json.loads((root/'config/accounting-engine.yaml').read_text())['version']
+          model = statement_models.full_month(entries,'2026-07',currencies_of(root),eq_tech_of(root),version)
+          bs, income = model['bs'], model['is']
+          from decimal import Decimal
+          assert bs.check_cny == Decimal("0.002550") and report['bs']['check'] == 0
+          assert sum(isinstance(e,Transaction) for e in entries) == 50
+          for section, key, exact, amount in (
+                  ('bs','a_cny',bs.assets_cny,'109634.49'),('bs','l_cny',bs.liabs_cny,'0'),
+                  ('is','inc_total',income.income_cny,'19194.42'),('is','exp_total',income.expense_cny,'7612.73'),
+                  ('is','net',income.net_cny,'11581.69')):
+              assert round(exact, 2) == Decimal(str(report[section][key])) == Decimal(amount)
+          manifest = {f.relative_to(root).as_posix():hashlib.sha256(f.read_bytes()).hexdigest() for f in root.rglob('*') if f.is_file()}
+          print(json.dumps(dict(transactions=sum(isinstance(e,Transaction) for e in entries), assets=bs.assets_cny, liabilities=bs.liabs_cny, income=income.income_cny, expense=income.expense_cny, net=income.net_cny, balance=bs.check_cny, archive=hashlib.sha256(json.dumps(report, sort_keys=True,default=str).encode()).hexdigest(), files=hashlib.sha256(json.dumps(manifest,sort_keys=True).encode()).hexdigest()),sort_keys=True,default=str))
+          PY
+          for version in "$RUNNER_TEMP/previous/incake.app" "$app" "$RUNNER_TEMP/previous/incake.app"; do
+            expected="0.1.0-beta.3"
+            if [ "$version" = "$app" ]; then expected="0.1.0-beta.4"; fi
+            HOME="$home" "$version/Contents/MacOS/Ledger" --check | python3 -ISB -c 'import json,sys,os; from pathlib import Path; info=json.load(sys.stdin); assert (info["state"],info["version"],info["architecture"])==("ready",sys.argv[1],"arm64"); assert Path(info["book"]).resolve()==(Path(os.environ["HOME_FOR_TEST"])/"Library/Application Support/incake/ledgers/main").resolve()' "$expected"
+            HOME="$home" LEDGER_CORRECTION_OFFLINE=1 LEDGER_ROOT="$home/history" LEDGER_DATA_HOME="$home/testing" "$version/Contents/Resources/runtime/bin/python3.12" -IB "$RUNNER_TEMP/replay.py" "$version" > "$RUNNER_TEMP/current.json"
+            cat "$RUNNER_TEMP/current.json"
+            if [ ! -e "$RUNNER_TEMP/baseline.json" ]; then cp "$RUNNER_TEMP/current.json" "$RUNNER_TEMP/baseline.json"; fi
+            cmp "$RUNNER_TEMP/baseline.json" "$RUNNER_TEMP/current.json"
+            codesign --verify --strict --deep "$version"
+          done
+          cd "$app/Contents/Resources"
+          HOME="$home" runtime/bin/python3.12 -ISB "$GITHUB_WORKSPACE/tools/check_csv_isolation.py" --bundle "$app"
+          codesign --verify --strict --deep "$app"
+          cd "$RUNNER_TEMP/assets"
+          shasum -a 256 *.zip > SHA256SUMS
+          shasum -a 256 -c SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ success() }}
+        with:
+          name: incake-0.1.0-beta.4-arm64-test-only
+          path: ${{ runner.temp }}/assets/
+          if-no-files-found: error
+          retention-days: 7
