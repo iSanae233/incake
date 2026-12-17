@@ -1,6 +1,6 @@
 {
   ".gitattributes": "74ce83d3b80d4b89708cc379d50ea9e9e4cf2b1754aede22feb1f38d209981da",
-  ".github/workflows/verify.yml": "a3693d82a2c9fc0bd3019b3c35efcf28c693d0aa6ef539d9be54c7a02f55a22d",
+  ".github/workflows/verify.yml": "1b78e75cf5fbf47f1fbd7201ec6b0bab4a2748d0ed5e87b5f67da55f221f33e7",
   ".gitignore": "2faf0bc68bf9104478300952ab0acb512e39db88236ab0a714788ee3506abb9c",
   "BRANDING.md": "1ecc33816605fb82f40bf3281fe76b2bf7a45b7c6228009dd1c9bfbd967fd79e",
   "LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
@@ -642,7 +642,7 @@
   "packaging/build_local_mcp.py": "823303f065472909540d59bdac57f3ea0ed3beacec84c52bd8d0d46e8a030be4",
   "packaging/build_macos.py": "5bb30d5d330f6a27f24773a6e60c92ad740bf0057606910a2730f9a9335678e1",
   "packaging/build_portable.py": "0bd9244a91b7d6b38ade9644bfe5ec15d1fa289163435a54c4354c462707c272",
-  "packaging/csv_xpc.m": "047e436f5d139fb8bb7d601c43dab66873f867c7e0c05e818c679e7f5fdc15b9",
+  "packaging/csv_xpc.m": "40eaa48c266bead7644b4032375b64e7e7cdf8a081edc061c37517649752c8a5",
   "packaging/export_connectors.py": "4bcd416a16ff5e2413563a0875ba12d75835f0e1b9eefe58f7b6ac849b960449",
   "packaging/incake_source_guard.py": "b58a28c989b4c0c3df88031a54fc53b87a108f0867897e6bc07c3a5382bcc8ab",
   "packaging/install_local_mcp.py": "a5a02808ee9e08389b8b92c1acf50a37810e272010761864886787f47641dc0e",
