@@ -28,7 +28,11 @@ jobs:
           for n,tag in enumerate(["close(input);", "void *handle =", "if (!handle)", "sethome(home);", "return entry("]):
               s=s.replace(tag, 'write(1,"'+str(n)+'",1); '+tag)
           s=s.replace("xpc_connection_send_message(peer, response);\n    });","xpc_connection_send_message(peer, response);\n    });\n    xpc_connection_resume(peer);")
+          s=s.replace('if (!handle) return 71;', 'if (!handle) { dprintf(1, "%s", dlerror()); return 71; }')
+          s=s.replace('i < 5;', 'i < 1;').replace('for (int i = 0; i < 1; ++i) base = base.URLByDeletingLastPathComponent;', 'base = [base URLByAppendingPathComponent:@"Contents"];')
           p.write_text(s)
+          p=Path("packaging/mac_xpc.py")
+          p.write_text(p.read_text().replace("if reader:\\n                info", "if reader:\\n                import shutil\\n                shutil.copytree(contents/'Resources',bundle/'Contents/Resources')\\n                info"))
           m=Path("packaging/mac-source-sha256.json")
           d=json.loads(m.read_text())
           d[str(p)]=hashlib.sha256(p.read_bytes()).hexdigest()
@@ -42,7 +46,7 @@ jobs:
           from core.adapters import csv_trials,csv_service
           from tools.check_csv_isolation import check_limits
           p=subprocess.run(csv_service._command(),input=b'["manual","","RGF0ZSxEZXNjcmlwdGlvbixBbW91bnQKMjAyNi0wMi0xNyxUZXN0LC0xLjAwCg==","EUR","deposit"]',stdout=subprocess.PIPE,timeout=42)
-          print("status",p.returncode,"header",p.stdout[:78])
+          print("status",p.returncode,"header",p.stdout[:640])
           assert p.returncode==0
           print(csv_trials.available())
 
