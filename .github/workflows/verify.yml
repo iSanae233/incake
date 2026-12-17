@@ -24,7 +24,11 @@ jobs:
           p=Path("packaging/csv_xpc.m")
           s=p.read_text().replace("if (!denied(stat(file, &st))) return 83;","int meta=stat(file,&st); int outcome = meta==0 ? 100 : 100+errno;")
           s=s.replace("return 0;\n    }\n#pragma clang diagnostic pop", "return outcome;\n    }\n#pragma clang diagnostic pop").replace("status == -34018) ? 0", "status == -34018) ? outcome")
+          s=s.replace('if (!status && key) {','int opened=status; if (!status && key) {').replace('return (status == errSecNoSuchKeychain', 'dprintf(1, "meta=%d opened=%d lookup=%d",outcome,opened,status); return (status == errSecNoSuchKeychain')
           p.write_text(s)
+          p=Path("tools/check_csv_isolation.py")
+          p.write_text(p.read_text().replace('subprocess.run([*csv_service._command()', 'reply=subprocess.run([*csv_service._command()').replace('timeout=15, check=True)','timeout=15, check=False)\n                print(reply.returncode,reply.stdout,flush=True)\n                reply.check_returncode()'))
+          p=Path("packaging/csv_xpc.m")
           m=Path("packaging/mac-source-sha256.json")
           d=json.loads(m.read_text())
           d[str(p)]=hashlib.sha256(p.read_bytes()).hexdigest()
@@ -33,3 +37,10 @@ jobs:
           python3 -ISB tools/prepare_csv_xpc.py
           python3 -ISB -c 'import sys;sys.path.insert(0,"."); from tools.check_csv_isolation import check_limits;check_limits()'
           python3 -ISB tools/check_csv_isolation.py
+      - name: Check the pinned bank layouts through the signed service
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          git clone --quiet --no-checkout https://github.com/firefly-iii/import-configurations.git "$RUNNER_TEMP/firefly"
+          git clone --quiet --no-checkout https://github.com/bank2ynab/bank2ynab.git "$RUNNER_TEMP/bank2ynab"
+          python3 -ISB tools/incake_upstream.py --firefly "$RUNNER_TEMP/firefly" --bank2ynab "$RUNNER_TEMP/bank2ynab" --verify-service --output "$RUNNER_TEMP/batch"
