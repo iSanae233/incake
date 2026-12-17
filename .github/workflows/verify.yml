@@ -5,8 +5,26 @@ on:
 permissions:
   contents: read
 jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          submodules: false
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
+        with:
+          python-version: '3.12'
+      - name: Test the parser with real Linux confinement
+        run: |
+          set -euo pipefail
+          python3 -ISB -c 'import sys; sys.path.insert(0,"."); from core.adapters import csv_trials; assert csv_trials.available()'
+          git clone --quiet --no-checkout https://github.com/firefly-iii/import-configurations.git "$RUNNER_TEMP/firefly"
+          git clone --quiet --no-checkout https://github.com/bank2ynab/bank2ynab.git "$RUNNER_TEMP/bank2ynab"
+          python3 -ISB tools/incake_upstream.py --firefly "$RUNNER_TEMP/firefly" --bank2ynab "$RUNNER_TEMP/bank2ynab" --verify-service --output "$RUNNER_TEMP/fixtures"
   verify:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -69,8 +87,9 @@ jobs:
           diff -qr "$out/incake.app" "$app"
           home="$RUNNER_TEMP/synthetic-home"
           mkdir "$home"
+          HOME="$home" "$RUNNER_TEMP/previous/incake.app/Contents/MacOS/Ledger" --initialize
           for version in "$RUNNER_TEMP/previous/incake.app" "$app" "$RUNNER_TEMP/previous/incake.app"; do
-            HOME="$home" "$version/Contents/MacOS/Ledger" --check
+            HOME="$home" "$version/Contents/MacOS/Ledger" --check | python3 -ISB -c 'import json,sys; assert json.load(sys.stdin)["state"]=="ready"'
           done
           cd "$app/Contents/Resources"
           runtime/bin/python3.12 -ISB -c 'import sys; sys.path.insert(0,"app"); from core.adapters import csv_trials; assert csv_trials.available() and len(csv_trials.directory()["formats"])==180'
