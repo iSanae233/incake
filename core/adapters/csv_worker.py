@@ -44,11 +44,31 @@ def _linux():
 
 
 def _darwin():
-    # No user paths, mach services (including securityd), exec or network grants.
-    lib = ctypes.CDLL("/usr/lib/libsandbox.1.dylib")
-    error = ctypes.c_char_p()
-    if lib.sandbox_init(b"(version 1)(deny default)", 0, ctypes.byref(error)):
+    # Only the signed XPC server exports this entitlement check. A direct
+    # invocation with Python must stop before the request handshake.
+    if ctypes.CDLL(None).incake_reader_isolated() != 1:
         raise RuntimeError
+    try:
+        _network_probe()
+    except PermissionError:
+        pass
+    else:
+        raise RuntimeError
+
+    # App Sandbox permits reads inside the application and its container.
+    # No Python file operations are needed after the handshake.
+    def restrict(event, args):
+        if event == 'open' or event.startswith(('os.', 'subprocess.', 'socket.', 'ctypes.')):
+            raise PermissionError
+
+    sys.addaudithook(restrict)
+
+
+def _network_probe():
+    # Darwin allows creating a socket under deny-default. A UDP connect checks
+    # the outbound policy without sending any bytes or contacting a remote host.
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        sock.connect(("127.0.0.1", 9))
 
 
 def lockdown():
@@ -60,10 +80,10 @@ def lockdown():
         _linux()
     elif sys.platform == "darwin":
         # Darwin does not implement a reliable RLIMIT_DATA. The host watches resident bytes.
-        _darwin()
+        return _darwin()
     else:
         raise RuntimeError
-    for probe in (lambda: os.open(__file__, os.O_RDONLY), socket.socket, lambda: os.stat("/")):
+    for probe in (lambda: os.open(__file__, os.O_RDONLY), _network_probe, lambda: os.stat("/")):
         try:
             probe()
         except PermissionError:

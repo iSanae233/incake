@@ -57,10 +57,42 @@ def _memory(pid):
     return buf[1]
 
 
+def _check_memory(child):
+    if child.poll() is not None:
+        return
+    try:
+        resident = _memory(child.pid)
+    except OSError:
+        # Darwin can drop task information just before waitpid reports exit.
+        # Do not resume IPC with an unobservable live child. The caller still
+        # checks the exit code and complete reply before accepting any data.
+        child.wait(timeout=.05)
+        return
+    if resident > 256 * 1024**2:
+        raise MemoryError
+
+
+def _broker():
+    resources = ROOT.parent
+    if resources.name == "Resources" and resources.parent.name == "Contents":
+        contents = resources.parent
+    else:
+        contents = ROOT / "build/incake-csv-test/Contents"
+    return contents / "Helpers/CSVBroker.app/Contents/MacOS/CSVBroker"
+
+
+def _command():
+    if sys.platform != "darwin":
+        return [sys.executable, '-ISB', '-X', 'pycache_prefix=/dev/null', str(WORKER)]
+    exe = _broker()
+    facts.require(exe.resolve() == exe and exe.is_file())
+    return [str(exe)]
+
+
 def _exchange(payload):
     hello = _expected()
     facts.require(hello == b'incake-csv/1 ' + digest(ROOT).encode() + b'\n')
-    command = [sys.executable, '-ISB', '-X', 'pycache_prefix=/dev/null', str(WORKER)]
+    command = _command()
     with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0,
                           stderr=subprocess.DEVNULL, env={}, cwd='/', close_fds=True) as child:
         try:
@@ -74,13 +106,8 @@ def _exchange(payload):
                 while True:
                     if time.monotonic() >= deadline:
                         raise TimeoutError
-                    if sys.platform == "darwin" and child.poll() is None:
-                        try:
-                            if _memory(child.pid) > 256 * 1024**2:
-                                raise MemoryError
-                        except OSError:
-                            if child.poll() is None:
-                                raise
+                    if sys.platform == "darwin":
+                        _check_memory(child)
                     for key, _ in poll.select(.05):
                         if key.fileobj is child.stdin:
                             pending = pending[os.write(child.stdin.fileno(), pending[:4096]):]

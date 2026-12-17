@@ -121,6 +121,9 @@ def assemble(output, binding, identifier, runner, *, runtime_dir=None):
     shutil.copyfile(Path(__file__).with_name("macos_launcher.py"), resources / "launch.py")
     build_icon(resources)
     stamp_csv_service(resources, version)
+    if standalone and (app / "core/adapters/csv_service.py").is_file():
+        from mac_xpc import build as build_xpc
+        build_xpc(contents, version)
     (resources / "installation.json").write_text(json.dumps(binding, ensure_ascii=False), encoding="utf-8")
     with (contents / "Info.plist").open("xb") as f:
         plistlib.dump(dict(CFBundlePackageType="APPL", CFBundleExecutable="Ledger",

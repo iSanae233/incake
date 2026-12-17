@@ -1,98 +1,33 @@
-name: Verify signed XPC transport on macOS
+name: XPC parser integration
 on:
   push:
     branches: [verify/csv-beta-4]
 permissions:
   contents: read
 jobs:
-  prototype:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26-intel]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 5
+  reader:
+    runs-on: macos-26-intel
+    timeout-minutes: 15
     steps:
-      - name: Test the signed helper using only a synthetic file
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
+        with:
+          python-version: '3.12'
+      - name: Check XPC startup, parsing and memory limits
         run: |
-          set -euo pipefail
+          set -eu
+          python3 -ISB tools/prepare_csv_xpc.py
           python3 -ISB - <<'PY'
-          import os, pathlib, plistlib, subprocess, sys, tempfile, re
           from pathlib import Path
-          src = r'''
-          #include <xpc/xpc.h>
-          #include <sys/socket.h>
-          #include <arpa/inet.h>
-          #include <unistd.h>
-          #include <stdio.h>
-          #include <fcntl.h>
-          #include <errno.h>
-          #define SERVICE "io.github.leslieeeth.incake.ReaderProbe.Parse"
-          #ifdef IS_SERVICE
-          static void accept_peer(xpc_connection_t peer) {
-                  xpc_connection_set_event_handler(peer, ^(xpc_object_t req) {
-                      if (xpc_get_type(req) != XPC_TYPE_DICTIONARY) { _exit(0); }
-                      xpc_object_t reply = xpc_dictionary_create_reply(req);
-                      const char *path = xpc_dictionary_get_string(req,"fixture");
-                      if (!path || !reply) return;
-                      int fd = open(path,O_RDONLY);
-                      xpc_dictionary_set_bool(reply,"read",fd == -1 && (errno==EPERM || errno==EACCES));
-                      int sock=socket(AF_INET,SOCK_STREAM,0);
-                      struct sockaddr_in a = {.sin_family=AF_INET,.sin_port=htons(9),.sin_addr.s_addr=htonl(INADDR_LOOPBACK)};
-                      int result = sock<0 ? -1 : connect(sock,(struct sockaddr *)&a,sizeof(a));
-                      xpc_dictionary_set_bool(reply,"network",result == -1 && (errno==EPERM || errno==EACCES));
-                      xpc_connection_send_message(peer,reply);
-                      /* launchd tears this instance down when the broker exits. */
-                  });
-                  xpc_connection_resume(peer);
-          }
-          int main(void) { xpc_main(accept_peer); }
-          #else
-          int main(int argc, char **argv) {
-              if(argc!=2) return 2;
-              alarm(12);
-              xpc_connection_t c=xpc_connection_create(SERVICE,NULL);
-              if(!c || xpc_connection_set_peer_code_signing_requirement(c,EXPECTED)) return 3;
-              xpc_connection_set_event_handler(c, ^(xpc_object_t ev){});
-              xpc_connection_resume(c);
-              xpc_object_t m=xpc_dictionary_create_empty();
-              xpc_dictionary_set_string(m,"fixture",argv[1]);
-              xpc_object_t r=xpc_connection_send_message_with_reply_sync(c,m);
-              if(xpc_get_type(r)!=XPC_TYPE_DICTIONARY) {
-                  fprintf(stderr,"XPC error: %s\n",xpc_dictionary_get_string(r,XPC_ERROR_KEY_DESCRIPTION));
-                  return 4;
-              }
-              bool a=xpc_dictionary_get_bool(r,"read"), b=xpc_dictionary_get_bool(r,"network");
-              printf("XPC reached; file denied=%d, network denied=%d\n",a,b);
-              return !(a&&b);
-          }
-          #endif
-          '''
-          def run(*args):
-              subprocess.run(args,check=True)
-          with tempfile.TemporaryDirectory() as scratch:
-              root=Path(scratch)
-              fixture=root/'synthetic.txt'
-              fixture.write_text('2026-02-17,Example,-1.00')
-              code=root/'test.c'
-              code.write_text(src)
-              broker=root/'ReaderProbe.app'
-              service=broker/'Contents/XPCServices/io.github.leslieeeth.incake.ReaderProbe.Parse.xpc'
-              ent=root/'service.plist'
-              ent.write_bytes(plistlib.dumps({'com.apple.security.app-sandbox':True}))
-              for path, child in [(service,True),(broker,False)]:
-                  name='Parse' if child else path.stem
-                  exe=path/'Contents/MacOS'/name
-                  exe.parent.mkdir(parents=True,exist_ok=True)
-                  info=dict(CFBundleExecutable=name,CFBundleName=name,CFBundleInfoDictionaryVersion='6.0',CFBundleIdentifier='io.github.leslieeeth.incake.ReaderProbe'+('.Parse' if child else ''), CFBundleVersion='1',CFBundlePackageType='XPC!' if child else 'APPL')
-                  if child: info['XPCService']={'ServiceType':'Application','RunLoopType':'dispatch_main'}
-                  (path/'Contents/Info.plist').write_bytes(plistlib.dumps(info))
-                  run('xcrun','clang','-framework','Foundation','-mmacosx-version-min=12.0','-Wall','-fblocks','-DIS_SERVICE' if child else '-DEXPECTED="cdhash H\\"'+digest+'\\""',code,'-o',exe)
-                  run('/usr/bin/codesign','-s','-','-f','--timestamp=none',*(['--entitlements',ent] if child else []),path)
-                  if child:
-                      digest=re.search(r'(?m)^CDHash=([a-f0-9]+)$',subprocess.check_output(['codesign','-dvvv',path],stderr=subprocess.STDOUT,text=True))[1]
-                      run("codesign","--verify","--strict","-R=cdhash H\""+digest+"\"",path)
-              run('codesign','--verify','--deep','--strict','--verbose=1',broker)
-              print('Compiled and verified',os.uname().machine,flush=True)
-              run(exe,fixture)
+          import sys,subprocess
+          sys.path.insert(0,'.')
+          from core.adapters import csv_trials,csv_service
+          from tools.check_csv_isolation import check_limits
+          p=subprocess.run(csv_service._command(),input=b'["manual","","RGF0ZSxEZXNjcmlwdGlvbixBbW91bnQKMjAyNi0wMi0xNyxUZXN0LC0xLjAwCg==","EUR","deposit"]',stdout=subprocess.PIPE,timeout=15)
+          print("status",p.returncode,"header",p.stdout[:78])
+          assert p.returncode==0
+          assert csv_trials.available()
+          check_limits()
           PY
