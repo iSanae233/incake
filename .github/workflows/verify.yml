@@ -90,9 +90,7 @@ jobs:
                   run('xcrun','clang','-framework','Foundation','-mmacosx-version-min=12.0','-Wall','-fblocks','-DIS_SERVICE' if child else '-DEXPECTED="cdhash H\\"'+digest+'\\""',code,'-o',exe)
                   run('/usr/bin/codesign','-s','-','-f','--timestamp=none',*(['--entitlements',ent] if child else []),path)
                   if child:
-                      digest=re.search(r'(?m)^CDHash=([a-f0-9]+)
-          PY
-,subprocess.check_output(['codesign','-dvvv',path],stderr=subprocess.STDOUT,text=True))[1]
+                      digest=re.search(r'(?m)^CDHash=([a-f0-9]+)$',subprocess.check_output(['codesign','-dvvv',path],stderr=subprocess.STDOUT,text=True))[1]
               run('codesign','--verify','--deep','--strict','--verbose=1',broker)
               print('Compiled and verified',os.uname().machine,flush=True)
               run(exe,fixture)
