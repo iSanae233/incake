@@ -31,7 +31,7 @@ jobs:
           #ifdef IS_SERVICE
           static void accept_peer(xpc_connection_t peer) {
                   xpc_connection_set_event_handler(peer, ^(xpc_object_t req) {
-                      if (xpc_get_type(req) != XPC_TYPE_DICTIONARY) return;
+                      if (xpc_get_type(req) != XPC_TYPE_DICTIONARY) { _exit(0); }
                       xpc_object_t reply = xpc_dictionary_create_reply(req);
                       const char *path = xpc_dictionary_get_string(req,"fixture");
                       if (!path || !reply) return;
@@ -42,7 +42,7 @@ jobs:
                       int result = sock<0 ? -1 : connect(sock,(struct sockaddr *)&a,sizeof(a));
                       xpc_dictionary_set_bool(reply,"network",result == -1 && (errno==EPERM || errno==EACCES));
                       xpc_connection_send_message(peer,reply);
-                      xpc_connection_send_barrier(peer, ^{_exit(0);});
+                      /* launchd tears this instance down when the broker exits. */
                   });
                   xpc_connection_resume(peer);
           }
@@ -91,6 +91,7 @@ jobs:
                   run('/usr/bin/codesign','-s','-','-f','--timestamp=none',*(['--entitlements',ent] if child else []),path)
                   if child:
                       digest=re.search(r'(?m)^CDHash=([a-f0-9]+)$',subprocess.check_output(['codesign','-dvvv',path],stderr=subprocess.STDOUT,text=True))[1]
+                      run("codesign","--verify","--strict","-R=cdhash H\""+digest+"\"",path)
               run('codesign','--verify','--deep','--strict','--verbose=1',broker)
               print('Compiled and verified',os.uname().machine,flush=True)
               run(exe,fixture)
