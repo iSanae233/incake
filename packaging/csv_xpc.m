@@ -152,46 +152,20 @@ static int parse(xpc_object_t request) {
     return entry(7, argv);
 }
 
-// An identifier alone is not unique with ad-hoc signing. Bind this connection
-// to the exact broker executable in the enclosing, sealed application.
-static int broker_requirement(char requirement[160]) {
-    NSURL *bundle = NSBundle.mainBundle.bundleURL;
-    for (int i = 0; i < 3; ++i) bundle = bundle.URLByDeletingLastPathComponent;
-    if (![bundle.lastPathComponent isEqualToString:@"CSVBroker.app"]) return 1;
-    NSURL *binary = [bundle URLByAppendingPathComponent:@"Contents/MacOS/CSVBroker"];
-    SecStaticCodeRef code = NULL;
-    OSStatus status = SecStaticCodeCreateWithPath((__bridge CFURLRef)binary, kSecCSDefaultFlags, &code);
-    if (status || !code) return status ?: 2;
-    CFDictionaryRef info = NULL;
-    status = SecCodeCopySigningInformation(code, kSecCSDefaultFlags, &info);
-    CFRelease(code);
-    if (status || !info) return status ?: 3;
-    NSDictionary *properties = CFBridgingRelease(info);
-    NSData *hash = properties[(__bridge NSString *)kSecCodeInfoUnique];
-    if (![hash isKindOfClass:NSData.class] || hash.length != 20) return 4;
-    const unsigned char *bytes = hash.bytes;
-    char hex[41];
-    for (int i = 0; i < 20; ++i) snprintf(hex + 2*i, 3, "%02x", bytes[i]);
-    snprintf(requirement, 160, "cdhash H\"%s\"", hex);
-    return 0;
-}
-
 static void accept_broker(xpc_connection_t peer) {
     // One connection, one interpreter and one ledger request per process.
     static atomic_flag accepted = ATOMIC_FLAG_INIT;
     if (atomic_flag_test_and_set(&accepted)) _exit(70);
-    char requirement[160];
-    int auth = broker_requirement(requirement);
-    if (!auth) auth = xpc_connection_set_peer_code_signing_requirement(peer, requirement);
+    // The OS checks the signed broker identifier and matching build field.
+    // The broker checks the service's complete code directory hash.
+    const char *requirement = "identifier \"" BROKER "\" and info[InCakeParserBuild] = \"" BROKER_BUILD "\"";
+    if (xpc_connection_set_peer_code_signing_requirement(peer, requirement)) _exit(70);
     __block int state = 0;
     xpc_connection_set_event_handler(peer, ^(xpc_object_t event) {
         if (xpc_get_type(event) != XPC_TYPE_DICTIONARY) _exit(0);
         xpc_object_t response = xpc_dictionary_create_reply(event);
         if (!response || !incake_reader_isolated()) _exit(70);
-        if (auth) {
-            // No handshake or descriptors when the enclosing code cannot be verified.
-            xpc_dictionary_set_int64(response, "auth_error", auth);
-        } else if (state == 0 && xpc_dictionary_get_count(event) == 1 && xpc_dictionary_get_uint64(event, "hello") == 1) {
+        if (state == 0 && xpc_dictionary_get_count(event) == 1 && xpc_dictionary_get_uint64(event, "hello") == 1) {
             state = 1;
             xpc_dictionary_set_uint64(response, "ready", 1);
         } else if (state == 1 && xpc_dictionary_get_count(event) == 2) {
@@ -231,12 +205,7 @@ int main(int argc, char **argv) {
     xpc_connection_resume(peer);
     xpc_object_t hello = xpc_dictionary_create_empty();
     xpc_dictionary_set_uint64(hello, "hello", 1);
-    xpc_object_t answer = exchange(peer, hello);
-    if (xpc_dictionary_get_uint64(answer, "ready") != 1) {
-        fprintf(stderr, "CSV broker verification failed (%lld)\n",
-                (long long)xpc_dictionary_get_int64(answer, "auth_error"));
-        return 70;
-    }
+    if (xpc_dictionary_get_uint64(exchange(peer, hello), "ready") != 1) return 70;
     xpc_object_t data = xpc_dictionary_create_empty();
     if (argc == 4 && !strcmp(argv[1], "--check-fixture") && fixture_name(argv[2])) {
         xpc_dictionary_set_string(data, "fixture", argv[2]);

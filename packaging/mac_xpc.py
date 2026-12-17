@@ -51,6 +51,9 @@ def build(contents, version):
     with tempfile.TemporaryDirectory() as tmp:
         entitlements = Path(tmp) / "sandbox.plist"
         entitlements.write_bytes(plistlib.dumps(ENTITLEMENTS))
+        # Pair the two signed components without giving the sandboxed service
+        # permission to inspect its enclosing application on disk.
+        pair = sha256(SOURCE.read_bytes() + version.encode("ascii")).hexdigest()
         for bundle, name in ((service, "Reader"), (helper, "CSVBroker")):
             exe = bundle / "Contents/MacOS" / name
             exe.parent.mkdir(parents=True)
@@ -64,11 +67,13 @@ def build(contents, version):
                 info["XPCService"] = dict(ServiceType="Application", RunLoopType="dispatch_main")
             else:
                 info["LSBackgroundOnly"] = True
+                info["InCakeParserBuild"] = pair
             (bundle / "Contents/Info.plist").write_bytes(plistlib.dumps(info))
-            define = "-DINCAKE_READER" if reader else '-DREADER_REQUIREMENT="cdhash H\\"' + digest + '\\""'
+            defines = (("-DINCAKE_READER", '-DBROKER_BUILD="' + pair + '"') if reader
+                       else ('-DREADER_REQUIREMENT="cdhash H\\"' + digest + '\\""',))
             run("/usr/bin/xcrun", "clang", "-mmacosx-version-min=12.0", "-Wall", "-Werror", "-O2",
                 "-fobjc-arc", "-fblocks", "-framework", "Foundation", "-framework", "Security",
-                define, SOURCE, "-o", exe)
+                *defines, SOURCE, "-o", exe)
             run("/usr/bin/codesign", "-s", "-", "-f", "--timestamp=none",
                 *(["--entitlements", entitlements] if reader else []), bundle)
             if reader:
@@ -80,5 +85,8 @@ def build(contents, version):
                                                  env=env, stderr=subprocess.DEVNULL)
                 if plistlib.loads(signed) != ENTITLEMENTS:
                     raise ValueError("unexpected service entitlements")
+            else:
+                requirement = f'identifier "{IDENTIFIER}" and info[InCakeParserBuild] = "{pair}"'
+                run("/usr/bin/codesign", "--verify", "--strict", "-R=" + requirement, helper)
         run("/usr/bin/codesign", "--verify", "--deep", "--strict", helper)
     return exe
