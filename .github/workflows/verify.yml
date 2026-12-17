@@ -1,4 +1,4 @@
-name: Isolated Mac CSV diagnostic
+name: Verify the pinned beta 4 candidate
 on:
   push:
     branches: [verify/csv-beta-4]
@@ -7,22 +7,73 @@ permissions:
 jobs:
   macos-api:
     runs-on: macos-15-intel
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
-          ref: 4db0910022421a3e5e95d547977dfc47ad230792
+          ref: b6b17e59723a616f040ea7efcf75b5f9e080ebfc
           persist-credentials: false
       - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
         with:
           python-version: '3.12'
-      - name: Diagnose synthetic inputs under native confinement
+      - name: Verify system denial and the pinned layouts on macOS
         run: |
-          set -eu
-          python3 -ISB - <<'PY'
-          from pathlib import Path
-          p=Path("core/adapters/csv_worker.py")
-          p.write_text(p.read_text().replace("def lockdown():","def _network_probe():\n    # Darwin allows creating a socket under deny-default. A UDP connect checks\n    # the outbound policy without sending any bytes or contacting a remote host.\n    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:\n        sock.connect((\"127.0.0.1\", 9))\n\n\ndef lockdown():").replace("), socket.socket, lambda", "), _network_probe, lambda"))
-          Path("tools/check_csv_isolation.py").write_text("\"\"\"Positive and negative checks with synthetic inputs only.\"\"\"\nfrom pathlib import Path\nimport os\nimport socket\nimport subprocess\nimport sys\nimport tempfile\n\nROOT = Path(__file__).resolve().parents[1]\nif sys.argv[1:2] == [\"--bundle\"]:\n    ROOT = Path(sys.argv[2]).resolve() / \"Contents/Resources/app\"\n    del sys.argv[1:3]\nsys.path.insert(0, str(ROOT))\n\nfrom core.adapters import csv_trials, csv_worker\n\n\nif Path(csv_worker.__file__).resolve() != ROOT / \"core/adapters/csv_worker.py\":\n    raise RuntimeError(\"unexpected worker\")\n\n\ndef check_limits():\n    from core.adapters.csv_service import Manual\n    import time\n\n    header = b\"Date,Description,Amount\\n\"\n    prefix, suffix = b\"2026-02-17,\", b\",-1.00\\n\"\n    size, count = 4 * 1024**2, 50_000\n    width, extra = divmod(size - len(header), count)\n    field = b\"x\" * (width - len(prefix) - len(suffix))\n    data = header + (prefix + field + b\"x\" + suffix) * extra + (prefix + field + suffix) * (count - extra)\n    assert len(data) == size\n    start = time.monotonic()\n    facts = Manual.parse(data, currency=\"EUR\", product=\"deposit\")\n    assert facts[\"record_count\"] == count\n    assert all(row[\"row\"] == k and row[\"account_delta\"] == \"-1.00\"\n               for k, row in enumerate(facts[\"transactions\"], start=2))\n    print(f\"Verified {count} rows at {size} bytes in {time.monotonic() - start:.2f}s\")\n\n\ndef check_denials():\n    with tempfile.TemporaryDirectory() as d:\n        f = Path(d) / \"synthetic.txt\"\n        f.write_text(\"synthetic\")\n        with socket.socket() as server:\n            server.bind((\"127.0.0.1\", 0))\n            server.listen(1)\n            # Only the child is confined. The parent owns and removes the fixture.\n            bundle_args = [\"--bundle\", str(ROOT.parents[2])] if ROOT.name == \"app\" else []\n            from uuid import uuid4\n            name = \"incake-qa-\" + uuid4().hex\n            keychain = str(Path(d) / \"fixture.keychain-db\")\n            def security(*args):\n                subprocess.run([\"/usr/bin/security\", *args, keychain], check=True, timeout=10,\n                               stdout=subprocess.DEVNULL)\n\n            security(\"create-keychain\", \"-p\", uuid4().hex)\n            try:\n                security(\"add-generic-password\", \"-s\", name, \"-a\", name, \"-w\", \"synthetic\")\n                for mode, expected in [(\"control\", b\"found\"), (\"child\", b\"denied\")]:\n                    reply = subprocess.run(\n                        [sys.executable, \"-ISB\", str(Path(__file__).resolve()), *bundle_args,\n                         mode, str(f), str(server.getsockname()[1]), name, keychain],\n                        cwd=\"/\", env={}, stdout=subprocess.PIPE, timeout=10, check=True)\n                    if reply.stdout != expected:\n                        raise RuntimeError(\"missing isolation evidence\")\n            finally:\n                security(\"delete-keychain\")\n\n\ndef child(filename, port, name, keychain, *, control):\n    # Preload libraries and resolve the credential query before entering confinement.\n    import ctypes\n    name = name.encode()\n    security = ctypes.CDLL(\"/System/Library/Frameworks/Security.framework/Security\")\n    find = security.SecKeychainFindGenericPassword\n    find.restype = ctypes.c_int32\n    find.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_char_p, ctypes.c_uint32,\n                     ctypes.c_char_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]\n    key = ctypes.c_void_p()\n    item = ctypes.c_void_p()\n    def lookup():\n        status = security.SecKeychainOpen(os.fsencode(keychain), ctypes.byref(key))\n        if status or not key.value:\n            return status, None\n        return status, find(key, len(name), name, len(name), name, None, None, ctypes.byref(item))\n\n    if control:\n        if lookup() != (0, 0) or not item.value:\n            raise RuntimeError(\"synthetic keychain control failed\")\n        os.write(1, b\"found\")\n        os._exit(0)\n    csv_worker.lockdown()\n    for attempt in (lambda: os.open(filename, os.O_RDONLY), lambda: os.open(filename, os.O_WRONLY),\n                    lambda: os.stat(filename), lambda: socket.socket().connect((\"127.0.0.1\", port))):\n        try:\n            attempt()\n        except PermissionError:\n            continue\n        raise RuntimeError(\"unexpected access\")\n    opened, found = lookup()\n    print(\"fixture status\", opened, found, file=sys.stderr, flush=True)\n    if item.value or (opened == 0 and found not in (-25291, -34018, -25294)):\n        raise RuntimeError(\"credential access denial not established\")\n    os.write(1, b\"denied\")\n    os._exit(0)\n\n\nif __name__ == \"__main__\":\n    if sys.platform == \"linux\" and sys.argv[1:] == [\"--limits\"]:\n        check_limits()\n        sys.exit(0)\n    if sys.platform != \"darwin\":\n        raise RuntimeError(\"Mac required\")\n    if sys.argv[1:] and sys.argv[1] in (\"child\", \"control\"):\n        child(sys.argv[2], int(sys.argv[3]), sys.argv[4], sys.argv[5], control=sys.argv[1] == \"control\")\n    elif sys.argv[1:] == []:\n        if os.environ.get(\"RUNNER_ENVIRONMENT\") != \"github-hosted\":\n            raise RuntimeError(\"Run fixture checks on a disposable GitHub runner\")\n        if not csv_trials.available():\n            raise RuntimeError(\"isolated CSV trial failed\")\n        if len(csv_trials.directory()[\"formats\"]) != 180:\n            raise RuntimeError(\"unexpected catalog\")\n        check_denials()\n        check_limits()\n        print(\"Trial succeeded. File, network and credential checks passed.\")\n    else:\n        raise ValueError(\"unexpected arguments\")\n")
-          PY
+          set -euo pipefail
           python3 -ISB tools/check_csv_isolation.py
+          git clone --quiet --no-checkout https://github.com/firefly-iii/import-configurations.git "$RUNNER_TEMP/firefly"
+          git clone --quiet --no-checkout https://github.com/bank2ynab/bank2ynab.git "$RUNNER_TEMP/bank2ynab"
+          python3 -ISB tools/incake_upstream.py --firefly "$RUNNER_TEMP/firefly" --bank2ynab "$RUNNER_TEMP/bank2ynab" --verify-service --output "$RUNNER_TEMP/fixtures"
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      LEDGER_CORRECTION_OFFLINE: '1'
+      PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: b6b17e59723a616f040ea7efcf75b5f9e080ebfc
+          persist-credentials: false
+          submodules: false
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        with:
+          node-version: '24.18.1'
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
+        with:
+          python-version: '3.12'
+      - name: Build interface and run clean browser checks
+        id: browser
+        run: |
+          set -euo pipefail
+          npm --prefix web ci --ignore-scripts
+          npm --prefix web run build
+          export LEDGER_TEST_BROWSER="$(command -v google-chrome)"
+          node --test tests/frontend_statement_formats.test.mjs
+      - name: Verify statement and posting behavior
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          export LEDGER_DATA_HOME="$RUNNER_TEMP/test-home" LEDGER_ROOT="$RUNNER_TEMP/test-ledger"
+          export INCAKE_BATCH="$RUNNER_TEMP/batch"
+          python3 -m pip install -q -r requirements-test.txt ./vendor/china_bean_importers pandas==2.3.3
+          git clone --quiet --no-checkout https://github.com/firefly-iii/import-configurations.git "$RUNNER_TEMP/firefly"
+          git clone --quiet --no-checkout https://github.com/bank2ynab/bank2ynab.git "$RUNNER_TEMP/bank2ynab"
+          python3 -ISB tools/incake_upstream.py --firefly "$RUNNER_TEMP/firefly" --bank2ynab "$RUNNER_TEMP/bank2ynab" --output "$INCAKE_BATCH"
+          python3 -B - <<'PY'
+          from concurrent.futures import ThreadPoolExecutor
+          import json, subprocess, sys
+          from pathlib import Path
+          cases = json.loads(Path("core/adapters/csv_trials.json").read_bytes())["formats"]
+          assert len(cases) == 180
+          def verify(k):
+              names = ["tests/test_csv_trials.py::test_trial_and_closing["+f["format_id"]+"]" for f in cases[k::4]]
+              subprocess.run([sys.executable,"-m","pytest","-q","--tb=short","-p","no:cacheprovider","--maxfail=2",*names],check=True)
+          with ThreadPoolExecutor(4) as pool:
+              list(pool.map(verify, range(4)))
+          PY
+      - name: Check the API, synthetic card repayments, old catalogs and signed updates
+        if: ${{ !cancelled() }}
+        run: |
+          export LEDGER_DATA_HOME="$RUNNER_TEMP/test-home" LEDGER_ROOT="$RUNNER_TEMP/test-ledger"
+          python3 -m pytest -q --tb=short -k 'not trial_and_closing' tests/test_csv_service.py tests/test_csv_trials.py tests/test_csv_closing.py tests/test_statement_formats_http.py tests/test_format_store.py
