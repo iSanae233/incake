@@ -73,6 +73,15 @@ if manual_csv.template("en").decode("utf-8-sig").strip() != "Date,Description,Am
     raise RuntimeError("无法读取手记模板")
 formats = json.loads((app / "incake_connectors/catalog.json").read_bytes())["formats"]
 expected = {(f["id"], f["revision"], f["mapping_sha256"]) for f in formats}
+from core.adapters import csv_trials
+if not Path(csv_trials.__file__).resolve().is_relative_to(app.resolve()):
+    raise RuntimeError("试读目录模块未来自候选")
+trial_entries = csv_trials.directory()['formats']
+if not trial_entries or any("header" in f["template"]["layout"] or "product" in f["template"]
+                            for f in trial_entries):
+    raise RuntimeError("试读目录为空或包含未核实的表头、产品")
+if not csv_trials.available():
+    raise RuntimeError("受限 CSV 解析服务自检未通过")
 channels = community_statements.providers()
 if (not channels or len(channels) != len(formats) or
         {(p["format_id"], p["mapping_revision"], p["mapping_sha256"]) for p in channels} != expected):
@@ -191,6 +200,8 @@ def _program(text, name):
 
 def _runtime_file(path):
     parts = path.parts
+    if path.as_posix() == 'core/adapters/csv_trials.json':
+        return True
     if parts[0] in ('core', 'importers'):
         return path.suffix == '.py' or path == IMPORTER_LICENSE
     if parts[:2] == ('vendor', 'china_bean_importers'):
@@ -228,6 +239,8 @@ def copy_runtime(root, output, *, scripts, config, files):
         raise ValueError("发布副本需要空目录")
     tracked = _tracked(root, 'core', 'importers', 'scripts', 'vendor', 'config', *files)
     paths = {p for p in tracked if _runtime_file(p)}
+    if Path('core/adapters/csv_trials.py') in paths:
+        paths.add(Path('core/adapters/csv_trials.json'))
     paths.update(Path('scripts') / name for name in scripts)
     paths.update(Path('config') / name for name in config)
     paths.update(map(Path, files))

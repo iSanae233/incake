@@ -21,7 +21,7 @@ uv pip install --python "$py" --link-mode copy --target "$work/site" --only-bina
 "$py" -IB packaging/mac_release.py stage "$work/site" "$work/selected"
 "$py" -B packaging/_macos_runtime.py --python-prefix "$work/python" --site-packages "$work/selected" --output "$work/runtime" --check-native
 "$py" -IB tools/check_distribution_deps.py --root . --site-packages "$work/runtime/lib/python3.12/site-packages"
-"$py" -B packaging/mac_release.py build "$work/runtime" "$work/incake.app" 0.1.0-beta.3
+"$py" -B packaging/mac_release.py build "$work/runtime" "$work/incake.app" 0.1.0-beta.4
 ~~~
 
 The source inventory pins application inputs before building. Recreate the

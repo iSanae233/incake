@@ -15,7 +15,7 @@ from public_files import CONNECTORS, connector_payload, _source, _tracked
 
 ROOT = Path(__file__).resolve().parents[1]
 # Update only after manual privacy and rights review of all changed bytes.
-REVIEWED_MANIFEST = "004920402f23432ed0ceb53ff403235d9e4eda4d88c2cff4e21fb4c7628ccde9"
+REVIEWED_MANIFEST = "a88a2a15ac6c561f8536032ee4df3ade964bbe200cfca0d63dba2cd832285462"
 
 
 def selected_files(root):

@@ -224,11 +224,40 @@ def test_metadata_does_not_authorize_unreviewed_packages(sandbox, overrides):
     assert store.installed() == {}
 
 
+def test_mixed_protocol_offline_bundle_preserves_both_readers(sandbox, monkeypatch):
+    repo, _ = sandbox
+    simple = select(repo.publish())
+    timed = select(repo.publish(format_id="timed", date_style="YMD_HMS"))
+    assert [repo.entries[k[:2]]["protocol"] for k in (simple, timed)] == [1, 2]
+    payload = repo.bundle()
+    monkeypatch.setattr(store, "_SOURCE", store.Source(repo.source.root))
+    assert all(row["compatible"] for row in store.import_bundle(payload)["formats"])
+    for key in (simple, timed):
+        store.install(*key)
+    assert store.installed_revision(*simple[:2])
+    raw = store.installed_revision(*timed[:2])[1]
+    rows = b"Date,Description,Amount\n2026-12-31 23:59:59,Tea,-3.00\n"
+    assert check.parse(raw, rows, currency_hint="CAD")["transactions"][0]["booking_date"] == "2026-12-31"
+    assert not repo.calls
+
+
+def test_extended_dates_cannot_be_advertised_as_legacy(sandbox):
+    repo, _ = sandbox
+    before = prepared(repo)
+    store.install(*before)
+    bad = select(repo.publish(revision=2, protocol=1, date_style="D_MON_Y"))
+    store.refresh()
+    with pytest.raises(store.StoreError, match="incompatible"):
+        store.install(*bad)
+    assert store.installed_revision(*before[:2])
+    assert store.snapshot()["formats"][0]["installed_revision"] == 1
+
+
 def test_incompatible_current_version_does_not_replace_installed_format(sandbox):
     repo, _ = sandbox
     before = prepared(repo)
     store.install(*before)
-    unsupported = select(repo.publish(revision=2, protocol=2))
+    unsupported = select(repo.publish(revision=2, protocol=3))
     assert not store.refresh()["formats"][0]["compatible"]
     with pytest.raises(store.StoreError, match="incompatible"):
         store.install(*unsupported)
@@ -537,3 +566,26 @@ def test_rejected_first_install_does_not_change_the_active_set(sandbox, monkeypa
         store.install(*key)
     assert store.snapshot() == before
     assert not store.installed() and store.installed_revision(*key[:2]) is None
+
+
+def test_legacy_and_full_artifacts_share_one_signed_history(sandbox, tmp_path, monkeypatch):
+    from tools import format_release
+    import json
+    repo, now = sandbox
+    old = select(repo.publish(format_id='legacy-bank'))
+    new = select(repo.publish(format_id='timestamp-bank', date_style='YMD_HMS'))
+    out = tmp_path / 'candidate'
+    format_release.export(out, repo.files['catalog.json'], repo.packages(), root=repo.source.root, now=now[0])
+    legacy, full = [(out/name).read_bytes() for name in ('offline.json', 'offline-full.json')]
+    assert json.loads(legacy)['catalog'] == json.loads(full)['catalog']
+    with monkeypatch.context() as ctx:
+        ctx.setattr(wire, 'SUPPORTED_PROTOCOLS', (1,))
+        store.import_bundle(legacy)
+        store.install(*old)
+        with pytest.raises(wire.StoreError, match='incompatible'):
+            store.import_bundle(full)
+        assert store.installed_revision(*old[:2])
+    repo.online = False
+    store.import_bundle(full)
+    store.install(*new)
+    assert store.installed_revision(*new[:2])

@@ -49,3 +49,15 @@ THIRD_PARTY_NOTICES.txt contains the main notice collection.
 NATIVE-NOTICES.txt, PYTHON-BUILD-NOTICES.txt and THIRD_PARTY_EXPANDED.txt
 contain supplemental texts. SOURCE-LOCATIONS.txt lists upstream archives
 and checksums. Some archives cover build tools or optional components.
+
+## Trial layouts / 银行试读格式
+
+The separate data file `core/adapters/csv_trials.json` includes source paths,
+commits, modification notices and the original notices for two collections.
+Column positions, date rules and amount directions have been adapted for CSV
+preview. The adaptations retain the license of each source.
+
+- [Firefly III import configurations](https://github.com/firefly-iii/import-configurations/tree/cea1aa12a6ff5332b5f69a51f409eba5cd4b5135) © 2016 thegrumpydictator@gmail.com. The 87 adapted layouts are available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- [bank2ynab](https://github.com/bank2ynab/bank2ynab/blob/9f3b3e89ea3d559d6c8e132d21d59659d45b7e82/bank2ynab/data/bank2ynab.conf). The 93 adapted layouts retain the MIT notice included in the data file.
+
+试读格式对上游列位置、日期规则和金额方向做了转换。每份格式沿用来源许可，详情中可离线查看原始声明。

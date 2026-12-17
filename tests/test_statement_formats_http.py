@@ -84,6 +84,29 @@ def test_catalog_trial_install_update_offline_and_stop(tmp_path, bank):
     assert community_statements.stored(tmp_path,SECOND)[first]==latest
 
 
+def test_signed_date_upgrade_keeps_prior_month_and_reader(tmp_path, bank):
+    from core.adapters import community_catalog
+    client = client_for(tmp_path)
+    account = add(client, "first")["account_id"]
+    old = bank.publish()
+    post(client, "refresh")
+    preview = link(client, account, old, FIRST)
+    link(client, account, old, FIRST, token=preview["preview_token"])
+    new = bank.publish(revision=2, date_style="YMD_HMS")
+    directory = post(client, "refresh")
+    assert directory["formats"][0]["compatible"]
+    prior = next(a["binding"] for a in directory["accounts"] if a["account_id"] == account)
+    data = b"Date,Description,Change\n2026-09-01 00:00:00,Tea,-1.25\n"
+    view = link(client, account, new, SECOND, prior, content=data)
+    link(client, account, new, SECOND, prior, view["preview_token"], content=data)
+    bank.online = False
+    for month, revision, reader in [(FIRST, 1, 2), (SECOND, 2, 3)]:
+        stored = community_statements.stored(tmp_path, month)[account]
+        assert stored["mapping_revision"] == revision
+        meta, _ = community_statements._pinned(stored)
+        assert community_catalog.reader_version(meta) == reader
+
+
 def test_offline_directory_is_not_an_implicit_install(tmp_path,bank):
     c=client_for(tmp_path)
     item=bank.publish()

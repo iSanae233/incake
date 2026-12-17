@@ -4,9 +4,11 @@
 
 incake 是一款在 Mac 上本地运行的开源个人记账软件。你可以在同一本账里管理多币种存款、证券和加密资产，按月核对账户并生成财务报表。
 
-[**下载 Mac 版**](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.3/incake-0.1.0-beta.3-macos-arm64.zip)　[安装指南](docs/install.md)　[快速上手](#快速上手)　[功能模块](#功能模块)　[官网](https://incake.app/)　[English](docs/README.en.md)
+[**下载 Mac 版**](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4/incake-0.1.0-beta.4-macos-arm64.zip)　[安装指南](docs/install.md)　[快速上手](#快速上手)　[功能模块](#功能模块)　[官网](https://incake.app/)　[English](docs/README.en.md)
 
-Apple 芯片 Mac　0.1.0-beta.3
+Apple 芯片 Mac　0.1.0-beta.4
+
+**银行账单试读**　在「账户 → 账单格式 → 试读其他银行格式」中搜索 180 份 CSV 导出格式。选择一份单账户、单币种的文件，核对日期、金额方向和收支合计。试读不会关联账户或记账。
 
 ## 支持的账户与数据来源
 

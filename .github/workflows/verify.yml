@@ -7,7 +7,7 @@ permissions:
 jobs:
   verify:
     runs-on: macos-15
-    timeout-minutes: 20
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -21,3 +21,66 @@ jobs:
           set -euo pipefail
           test "$(uname -m)" = arm64
           python3 -ISB tools/check_csv_isolation.py
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        with:
+          node-version: '24.18.1'
+      - name: Build and test the statement dialog
+        run: |
+          set -euo pipefail
+          npm --prefix web ci --ignore-scripts
+          npm --prefix web run build
+          export LEDGER_TEST_BROWSER="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+          node --test tests/frontend_statement_formats.test.mjs
+      - name: Verify both pinned upstream data sets and replay synthetic ledgers
+        env:
+          LEDGER_CORRECTION_OFFLINE: '1'
+          PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          set -euo pipefail
+          export LEDGER_DATA_HOME="$RUNNER_TEMP/test-home" LEDGER_ROOT="$RUNNER_TEMP/test-ledger"
+          export INCAKE_BATCH="$RUNNER_TEMP/batch"
+          git clone --quiet --no-checkout https://github.com/firefly-iii/import-configurations.git "$RUNNER_TEMP/firefly"
+          git clone --quiet --no-checkout https://github.com/bank2ynab/bank2ynab.git "$RUNNER_TEMP/bank2ynab"
+          python3 -ISB tools/incake_upstream.py --firefly "$RUNNER_TEMP/firefly" --bank2ynab "$RUNNER_TEMP/bank2ynab" --verify-service --output "$INCAKE_BATCH"
+          python3 -m pip install -q -r requirements-test.txt ./vendor/china_bean_importers pandas==2.3.3
+          python3 -m pytest -q tests/test_csv_service.py tests/test_csv_trials.py tests/test_csv_closing.py tests/test_statement_formats_http.py tests/test_format_store.py --junitxml="$RUNNER_TEMP/tests.xml"
+          python3 -ISB -c 'import sys, xml.etree.ElementTree as ET; tests=ET.parse(sys.argv[1]).findall(".//testcase"); assert len([t for t in tests if t.get("name","").startswith("test_trial_and_closing[")])==180 and all(t.find("skipped") is None for t in tests)' "$RUNNER_TEMP/tests.xml"
+      - name: Use the verified, unchanged runtime and rebuild the signed app from this commit
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --fail --location --silent --show-error --retry 3 https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.3/incake-0.1.0-beta.3-macos-arm64.zip -o previous.zip
+          echo "315a6ff79432e2407ca2b07ce682f82db7639c221c688a4514ad181d23c0d05d  previous.zip" | shasum -a 256 -c -
+          ditto -x -k previous.zip previous
+          codesign --verify --strict --deep previous/incake.app
+          runtime="$RUNNER_TEMP/previous/incake.app/Contents/Resources/runtime"
+          cd "$GITHUB_WORKSPACE"
+          out="$RUNNER_TEMP/build"
+          mkdir -p "$out" "$RUNNER_TEMP/assets"
+          "$runtime/bin/python3.12" -IB packaging/mac_release.py build "$runtime" "$out/incake.app" 0.1.0-beta.4 --release
+          git archive --format=zip --prefix=incake-0.1.0-beta.4/ "$GITHUB_SHA" -o "$RUNNER_TEMP/assets/incake-0.1.0-beta.4-source.zip"
+          cd "$out"
+          ditto -c -k --keepParent --norsrc incake.app "$RUNNER_TEMP/assets/incake-0.1.0-beta.4-macos-arm64.zip"
+          cd "$RUNNER_TEMP/assets"
+          ditto -x -k incake-0.1.0-beta.4-macos-arm64.zip "$RUNNER_TEMP/unpacked"
+          app="$RUNNER_TEMP/unpacked/incake.app"
+          codesign --verify --strict --deep "$app"
+          diff -qr "$out/incake.app" "$app"
+          home="$RUNNER_TEMP/synthetic-home"
+          mkdir "$home"
+          for version in "$RUNNER_TEMP/previous/incake.app" "$app" "$RUNNER_TEMP/previous/incake.app"; do
+            HOME="$home" "$version/Contents/MacOS/Ledger" --check
+          done
+          cd "$app/Contents/Resources"
+          runtime/bin/python3.12 -ISB -c 'import sys; sys.path.insert(0,"app"); from core.adapters import csv_trials; assert csv_trials.available() and len(csv_trials.directory()["formats"])==180'
+          cd "$RUNNER_TEMP/assets"
+          shasum -a 256 *.zip > SHA256SUMS
+          shasum -a 256 -c SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: incake-0.1.0-beta.4-verified
+          path: ${{ runner.temp }}/assets/
+          if-no-files-found: error
+          retention-days: 7

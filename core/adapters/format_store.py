@@ -158,7 +158,7 @@ class _State:
         require(item_pin(item)[2] == checksum, "conflict")
         require(not item["withdrawn"], "withdrawn")
         require(item is self.catalog.latest[slug], "stale")
-        require(item["protocol"] == wire.PROTOCOL, "incompatible")
+        require(item["protocol"] in wire.SUPPORTED_PROTOCOLS, "incompatible")
         return item
 
     def cached(self, item):
@@ -228,11 +228,11 @@ def _snapshot(state, status=None):
         row = {**item["row"], "installed_revision": selected if installed_hash else None,
                "installed_mapping_sha256": installed_hash,
                "installed_withdrawn": bool(active and active["withdrawn"]),
-               "compatible": item["protocol"] == wire.PROTOCOL, "withdrawn": item["withdrawn"],
+               "compatible": item["protocol"] in wire.SUPPORTED_PROTOCOLS, "withdrawn": item["withdrawn"],
                "changes": item["changes"], "guide": item["guide"]}
         if installed_hash:
             row["installed_format"] = {
-                **active["row"], "compatible": active["protocol"] == wire.PROTOCOL,
+                **active["row"], "compatible": active["protocol"] in wire.SUPPORTED_PROTOCOLS,
                 "changes": active["changes"], "guide": active["guide"], "withdrawn": active["withdrawn"]}
         rows.append(row)
     revision = digest(canonical([catalog.signed["sequence"], rows]))
@@ -257,7 +257,7 @@ def _prior(state, slug, revision):
     if (slug, revision) not in state.history:
         return None
     item = state.catalog.entries[slug, revision]
-    if item["withdrawn"] or item["protocol"] != wire.PROTOCOL:
+    if item["withdrawn"] or item["protocol"] not in wire.SUPPORTED_PROTOCOLS:
         return None
     raw = state.cached(item)
     return (item["row"], raw) if raw is not None else None

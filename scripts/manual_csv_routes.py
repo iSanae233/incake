@@ -11,7 +11,7 @@ from core.domain.manual_entries import EntryError
 
 def _adapter():
     try:
-        from incake_connectors import manual_csv
+        from core.adapters.csv_service import Manual as manual_csv
     except ImportError:
         raise CorrectionError("当前版本未安装手工 CSV 读取器。", code="manual_csv_unavailable", status=503) from None
     return manual_csv

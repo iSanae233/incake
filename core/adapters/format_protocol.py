@@ -12,7 +12,7 @@ CATALOG_LIMIT = 2 * 1024 * 1024
 PACKAGE_LIMIT = 16384
 BUNDLE_LIMIT = 32 * 1024 * 1024
 LIFETIME = 31 * 86400
-PROTOCOL = 1
+SUPPORTED_PROTOCOLS = (1, 2)
 CATALOG_DOMAIN = b"incake.csv.catalog.v1\0"
 ROTATION_DOMAIN = b"incake.csv.rotation.v1\0"
 
@@ -147,17 +147,29 @@ def validate_item(item):
     return key
 
 
+def _definition(raw):
+    from core.adapters.csv_service import public_definition
+    try:
+        return public_definition(raw)
+    except ValueError as error:
+        raise StoreError("service_unavailable" if str(error) == "service_unavailable"
+                         else "invalid_mapping") from None
+
+
+def mapping_protocol(raw):
+    return _definition(raw)["date_protocol"]
+
+
 def verify_package(item, raw):
-    from incake_connectors import institutions
-    require(item["protocol"] == PROTOCOL, "incompatible")
+    require(item["protocol"] in SUPPORTED_PROTOCOLS, "incompatible")
     require(type(raw) is bytes and len(raw) == item["length"], "length")
     key, revision, checksum = item_pin(item)
     require(digest(raw) == checksum, "digest")
-    try:
-        return institutions.read_pinned(raw, format_id=key, revision=revision,
-                                        mapping_sha256=checksum, product=item["row"]["product"])
-    except (ValueError, TypeError, RecursionError, OverflowError):
-        raise StoreError("invalid_mapping") from None
+    meta = _definition(raw)
+    require(item["protocol"] == meta["date_protocol"], "incompatible")
+    require((key, revision, item["row"]["product"]) ==
+            (meta["id"], meta["revision"], meta["product"]), "invalid_mapping")
+    return raw
 
 
 @dataclass(frozen=True)

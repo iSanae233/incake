@@ -84,31 +84,17 @@ def index():
     return {**{key: _entry(item) for key, (item, _) in _external().items()}, **bundled}
 
 
-@lru_cache(maxsize=512)
-def _definition(raw):
-    from incake_connectors.check import mapping
-    m = mapping(raw)
-    columns = m['columns']
-    # A positional draft can otherwise silently skip explicit account or
-    # settlement evidence. Never infer ownership from a counterparty field.
-    header = m.get('layout', {}).get('header') or []
-    unverified = False
-    for index, name in enumerate(header):
-        label = re.sub(r'[\s_-]', '', name.casefold())
-        if label in {'account', 'accountnumber', 'accountid', 'iban', '账号', '本方账号', '本方账户', '卡号'}:
-            unverified |= index not in (columns.get('identity'), columns.get('identity_check'))
-        if label in {'currency', 'currencycode', 'settlementcurrency', 'accountcurrency', '币种', '结算币种', '账户币种'}:
-            unverified |= index != columns.get('currency')
-    return dict(id=m['id'], revision=m['revision'], product=m.get('product', 'deposit'),
-                unverified_scope=unverified,
-                identity_required='identity' in columns, currency_required='currency' not in columns,
-                secondary_identity='identity_check' in columns, positional='layout' in m)
+def _definition(raw, *, public=False, binding_id=None):
+    from core.adapters import csv_service
+    if public:
+        return csv_service.public_definition(raw)
+    return csv_service.bound_definition(raw, binding_id)
 
 
-def describe(row, raw):
+def describe(row, raw, *, public=True, binding_id=None):
     if sha256(raw).hexdigest() != row['mapping_sha256']:
         raise ValueError('definition mismatch')
-    meta = _definition(raw)
+    meta = _definition(raw, public=public, binding_id=binding_id)
     if meta['id'] != row['id'] or meta['revision'] != row['revision']:
         raise ValueError('mapping does not match catalog entry')
     return {**row, **meta}
@@ -139,6 +125,8 @@ def verified_revision(provider, revision):
 
 
 def reader_version(meta):
+    if meta.get('date_protocol') == 2:
+        return 3
     # The original, named-column deposit contract keeps its integer manifests.
     return READER + int(meta.get('local_mapping') or meta['product'] != 'deposit' or not meta['identity_required']
                         or meta['currency_required'] or meta['positional'])
@@ -178,8 +166,8 @@ def providers():
                 continue
     for key, row in bundled.items():
         try:
-
-
+            # The descriptor cache contains no account data. Actual admissions
+            # verify the raw mapping every time, even on a cache hit here.
             result.append(_capabilities(ROOT, key, row['revision'], row['mapping_sha256'],
                                         row['name'], row['name_en']))
         except (KeyError, ValueError, TypeError, OSError, RuntimeError, ImportError):

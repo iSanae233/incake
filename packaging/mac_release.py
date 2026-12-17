@@ -71,7 +71,16 @@ def build(runtime, output, version, *, release=False):
     make_icon = build_macos.build_icon
 
     def resources(dest):
-        make_icon(dest)
+        # Distributions may reuse the exact icon from the verified beta 3 runtime.
+        icon = runtime.parent / "incake.icns"
+        if (not icon.is_symlink() and icon.is_file()
+                and sha256(icon.read_bytes()).hexdigest() ==
+                "302577e7e2e2f231d20f4c4150a67a541afb9fafe0318a3fa55cf0d721922674"
+                and sha256((HERE / "ledger-mac-icon.svg").read_bytes()).hexdigest() ==
+                "4efb8aeb89856366310b1964d84fd9ce350adb89bd470eae08f98162f0edfe25"):
+            shutil.copyfile(icon, dest / "incake.icns")
+        else:
+            make_icon(dest)
         folder = dest / "ThirdParty"
         folder.mkdir()
         for path, target in [

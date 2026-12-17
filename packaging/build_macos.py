@@ -1,5 +1,6 @@
 """Build a bound Mac app or an isolated first-run candidate with offline Python."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -16,6 +17,18 @@ import build_portable
 from _macos_runtime import SYSTEM_PATH, inspect_tree, overlaps, verify_bound_runtime, verify_runtime
 from macos_launcher import (BOUND_HOME, STANDALONE_HOME, STANDALONE_MODE, STANDALONE_PYTHON,
                             candidate_home, check_home_location)
+
+
+def stamp_csv_service(resources, version):
+    root = resources / "app"
+    if not (root / "core/adapters/csv_service.py").is_file():
+        return
+    digest = hashlib.sha256()
+    for name in ("core/adapters/csv_worker.py", "incake_connectors/__init__.py", "incake_connectors/check.py",
+                 "incake_connectors/manual_csv.py"):
+        digest.update(hashlib.sha256((root / name).read_bytes()).digest())
+    (resources / "csv-service.json").write_text(json.dumps(
+        dict(version=version, sha256=digest.hexdigest(), ipc=1)), encoding="utf-8")
 
 
 def build_icon(resources):
@@ -103,11 +116,11 @@ def assemble(output, binding, identifier, runner, *, runtime_dir=None):
     else:
         runtime = resources / "runtime"
         inspect_tree(runtime_dir, copy_to=runtime)
-        verify_runtime(runtime, app, Path(__file__).resolve().parent)
-    if build_portable.scan_ledger_data(app) or build_portable.scan_leaks(app):
-        raise ValueError("发布副本的数据隔离检查失败。")
+    if runtime_dir is not None and ((app / "demo").exists() or build_portable.scan_leaks(app)):
+        raise ValueError("演示数据生成前的源码检查失败。")
     shutil.copyfile(Path(__file__).with_name("macos_launcher.py"), resources / "launch.py")
     build_icon(resources)
+    stamp_csv_service(resources, version)
     (resources / "installation.json").write_text(json.dumps(binding, ensure_ascii=False), encoding="utf-8")
     with (contents / "Info.plist").open("xb") as f:
         plistlib.dump(dict(CFBundlePackageType="APPL", CFBundleExecutable="Ledger",
@@ -132,6 +145,14 @@ def assemble(output, binding, identifier, runner, *, runtime_dir=None):
         + ('' if standalone else resources_line)
         + f'exec {exec_prefix}"$python" -I -B -X utf8 "$resources/launch.py" "$@"\n', encoding="utf-8")
     executable.chmod(0o755)
+    if standalone:
+        # The connector probe now checks the signed host. It subsequently adds
+        # the synthetic demo book, so seal the final tree a second time below.
+        subprocess.run(["/usr/bin/codesign", "--force", "--sign", "-", "--timestamp=none", str(output)], check=True)
+        verify_runtime(runtime, app, Path(__file__).resolve().parent)
+    # The public inventory includes the generated example and its closed reports.
+    if build_portable.scan_ledger_data(app) or build_portable.scan_leaks(app):
+        raise ValueError("发布副本的数据隔离检查失败。")
     subprocess.run(["/usr/bin/codesign", "--force", "--sign", "-", "--timestamp=none", str(output)], check=True)
     subprocess.run(["/usr/bin/codesign", "--verify", "--strict", *(["--deep"] if standalone else []),
                     str(output)], check=True)

@@ -353,16 +353,11 @@ def _pinned(item):
         raise ValueError()
     mapping = item['mapping'].encode('utf-8')
     if item.get('managed_binding'):
-        try:
-            from incake_connectors import institutions
-        except ImportError:
-            # Builds before the institutional catalogue still verify the stored bytes below.
-            pass
-        else:
-            institutions.read_pinned(mapping, format_id=item['format_id'], revision=item['mapping_revision'],
-                                     mapping_sha256=item['mapping_sha256'], product=item['product'])
+        from incake_connectors import institutions
+        institutions._proof(item['format_id'], item['mapping_revision'], item['mapping_sha256'])
     meta = describe(dict(id=item['format_id'], revision=item['mapping_revision'],
-                         mapping_sha256=item['mapping_sha256']), mapping)
+                         mapping_sha256=item['mapping_sha256']), mapping,
+                    public=item['provider'] != catalog.LOCAL, binding_id=item.get('binding_id'))
     if (item['product'] != meta['product'] or meta['identity_required'] != (item['identity_digest'] is not None)
             or meta['currency_required'] != (item['currency_source'] == 'selected')):
         raise ValueError()
@@ -506,7 +501,7 @@ def bindings(root, month):
             continue
         if not record and b.get('managed_binding'):
             continue
-
+        # Resolve a retained historical owner against its actual lifetime, not today's close flag.
         at_month, chart = row, declared
         if record and record.get('closed_date') and row['status'] == 'closed' and b['account'] in declared:
             at_month = {**row, 'status': 'active'}
@@ -581,13 +576,14 @@ def _parse(meta, raw, data, currency, *, review=False):
     if reason and not review:
         raise StatementError(reason)
     try:
-        from incake_connectors.check import parse
-        return parse(raw, data, currency_hint=currency)
+        from core.adapters.csv_service import parse
+        return parse(raw, data, currency_hint=currency, identity_required=meta['identity_required'])
     except (ValueError, ImportError, OverflowError, ArithmeticError) as exc:
         # Only fixed codes and logical row numbers may cross the boundary.
         match = re.fullmatch(r'([a-z_]+)(?: \(row ([0-9]+)\))?', str(exc))
         code, row = match.groups() if match else ('', None)
-        problem = {'mixed_scope':'含多个账户或币种', 'balance':'期初、流水和期末余额不平',
+        problem = {'service_unavailable':'无法启动受限解析服务，请检查应用安装',
+                   'mixed_scope':'含多个账户或币种', 'balance':'期初、流水和期末余额不平',
                    'balance_chain':'相邻账期余额不衔接', 'date':'日期无效', 'amount':'金额无效',
                    'direction':'收支方向不明确', 'header':'列名与所选格式不匹配',
                    'identity':'本方账户标识无效', 'currency_required':'请选择结算币种',

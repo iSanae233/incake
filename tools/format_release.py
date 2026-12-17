@@ -30,7 +30,7 @@ def rotate(previous, new, rotations):
 
 
 def entry(row, raw, *, changes, guide):
-    item = dict(row=deepcopy(row), length=len(raw), protocol=wire.PROTOCOL,
+    item = dict(row=deepcopy(row), length=len(raw), protocol=wire.mapping_protocol(raw),
                 changes=changes, guide=guide, withdrawn=False)
     wire.validate_item(item)
     wire.verify_package(item, raw)
@@ -52,7 +52,7 @@ def bundle(catalog_bytes, packages, *, root, now=None):
     catalog = wire.verify_catalog(catalog_bytes, root)
     catalog.fresh(int(time.time()) if now is None else now)
     selected = {wire.package_path(item): item for item in catalog.latest.values()
-                if not item["withdrawn"] and item["protocol"] == wire.PROTOCOL}
+                if not item["withdrawn"] and item["protocol"] in wire.SUPPORTED_PROTOCOLS}
     values = {}
     for location, raw in packages.items():
         wire.require(location in selected, "invalid_bundle")
@@ -63,12 +63,25 @@ def bundle(catalog_bytes, packages, *, root, now=None):
     return data
 
 
+def offline_files(catalog_bytes, packages, *, root, now=None):
+    """Same complete signed history, only the set of included payloads differs."""
+    full = bundle(catalog_bytes, packages, root=root, now=now)
+    catalog = wire.verify_catalog(catalog_bytes, root)
+    legacy = {wire.package_path(i) for i in catalog.latest.values()
+              if not i["withdrawn"] and i["protocol"] == 1}
+    if packages.keys() <= legacy:
+        return {"offline.json": full}
+    old = {path: data for path, data in packages.items() if path in legacy}
+    return {"offline.json": bundle(catalog_bytes, old, root=root, now=now),
+            "offline-full.json": full}
+
+
 def export(directory, catalog_bytes, packages, *, root, now=None, previous=None):
     catalog = wire.verify_catalog(catalog_bytes, root)
     enabled = {wire.package_path(item): item for item in catalog.latest.values()
                if not item["withdrawn"]}
     wire.require(set(enabled) == set(packages), "incomplete_release")
-    data = bundle(catalog_bytes, packages, root=root, now=now)
+    bundles = offline_files(catalog_bytes, packages, root=root, now=now)
     directory = Path(directory)
     wire.require(not os.path.lexists(directory), "output_exists")
     staging = Path(tempfile.mkdtemp(dir=directory.parent, prefix=".incake-release-"))
@@ -87,7 +100,8 @@ def export(directory, catalog_bytes, packages, *, root, now=None, previous=None)
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(historical)
         (staging / "catalog.json").write_bytes(catalog_bytes)
-        (staging / "offline.json").write_bytes(data)
+        for name, data in bundles.items():
+            (staging / name).write_bytes(data)
         wire.require(not os.path.lexists(directory), "output_exists")
         staging.rename(directory)
     finally:
@@ -121,7 +135,7 @@ class SyntheticRepository:
         self.key = new
 
     def publish(self, revision=None, *, withdraw=False, format_id="spruce-deposit",
-                product="deposit", ttl=604800, protocol=1):
+                product="deposit", ttl=604800, protocol=None, date_style="YMD"):
         latest = max((r for name, r in self.entries if name == format_id), default=1)
         version = latest if revision is None else revision
         releases = deepcopy(self.entries)
@@ -130,7 +144,7 @@ class SyntheticRepository:
         else:
             card = product == "credit_card"
             mapping = dict(id=format_id, revision=version, product=product, encoding="utf-8-sig",
-                           delimiter=",", date="YMD", decimal=".",
+                           delimiter=",", date=date_style, decimal=".",
                            columns=dict(booking_date="Date", description="Description",
                                         delta="Amount" if version == 1 else "Change"))
             raw = wire.canonical(mapping)
@@ -142,7 +156,8 @@ class SyntheticRepository:
                        posting_verified=True, distribution_reviewed=True)
             item = entry(row, raw, changes="初版" if version == 1 else "金额列改为 Change",
                          guide="导出单一账户的 CSV 明细")
-            item["protocol"] = protocol
+            if protocol is not None:
+                item["protocol"] = protocol
             releases[format_id, version] = item
             self.files[wire.package_path(item)] = raw
         now = self.clock()

@@ -4,9 +4,11 @@
 
 incake is an open-source personal finance app that runs locally on your Mac. Track cash, securities and crypto across currencies, reconcile accounts each month and prepare financial statements from one ledger.
 
-[**Download for Mac**](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.3/incake-0.1.0-beta.3-macos-arm64.zip)　[Installation](install.md#english)　[Quick start](#quick-start)　[Module guide](#module-guide)　[Website](https://incake.app/)　[中文](../README.md)
+[**Download for Mac**](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4/incake-0.1.0-beta.4-macos-arm64.zip)　[Installation](install.md#english)　[Quick start](#quick-start)　[Module guide](#module-guide)　[Website](https://incake.app/)　[中文](../README.md)
 
-Apple Silicon　0.1.0-beta.3
+Apple Silicon　0.1.0-beta.4
+
+**Try a bank export.** Open Accounts → Statement formats → Try other bank formats to search 180 CSV layouts. Use a file for one account and one currency. Check dates, signs and totals against your statement. Trials do not link accounts or post entries.
 
 ## Accounts and data sources
 

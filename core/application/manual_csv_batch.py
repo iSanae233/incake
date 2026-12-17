@@ -221,6 +221,8 @@ def process(root, bindings, adapter, store, data, form, values, *, confirm):
     try:
         facts=adapter.parse(data,currency=currency,product=product)
     except adapter.Invalid as exc:
+        if exc.code == 'service_unavailable':
+            raise CorrectionError('受限解析服务不可用，请检查应用安装。', 'file', exc.code, status=503) from None
         raise CorrectionError('请核对模板表头、日期、摘要和金额。','file',exc.code,row=exc.row) from None
     items=facts['transactions']
     if not 1<=len(items)<=100:

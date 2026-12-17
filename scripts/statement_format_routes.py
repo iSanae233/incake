@@ -14,6 +14,7 @@ ERRORS = {
     'expired': '请刷新目录后再安装。',
     'stale': '格式已更新，请重新选择。',
     'withdrawn': '此版本已撤回，请选择其他版本。',
+    'service_unavailable': '受限解析服务不可用，请检查应用安装。',
     'incompatible': '此格式需要新版 incake。',
     'size': '文件超过大小限制。',
     'storage': '格式未保存，请检查磁盘空间和权限。',
@@ -23,9 +24,9 @@ ERRORS = {
 
 
 def register(bp, get_root, workspace, recheck, guard, demo, wallet_error):
-    def route(action=''):
+    def route(action='', *, method=None):
         def decorate(handler):
-            @bp.route('/statement-formats' + action, methods=['POST' if action else 'GET'])
+            @bp.route('/statement-formats' + action, methods=[method or ('POST' if action else 'GET')])
             @wraps(handler)
             def invoke():
                 if demo():
@@ -70,6 +71,21 @@ def register(bp, get_root, workspace, recheck, guard, demo, wallet_error):
         if set(request.files) != {'file'} or len(request.files.getlist('file')) != 1:
             raise WalletError('请选择一个文件。', 'file')
         return request.files['file'].stream.read(limit + 1)
+
+    @route('/trials', method='GET')
+    def statement_trial_directory(root, services):
+        return jsonify(formats.trial_directory())
+
+    @route('/trial-preview')
+    def trial_preview(root, services):
+        data = file_bytes(4 * 1024 * 1024)
+        if any(len(fields) != 1 for _, fields in request.form.lists()):
+            raise WalletError('请核对提交内容。', 'file')
+        if conflict := recheck():
+            return conflict
+        result = jsonify(formats.trial_preview(request.form.to_dict(), data))
+        result.cache_control.no_store = True
+        return result
 
     @route('/import')
     def import_statement_formats(root, services):

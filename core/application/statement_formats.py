@@ -7,7 +7,7 @@ import secrets
 
 from core import account_identity, community_statements as statements, n26_binding, workspaces
 from core.account_declarations import list_accounts
-from core.adapters import community_catalog as catalog, format_store
+from core.adapters import community_catalog as catalog, csv_trials, format_store
 from core.adapters.legacy_read_identity import root_key
 from core.application import managed_accounts, statement_sources as sources
 from core.contracts.errors import WalletError
@@ -22,6 +22,45 @@ _KEY = secrets.token_bytes(32)
 _SELECTION = {'format_id', 'revision', 'mapping_sha256'}
 _LIMIT = 4 * 1024 * 1024
 _STALE = '账户或账单格式已变化，请重新试读。'
+
+
+def trial_directory():
+    try:
+        catalog = csv_trials.directory()
+    except ValueError:
+        raise WalletError('试读目录缺失或损坏，请检查应用安装。', status=409) from None
+    return dict(catalog, ready=csv_trials.available())
+
+
+def trial_preview(form, data):
+    try:
+        facts = csv_trials.read(form, data)
+    except ValueError as exc:
+        code, _, position = str(exc).partition(' ')
+        message = {
+            'catalog': '请检查应用安装。',
+            'stale': '试读目录已变化，请重新选择。',
+            'options': '请核对试读选项。',
+            'evidence': '请先核对指定的列。',
+            'service_unavailable': '受限解析服务不可用，请检查应用安装。',
+            'currency': '请核对三位大写币种代码。',
+            'mixed_scope': '文件包含多个账户或币种，请分别导出。',
+            'input_size': '文件不能超过 4 MB。',
+            'column_count': '列数不符，请核对导出格式。',
+            'header': '表头不符，请核对导出格式。',
+            'layout_header': '表头中存在空列名、重复列名或无效字符。',
+            'unexpected_record': '表头或页尾可能包含交易，请核对导出格式。',
+            'date': '日期与示例不符。',
+            'encoding': '请核对文件编码。',
+            'amount': '请检查金额和小数点。',
+        }.get(code, '无法按此格式读取，请检查列顺序、日期和金额。')
+        if match := re.fullmatch(r'\(row ([1-9][0-9]{0,5})\)', position):
+            message = f'第 {match[1]} 条记录，{message}'
+        raise WalletError(message, 'file') from None
+    rows = facts['transactions']
+    return dict(currency=facts['currency'], count=len(rows), observed=facts['coverage']['observed'],
+                sample=[{key:r[key] for key in ('row', 'booking_date', 'account_delta')} for r in rows[:5]],
+                **statements._flow_totals(facts))
 
 
 def selection(body):

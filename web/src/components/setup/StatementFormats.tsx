@@ -14,6 +14,7 @@ import { FilterSelect } from '../layout/FilterSelect'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../ui/dialog'
+import { TrialFormats } from './TrialFormats'
 import { FormatTrial, StopFormat, exportLabel, formatLabel, productLabel, targetLabel } from './FormatTrial'
 
 type Props = {
@@ -30,7 +31,7 @@ type Props = {
   initial?: 'pending' | 'stop' | 'check' | 'update'
   returnMonth?: string
 }
-type Stage = 'browse' | 'detail' | 'remove' | 'stop'
+type Stage = 'browse' | 'trials' | 'detail' | 'remove' | 'stop'
 type Tab = 'all' | 'installed' | 'updates'
 type Done = { month: string; href: string | null; stop: boolean }
 
@@ -161,6 +162,9 @@ function FormatPanel({ mode, product, accountId, onSelect, scope, disabled, init
     setFailure('')
     setFeedback('')
   }
+  if (stage === 'trials') return <TrialFormats initial={search} back={browse} disabled={!!disabled}/>
+  const trials = <Button type="button" size="sm" variant="outline" disabled={locked}
+    onClick={() => setStage('trials')}>{t('试读其他银行格式', 'Try other bank formats')}</Button>
   const title = done ? t('账单格式', 'Statement formats') : stage === 'stop'
     ? t('停用自动导入', 'Stop automatic import') : stage === 'remove'
       ? t('移除本机格式', 'Remove local format') : stage === 'detail'
@@ -275,7 +279,7 @@ function FormatPanel({ mode, product, accountId, onSelect, scope, disabled, init
         {!done.stop && !returnMonth && done.href && <Button type="button" onClick={() => finish(done.href!)}>
           {t('去导入账单', 'Import statements')}</Button>}
       </div>
-    </div> : !data ? (error ? <>{manual}{offlineImport}</> : <p role="status" className="m-0">{t('正在读取…', 'Loading…')}</p>)
+    </div> : !data ? (error ? <>{trials}{manual}{offlineImport}</> : <p role="status" className="m-0">{t('正在读取…', 'Loading…')}</p>)
       : stage === 'stop' ? <>
         {target?.binding && !target.binding.stop_month
           ? <StopFormat key={target.binding.revision} account={target} disabled={Boolean(locked || error)} run={run}
@@ -298,6 +302,7 @@ function FormatPanel({ mode, product, accountId, onSelect, scope, disabled, init
             className="w-auto max-w-full" value={kind} onChange={value => setKind(value === 'deposit' || value === 'credit_card' ? value : '')}
             items={(['deposit', 'credit_card'] as const).map(value => ({ value, label:productLabel(value,t) }))}/>}
         </div>
+        <div>{trials}</div>
         {unavailable && !failure && <p role="status" className="m-0 text-sm text-warn">{unavailable}</p>}
         {matches.length ? <ul className="m-0 grid min-w-0 list-none gap-2 p-0">
           {matches.map(f => <li key={formatKey(f)} className="min-w-0">
