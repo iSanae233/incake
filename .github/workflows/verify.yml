@@ -32,7 +32,7 @@ jobs:
           s=s.replace('i < 5;', 'i < 1;').replace('for (int i = 0; i < 1; ++i) base = base.URLByDeletingLastPathComponent;', 'base = [base URLByAppendingPathComponent:@"Contents"];')
           p.write_text(s)
           p=Path("packaging/mac_xpc.py")
-          p.write_text(p.read_text().replace("if reader:\\n                info", "if reader:\\n                import shutil\\n                shutil.copytree(contents/'Resources',bundle/'Contents/Resources')\\n                info"))
+          p.write_text(p.read_text().replace("if reader:\n                info", "if reader:\n                import shutil\n                shutil.copytree(contents/'Resources',bundle/'Contents/Resources')\n                info"))
           p=Path("packaging/csv_xpc.m")
           m=Path("packaging/mac-source-sha256.json")
           d=json.loads(m.read_text())
@@ -41,6 +41,7 @@ jobs:
           m.write_text(json.dumps(d))
           PY
           python3 -ISB tools/prepare_csv_xpc.py
+          find build/incake-csv-test -name 'libpython*.dylib' -exec ls -lh {} \;
           python3 -ISB - <<'PY'
           from pathlib import Path
           import sys,subprocess
@@ -48,7 +49,7 @@ jobs:
           from core.adapters import csv_trials,csv_service
           from tools.check_csv_isolation import check_limits
           p=subprocess.run(csv_service._command(),input=b'["manual","","RGF0ZSxEZXNjcmlwdGlvbixBbW91bnQKMjAyNi0wMi0xNyxUZXN0LC0xLjAwCg==","EUR","deposit"]',stdout=subprocess.PIPE,timeout=42)
-          print("status",p.returncode,"header",p.stdout[:640])
+          print("status",p.returncode,"header",p.stdout[:1550])
           assert p.returncode==0
           print(csv_trials.available())
 
