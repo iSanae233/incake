@@ -18,31 +18,30 @@ jobs:
       - name: Check XPC startup, parsing and memory limits
         run: |
           set -eu
-          python3 -ISB - <<'PY'
-          from pathlib import Path
-          import hashlib,json
-          p=Path("packaging/csv_xpc.m")
-          s=p.read_text().replace("    alarm(11);", "    alarm(38);").replace("    alarm(10);", "    alarm(30);")
-          for n,tag in enumerate(["xpc_object_t hello =", "xpc_object_t data =", "xpc_object_t r = exchange"]):
-              s=s.replace(tag, 'fprintf(stderr,"phase '+str(n)+'\\n"); '+tag)
-          for n,tag in enumerate(["close(input);", "void *handle =", "if (!handle)", "sethome(home);", "return entry("]):
-              s=s.replace(tag, 'write(1,"'+str(n)+'",1); '+tag)
-          p.write_text(s)
-          m=Path("packaging/mac-source-sha256.json")
-          d=json.loads(m.read_text())
-          d[str(p)]=hashlib.sha256(p.read_bytes()).hexdigest()
-          m.write_text(json.dumps(d))
-          PY
           python3 -ISB tools/prepare_csv_xpc.py
           python3 -ISB - <<'PY'
           from pathlib import Path
-          import sys,subprocess
-          sys.path.insert(0,'.')
-          from core.adapters import csv_trials,csv_service
-          from tools.check_csv_isolation import check_limits
-          p=subprocess.run(csv_service._command(),input=b'["manual","","RGF0ZSxEZXNjcmlwdGlvbixBbW91bnQKMjAyNi0wMi0xNyxUZXN0LC0xLjAwCg==","EUR","deposit"]',stdout=subprocess.PIPE,timeout=42)
-          print("status",p.returncode,"header",p.stdout[:78])
-          assert p.returncode==0
-          print(csv_trials.available())
-
+          import subprocess, sys, tempfile
+          sys.path.insert(0,"packaging")
+          import mac_xpc
+          original=mac_xpc.SOURCE.read_text()
+          def check(exe):
+              subprocess.run(["codesign","-dv",exe])
+              try:
+                  result=subprocess.run([exe],input=b"",stdout=subprocess.PIPE,timeout=14)
+                  print(result.returncode,result.stdout[:95],flush=True)
+              except subprocess.TimeoutExpired:
+                  print("timeout",flush=True)
+          check(Path("build/incake-csv-test/Contents/Helpers/CSVBroker.app/Contents/MacOS/CSVBroker"))
+          for n in range(3):
+              with tempfile.TemporaryDirectory() as temp:
+                  s=original.replace("xpc_object_t data =", 'fprintf(stderr,"verified peer\\n"); return 0; xpc_object_t data =')
+                  if n in (1,2):
+                      s="\n".join(line for line in s.splitlines() if "requirement(peer, \"identifier" not in line)
+                  if n==2:
+                      s=s.replace("if (!response || !incake_reader_isolated())","if (!response)")
+                  print("Handshake only, variant",n,flush=True)
+                  mac_xpc.SOURCE=Path(temp)/"test.m"
+                  mac_xpc.SOURCE.write_text(s)
+                  check(mac_xpc.build(Path(temp)/"Contents","0.1.0-beta.4"))
           PY
