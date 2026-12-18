@@ -26,7 +26,7 @@ export function ApprovedPurposeDetails({ value, issue, onRetry }: {
   return <div data-approved-purpose data-source-valid={value?.source_valid}>
     {(!value || !value.source_valid) && <Banner tone="bad">
       {value && !value.source_valid && <div className="font-bold">{uiText("来源需核对", "Check source")}</div>}
-      {issue || value?.read_only_reason || uiText("无法读取用途，请重试。", "Could not load purposes. Retry.")}
+      {issue || value?.read_only_reason || uiText("无法读取用途。", "Could not load purposes.")}
       {onRetry && <Button type="button" size="sm" variant="outline" onClick={onRetry}>{uiText("重试读取", "Retry")}</Button>}
     </Banner>}
     {value && <>

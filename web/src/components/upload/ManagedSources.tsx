@@ -47,7 +47,7 @@ function MethodRow({ month, row, disabled, inline, onChanged, duplicate, scope }
       const conflict = reason instanceof ApiError && reason.status === 409
       setError(conflict
         ? t('账户或原件已变更，请核对。', 'Account or file changed. Check again.')
-        : t('本月核对方式待核实，请核对后重试。', 'Verify this month’s reconciliation method and retry.'))
+        : t('请核实本月的核对方式。', 'Check this month’s reconciliation method.'))
       setStale(conflict)
       onChanged(false)
       return

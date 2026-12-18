@@ -35,10 +35,9 @@ export function RuleLearningFields({ teach, keyword, ruleTarget, allowed, disabl
                                 className="w-52"
                                 value={keyword}
                                 disabled={disabled || !allowed}
-                                placeholder={uiText("关键词", "Keywords")}
+                                aria-label={uiText("关键词", "Keywords")} placeholder={uiText("关键词", "Keywords")}
                                 onChange={event => onKeyword(event.target.value)}
                               />
-                              <span className="text-tiny text-ink-3">{uiText("随本次确认保存", "Save with this decision")}</span>
                               {!target && (
                                 <span className="text-tiny text-ink-3">{uiText("先挑一个类别", "Choose a category first")}</span>
                               )}

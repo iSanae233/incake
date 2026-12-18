@@ -87,6 +87,29 @@ def register(bp, get_root, workspace, recheck, guard, demo, wallet_error):
         result.cache_control.no_store = True
         return result
 
+    def csv_import(root, services, confirm):
+        data = file_bytes(4 * 1024 * 1024)
+        if (not (request.files['file'].filename or '').lower().endswith('.csv')
+                or any(len(fields) != 1 for _, fields in request.form.lists())):
+            raise WalletError('请选择一份 CSV 账单。', 'file')
+        with services.lock(root):
+            if conflict := recheck():
+                return conflict
+            services.assert_ready(root)
+            services.publication.require(root, write=confirm, settle_stale=False)
+            guard()
+            reply = jsonify(formats.import_csv(root, request.form.to_dict(), data, services, confirm=confirm))
+            reply.cache_control.no_store = True
+            return reply, 201 if confirm else 200
+
+    @route('/import-preview')
+    def import_preview(root, services):
+        return csv_import(root, services, False)
+
+    @route('/import-confirm')
+    def import_confirm(root, services):
+        return csv_import(root, services, True)
+
     @route('/import')
     def import_statement_formats(root, services):
         data = file_bytes(32 * 1024 * 1024)

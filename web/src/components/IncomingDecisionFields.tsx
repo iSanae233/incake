@@ -23,7 +23,6 @@ export function IncomingDecisionFields({ kind, candidates, target, note, disable
       value={selected || null} disabled={disabled}
       onValueChange={(v) => onChange(typeof v === 'string' ? v : '', note)}>
       <Field label={kind === 'refund' ? uiText("退回哪类支出", "Original expense category") : uiText("借入哪个欠款账户", "Liability account")}
-        hint={kind === 'refund' ? uiText("请选择原费用类别", "Select original expense category") : uiText("请选择欠款账户", "Select a liability account")}
         error={fieldError(targetField) ?? undefined}
         action={kind === 'borrowing' && onCreate ? <TransactionFormAction type="button" disabled={disabled} onClick={onCreate} aria-label={uiText("新建借款账户", "New loan account")}>{uiText("＋ 新建", "+ New")}</TransactionFormAction> : null}>
         <SelectTrigger className="w-full"><SelectValue placeholder={uiText("请选择", "Select")} /></SelectTrigger>
@@ -36,7 +35,7 @@ export function IncomingDecisionFields({ kind, candidates, target, note, disable
       {kind === 'refund' ? uiText("无可用原费用类别，请核对账户设置。", "Check account settings for the original expense category.") : uiText("无可用欠款账户，请核对账户设置。", "Check account settings for a debt account.")}
     </p>}
 
-    <Field label={kind === 'refund' ? uiText("退款说明", "Refund details") : uiText("用途说明", "Payment purpose")} hint={uiText("请填写说明，随本笔确认保存", "Add a note to save with this decision")}
+    <Field label={kind === 'refund' ? uiText("退款说明", "Refund details") : uiText("用途说明", "Payment purpose")}
       error={fieldError('note') ?? undefined}>
       <Input data-incoming-note value={note} disabled={disabled} onChange={(e) => onChange(target, e.target.value)} />
     </Field>

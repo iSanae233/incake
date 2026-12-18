@@ -28,7 +28,7 @@ type Props = {
   disabled?: boolean
   onSelect?: (format: StatementFormat) => void
   onChanged?: (linked: boolean) => void
-  initial?: 'pending' | 'stop' | 'check' | 'update'
+  initial?: 'pending' | 'stop' | 'check' | 'update' | 'csv'
   returnMonth?: string
 }
 type Stage = 'browse' | 'trials' | 'detail' | 'remove' | 'stop'
@@ -59,7 +59,7 @@ export function StatementFormats(props: Props) {
 
 function FormatDialog(props: Props & { scope: number }) {
   const { t } = useI18n()
-  const Icon = props.initial ? { check: RefreshCw, pending: FileSearch, update: FileUp, stop: CircleStop }[props.initial] : Search
+  const Icon = props.initial ? { check: RefreshCw, pending: FileSearch, update: FileUp, stop: CircleStop, csv: FileUp }[props.initial] : Search
   const [open, setOpen] = useState(false)
   const [working, setWorking] = useState(false)
   const changed = useRef(false)
@@ -99,7 +99,7 @@ function FormatPanel({ mode, product, accountId, onSelect, scope, disabled, init
   const [search, setSearch] = useState(query)
   const [region, setRegion] = useState('')
   const [kind, setKind] = useState(product ?? '')
-  const [stage, setStage] = useState<Stage>(initial === 'stop' ? 'stop' : 'browse')
+  const [stage, setStage] = useState<Stage>(initial === 'stop' ? 'stop' : initial === 'csv' ? 'trials' : 'browse')
   const [key, setKey] = useState('')
   const [selected, setSelected] = useState(accountId ?? '')
   const [feedback, setFeedback] = useState('')
@@ -140,14 +140,14 @@ function FormatPanel({ mode, product, accountId, onSelect, scope, disabled, init
       await statementFormats.change('refresh')
       changed()
     } catch {
-      if (current()) setFailure(t('暂时无法检查新格式', 'Cannot check for new formats right now'))
+      if (current()) setFailure(t('暂时无法检查更新', 'Could not check for updates'))
     }
   })
   useEffect(() => {
     if (!initial || !first.current || !data || reading || disabled || error || peekRead(directoryPath).loading) return
     first.current = false
     if (initial === 'check') return refresh()
-    if (initial === 'stop') return
+    if (initial === 'stop' || initial === 'csv') return
     const suggested = initial === 'pending' ? pendingFormat(data, target)
       : data.formats.find(f => newerForAccount(f, target) && available(f))
     if (suggested) {
@@ -162,9 +162,17 @@ function FormatPanel({ mode, product, accountId, onSelect, scope, disabled, init
     setFailure('')
     setFeedback('')
   }
-  if (stage === 'trials') return <TrialFormats initial={search} back={browse} disabled={!!disabled}/>
+  if (stage === 'trials') return <TrialFormats initial={search} back={initial === 'csv' ? close : browse}
+    disabled={!!disabled || working || reading} accounts={mode === 'picker' || error ? [] : data?.accounts ?? []}
+    accountId={accountId} month={returnMonth} setWorking={setWorking}
+    onSaved={month => {
+      if (!current()) return
+      changed(true)
+      close()
+      if (!returnMonth) navigate(BASE + '/month/' + month + '?step=1')
+    }}/>
   const trials = <Button type="button" size="sm" variant="outline" disabled={locked}
-    onClick={() => setStage('trials')}>{t('试读其他银行格式', 'Try other bank formats')}</Button>
+    onClick={() => setStage('trials')}>{t('社区 CSV 格式', 'Community CSV formats')}</Button>
   const title = done ? t('账单格式', 'Statement formats') : stage === 'stop'
     ? t('停用自动导入', 'Stop automatic import') : stage === 'remove'
       ? t('移除本机格式', 'Remove local format') : stage === 'detail'
@@ -195,7 +203,7 @@ function FormatPanel({ mode, product, accountId, onSelect, scope, disabled, init
     ? t('暂时无法获取目录', 'Catalog unavailable')
     : status === 'expired' ? t('目录已过期', 'Catalog expired')
     : status && ['offline', 'unavailable'].includes(status)
-      ? t('暂时无法检查新格式', 'Cannot check for new formats right now') : ''
+      ? t('暂时无法检查更新', 'Could not check for updates') : ''
   const manual = <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
     <Button type="button" size="sm" variant="outline" disabled={working} onClick={close}>{t('继续手动记录', 'Continue manually')}</Button>
     <Button type="button" size="sm" variant="link" className="px-0" disabled={working} onClick={() => run(async () => {
@@ -237,8 +245,7 @@ function FormatPanel({ mode, product, accountId, onSelect, scope, disabled, init
   const emptyLabel = unavailable || error ? '' : status === 'empty' && tab !== 'installed'
     ? t('尚未下载目录', 'Catalog not downloaded') : tab === 'updates' ? t('暂无更新', 'No updates available')
     : tab === 'installed' ? t('尚未安装账单格式', 'No formats installed')
-      : search.trim() ? t('暂未支持这家机构', 'This institution is not supported yet')
-        : t('暂无匹配的账单格式', 'No matching statement formats')
+      : t('无匹配格式', 'No matching formats')
   const candidates = (data?.accounts ?? []).filter(a => a.product === row?.product)
   const countLabels = (label: (a: FormatTarget) => string) => {
     const counts = new Map<string, number>()

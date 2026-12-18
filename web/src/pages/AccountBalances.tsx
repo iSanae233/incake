@@ -9,6 +9,7 @@ import { readContext, readPath } from '../api/readCache'
 import { useRead, useViewState } from '../api/useRead'
 import { useReportSelection } from '../hooks/useReportSelection'
 import { BASE, navigate, useQueryParam } from '../router'
+import { ChoiceGroup } from '../components/ChoiceGroup'
 import { AccountBalanceTree } from '../components/AccountBalanceTree'
 import { ExportButton } from '../components/ExportDialog'
 import { ReportPeriodControls } from '../components/ReportPeriodControls'
@@ -105,9 +106,9 @@ function BalancesReader({ journal }: { journal: boolean }) {
   return <div className={SECTION_GAP}>
     <ReportPeriodControls state={state} asOf={data?.as_of}
       sources={data?[{key:'balance',month:data.as_of.slice(0,7),label:'',as_of:data.as_of,source:data.source,archive:data.archive}]:undefined}>
-      <span className="text-min text-ink-3">{uiText("科目余额", "Account balances")}
-        {balanceUnit === 'native' ? uiText(" 原币", " Original currency") : data?.currency && ' ' + data.currency}
-      </span>
+      {data && <ChoiceGroup label={uiText("余额显示单位", "Display balances in")} value={balanceUnit}
+        options={[{value:'cny',label:uiText('折算 '+data.currency, 'In '+data.currency)},{value:'native',label:uiText('原币', 'Original currency')}]}
+        onChange={value => setBalanceUnit(value as 'cny' | 'native')} />}
       <ExportButton mode={selection.mode} month={selection.month} from={selection.from} to={selection.to}
         disabled={Boolean(error || read.busy || read.failure || !data)}
         view={{ layout: 'summary', basis: selection.mode === 'range' ? 'period_defaults' : archive ? 'as_issued' : 'current', ...(archive ? { asof: archive } : {}) }}
@@ -121,7 +122,7 @@ function BalancesReader({ journal }: { journal: boolean }) {
       <Button variant="outline" className="text-ink-2" size="sm" onClick={() => window.history.back()}>{uiText("返回报表项目", "Back to report item")}</Button></div>}
     {focusedAccount && !drill && <Button variant="outline" size="sm" onClick={() => navigate(BASE + '/books/account-balances')}>{uiText("查看完整科目余额表", "View full trial balance")}</Button>}
     {data ? <Section><SectionBody className={busyFade(read.busy)} aria-busy={read.busy}>
-      <AccountBalanceTree unit={balanceUnit} onUnitChange={setBalanceUnit} onRetry={read.retry} key={readPath(accountBalancesPath(query))} data={data}
+      <AccountBalanceTree unit={balanceUnit} onRetry={read.retry} key={readPath(accountBalancesPath(query))} data={data}
         scope={drill ? scope : focusedAccount ? { accounts: [focusedAccount] } : null} onJournal={onJournal} />
     </SectionBody></Section> : !error && !missingScope && !read.error ? <div aria-busy>{[0, 1, 2, 3, 4].map(i => <Skeleton key={i} className="my-3 h-9 w-full" />)}</div> : null}
   </div>

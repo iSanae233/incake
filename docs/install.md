@@ -4,12 +4,12 @@
 
 仅支持 Apple 芯片 Mac。在苹果菜单的「关于本机」查看芯片型号。
 
-1. 在[发布页](https://github.com/leslieeeth/incake/releases/tag/v0.1.0-beta.4)下载 `incake-0.1.0-beta.4-macos-arm64.zip` 和 `SHA256SUMS`。
+1. 在[发布页](https://github.com/leslieeeth/incake/releases/tag/v0.1.0-beta.4.1)下载 `incake-0.1.0-beta.4.1-macos-arm64.zip` 和 `SHA256SUMS`。
 2. 在下载目录运行下方命令，将结果与清单中的同名文件核对。摘要不一致时请勿打开。
 3. 解压，将 `incake.app` 移入「应用程序」。如果已有同名应用，先保留旧版并备份账本。
 
 ~~~sh
-shasum -a 256 incake-0.1.0-beta.4-macos-arm64.zip
+shasum -a 256 incake-0.1.0-beta.4.1-macos-arm64.zip
 ~~~
 
 本版只有本地临时签名，没有 Developer ID 签名，未经 Apple 公证。若 macOS 无法验证开发者，请先确认来源并参阅 [Apple 的说明](https://support.apple.com/zh-cn/102445)。若提示文件有害或损坏，请停止安装。
@@ -18,7 +18,7 @@ shasum -a 256 incake-0.1.0-beta.4-macos-arm64.zip
 
 ## English
 
-1. On an Apple Silicon Mac, download `incake-0.1.0-beta.4-macos-arm64.zip` and `SHA256SUMS` from the [release page](https://github.com/leslieeeth/incake/releases/tag/v0.1.0-beta.4).
+1. On an Apple Silicon Mac, download `incake-0.1.0-beta.4.1-macos-arm64.zip` and `SHA256SUMS` from the [release page](https://github.com/leslieeeth/incake/releases/tag/v0.1.0-beta.4.1).
 2. Run the command above in the download folder. Check the digest against the entry for the Mac ZIP. Stop if they differ.
 3. Unzip and move `incake.app` to Applications. Keep any previous copy and back up your books first.
 

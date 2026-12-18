@@ -8,10 +8,8 @@ from core.domain import cashflow
 from core.domain.account_vocabulary import cn_map
 from core.journal import loader
 from core.journal.core.data import Transaction
-from incake_connectors import convert
 from scripts import close_month
 from test_community_credit import CARD, PAYMENT, REFUND, REPAY
-from test_community_local_pipeline import admit, setup_book
 from test_community_pipeline import BANK, MONTH
 from test_pm111_reciprocal_transfers import confirm
 
@@ -19,6 +17,7 @@ FOOD = 'Expenses:Food'
 
 
 def mapping(slug, columns, style, header=None, product='deposit'):
+    from incake_connectors import convert
     config = (f'[Example]\nInput Columns = {columns}\nDate Format = {style}\n'
               f'Header Rows = {int(bool(header))}\n').encode()
     obj = convert.convert(config, source='bank2ynab', format_id=slug, product=product,
@@ -71,6 +70,7 @@ def verify(root, client, expected, assets, liabilities, expense):
 
 
 def test_repayment_is_not_an_expense_and_remaining_debt_is_preserved(tmp_path, monkeypatch):
+    from test_community_local_pipeline import admit, setup_book
     c, ids = setup_book(tmp_path,monkeypatch)
     savings = mapping('sg-hsbc-savings','Date,Payee,Inflow,skip','%d/%m/%Y')
     card = mapping('sg-hsbc-card','Date,Payee,Inflow','%d/%m/%Y',product='credit_card')
@@ -88,6 +88,7 @@ def test_repayment_is_not_an_expense_and_remaining_debt_is_preserved(tmp_path, m
 
 
 def test_timestamp_cutoff_two_identical_purchases_and_refund(tmp_path, monkeypatch):
+    from test_community_local_pipeline import admit, setup_book
     c, ids = setup_book(tmp_path,monkeypatch)
     header = [f'Field{i}' for i in range(18)]
     columns = ','.join({3:'Date',12:'Payee',13:'Outflow'}.get(i,'skip') for i in range(18))

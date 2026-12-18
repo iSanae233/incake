@@ -184,7 +184,7 @@ export function SourceReviewPanel({ month, disabled, draftContext, initialReason
     {read.error && <Banner tone="warn">{read.error}<Button variant="outline" size="sm" onClick={read.retry}>{uiText("重试", "Retry")}</Button></Banner>}
     {!read.data && !read.error && <p role="status" className="text-min text-ink-3">{uiText("正在读取手工记录…", "Loading manual entries…")}</p>}
     {read.data && <div className="space-y-5" id={panelId + '-items'}>
-      {search && !read.data.items.length && <p className="text-sm text-ink-3">{uiText("无匹配记录，请调整搜索条件。", "No matches. Adjust the search.")}</p>}
+      {search && !read.data.items.length && <p className="text-sm text-ink-3">{uiText("无匹配记录。", "No matches.")}</p>}
       {read.data.identity_conflicts.map((conflict, index) => <Banner key={index} tone={conflict.blocking ? 'bad' : 'warn'}>{conflict.source_name}：{conflict.detail}
         <details><summary className="cursor-pointer">{uiText("查看相关记录", "View related entries")}</summary><ul>{conflict.entries.map((entry, i) => <li key={i}>{entry.summary}</li>)}</ul></details>
         {conflict.action && appHref(conflict.action.href) && <Button variant="outline" size="sm" onClick={() => navigate(appHref(conflict.action!.href)!)}>{conflict.action.label}</Button>}

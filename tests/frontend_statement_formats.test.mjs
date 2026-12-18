@@ -88,7 +88,7 @@ const open=async(node=<StatementFormats mode="manage"/>,label='账单格式')=>{
   await until(()=>find(label))
   await click(find(label))
   await until(dialog)
-  if(label==='试读并关联'||label==='试读新版')await until(()=>find('选择账单试读')&&!find('选择账单试读').disabled)
+  if(label==='预览并关联'||label==='预览新版')await until(()=>find('选择账单')&&!find('选择账单').disabled)
   else if(label==='停用自动导入')await until(()=>find('确认停用')&&!find('确认停用').disabled)
   else await until(()=>{
     const refresh=find('检查更新','button',dialog())||find('Check for updates','button',dialog())
@@ -122,32 +122,71 @@ window.runCases=async()=>{
     state.status='empty'
     state.formats=[]
     const trial={format_id:'sample',name:'DE · Papier',source:'firefly',locator:'de/papier/default.json',
-      has_header:true,needs_currency:true,date_example:'17/02/2026',assumptions:['identifier_order_unverified'],
+      can_import:false,has_header:true,needs_currency:true,date_example:'17/02/2026',assumptions:['identifier_order_unverified'],
       template:{delimiter:';',layout:{width:6,skip:0,footer:0,reverse:false},
         columns:{booking_date:1,delta:2,identity:3,identity_check:4}}}
     intercept=op=>op==='/trials'?Response.json({ready:true,digest:'digest',formats:[trial],sources:{}})
       :op==='/trial-preview'?Response.json({currency:'EUR',count:3,inflow:'3.25',outflow:'14.00',
           observed:{start:'2026-02-17',end:'2026-02-18'},sample:[{row:2,booking_date:'2026-02-17',account_delta:'-7.00'}]}):null
     await open()
-    await click(find('试读其他银行格式'))
-    await until(()=>has('DE · Papier'))
-    await type(field('搜索试读格式'),'wise')
-    check(has('匹配 0 / 1'),'Search ignored')
-    await type(field('搜索试读格式'),'papier de')
+    await click(find('社区 CSV 格式'))
+    await until(()=>has('DE Papier'))
+    await type(field('搜索银行、地区或来源'),'wise')
+    check(has('无匹配格式'),'Search ignored')
+    await type(field('搜索银行、地区或来源'),'papier de')
     await click(dialog().querySelector('li button'))
+    check(!has('社区 CSV 格式') && dialog().innerText.split('DE Papier').length===2, 'Duplicate preview heading or format name')
     await select('账户类型','存款账户')
     await type(field('币种代码'),'eur')
     await file()
-    check(find('仅试读，不入账').disabled,'Conditional mapping accepted without review')
+    check(find('预览').disabled,'Conditional mapping accepted without review')
     await click(dialog().querySelector('input[type=checkbox]'))
-    await click(find('仅试读，不入账'))
+    await click(find('预览'))
     await until(()=>has('流出 14.00'))
+    check(!find('确认导入')&&!field('目标账户')&&has('仅预览'), 'Ambiguous layout offered import')
+    check(has('前 1 笔') && has('账户变动') && !has('仅供试读'), 'Preview summary')
     const body=operations('/trial-preview')[0].body
     check(body.digest==='digest'&&body.currency==='EUR'&&body.confirmed==='yes'&&!body.account_id,'Trial fields')
     await type(field('币种代码'),'USD')
     check(!has('14.00')&&!operations('/install').length&&!operations('/confirm').length,'Stale preview or write')
     await click(find('返回'))
-    check(has('匹配 1 / 1')&&!has('仅试读，不入账'),'Back lost search')
+    check(has('1 种格式')&&has('社区 CSV 格式')&&!find('预览'),'Back lost search')
+  })
+  await scenario('community statement needs an explicit account, current preview and matching receipt', async()=>{
+    state.formats=[]
+    const entry={row:2,booking_date:'2027-02-17',account_delta:'-7.00',description:'Paper'}
+    const trial={format_id:'test',name:'Paper CSV',source:'firefly',locator:'example',can_import:true,
+      has_header:true,needs_currency:true,date_example:'17/02/2026',assumptions:[],
+      template:{delimiter:',',layout:{width:3,skip:0,footer:0,reverse:false},columns:{booking_date:0,description:1,delta:2}}}
+    const summary={format_id:'test',transaction_count:1,currency:'GBP',inflow:'0',outflow:'7.00',
+      file_sha256:'file',binding_digest:'linked',mapping_sha256:'map',mapping_revision:1,
+      observed:{start:entry.booking_date,end:entry.booking_date}}
+    const review={account_id:account.account_id,month:'2027-02',product:'deposit',can_save:true,
+      header:['Date','Name','Total'],entries:[entry],statement_summary:summary,preview_token:'ticket'}
+    intercept=op=>op==='/trials'?Response.json({ready:true,digest:'digest',formats:[trial],sources:{}})
+      :op==='/import-preview'?Response.json(review)
+      :op==='/import-confirm'?Promise.reject(Error('lost'))
+      :op==='/api/uploads/2027-02'?Response.json({month:'2027-02',channels:[{account_id:account.account_id,
+        community_csv:true,file:{version:'saved'},statement_summary:summary}]}):null
+    let saved=false
+    await open(<StatementFormats mode="manage" returnMonth="2027-02" onChanged={ok=>{saved=ok}}/>)
+    await click(find('社区 CSV 格式'))
+    await until(()=>has('Paper CSV'))
+    await click(dialog().querySelector('li button'))
+    check(!find('确认导入')&&has('选择账户'),'Account was inferred')
+    await select('目标账户','备用金 存款账户 GBP')
+    await file()
+    await click(find('预览'))
+    await until(()=>find('确认导入'))
+    check(has('Total')&&has('Paper')&&has('7.00')&&!operations('/import-confirm').length,'No review')
+    await file()
+    check(!find('确认导入'),'Stale preview')
+    await click(find('预览'))
+    await until(()=>find('确认导入'))
+    await click(find('确认导入'))
+    await until(()=>saved)
+    const requests=operations('/import-confirm')
+    check(requests.length===1&&requests[0].body.preview_token==='ticket'&&requests[0].body.account_id===account.account_id,'Invalid import')
   })
   await scenario('offline import restores local search without linking',async()=>{
     state.status='unconfigured'
@@ -158,7 +197,7 @@ window.runCases=async()=>{
     await until(()=>has('已导入离线目录'))
     check(operations('/import')[0].body.file.name==='directory.zip'&&has('纸银行')&&!operations('/install').length,'Unexpected write')
   })
-  const localStatus={ready:'纸银行',offline:'暂时无法检查新格式',empty:'尚未下载目录',expired:'目录已过期'}
+  const localStatus={ready:'纸银行',offline:'暂时无法检查更新',empty:'尚未下载目录',expired:'目录已过期'}
   for(const status of Object.keys(localStatus)){
     await scenario(status+' directory stays local until an explicit update check',async()=>{
       state.status=status
@@ -188,7 +227,7 @@ window.runCases=async()=>{
     let chosen
     await open(<StatementFormats mode="picker" product="deposit" onSelect={row=>{chosen=row}}/>,'查找账单格式')
     await choose()
-    check(!find('选择账单试读')&&!find('导入离线目录'),'Wrong picker actions')
+    check(!find('选择账单')&&!find('导入离线目录'),'Wrong picker actions')
     await click(find('仅安装格式'))
     await until(()=>find('使用此格式'))
     await click(find('使用此格式'))
@@ -198,10 +237,10 @@ window.runCases=async()=>{
     state.accounts[0].currencies=['GBP','EUR']
     await open(details(),'查找账单格式')
     await choose()
-    check(find('选择账单试读').disabled,'Guessed currency')
+    check(find('选择账单').disabled,'Guessed currency')
     await select('币种','EUR')
     await file()
-    check(has('试读结果')&&has('23.45')&&dialog().scrollWidth<=dialog().clientWidth+1,'Preview layout')
+    check(dialog()?.querySelector('[data-format-preview]')&&has('23.45')&&dialog().scrollWidth<=dialog().clientWidth+1,'Preview layout')
     await confirm()
     await until(()=>has('从 2027-02 起使用此格式'))
     const sent=operations('/confirm')[0].body
@@ -211,16 +250,16 @@ window.runCases=async()=>{
     state.accounts.push({...account,account_id:'another-id'})
     await open()
     await choose()
-    check(has('同名账户')&&!has('synthetic-id')&&!find('选择账单试读'),'Ambiguous choice')
+    check(has('同名账户')&&!has('synthetic-id')&&!find('选择账单'),'Ambiguous choice')
   })
   await scenario('pending format opens its matching revision, stale token requires re-preview',async()=>{
     state.formats[0].installed_revision=2
     state.accounts[0].pending_format={provider:format.provider,revision:2,mapping_sha256:format.mapping_sha256}
     intercept=op=>op==='/confirm'?Response.json({detail:'stale'},{status:409}):null
-    await open(details(),'试读并关联')
+    await open(details(),'预览并关联')
     await file()
     await confirm('关联到此账户')
-    await until(()=>has('请重新试读'))
+    await until(()=>has('请重新预览'))
     check(!find('关联到此账户'),'Old token still active')
   })
   await scenario('update keeps pinned prior binding, verifies lost receipt without replay',async()=>{
@@ -232,7 +271,7 @@ window.runCases=async()=>{
         throw Error('lost')
       }
     }
-    await open(details(),'试读新版')
+    await open(details(),'预览新版')
     await file()
     check(operations('/preview')[0].body.expected_binding==='binding-1','Unpinned')
     await confirm()
@@ -266,10 +305,10 @@ window.runCases=async()=>{
     state.formats[0].withdrawn=true
     await open(undefined,'Statement formats')
     await type(field('Search banks or institutions'),'not found')
-    check(has('not supported yet')&&find('Download template'),'Missing English fallback')
+    check(has('No matching formats')&&find('Download template'),'Missing English fallback')
     await type(field('Search banks or institutions'),'Paper')
     await click(dialog().querySelector('li button'))
-    check(has('withdrawn')&&!find('Install only')&&!find('Preview a statement'),'Withdrawn item available')
+    check(has('withdrawn')&&!find('Install only')&&!find('Choose statement'),'Withdrawn item available')
   },'en')
   await scenario('old installed format usable offline independently of the latest listing',async()=>{
     state.status='offline'
@@ -300,8 +339,8 @@ window.runCases=async()=>{
     await render(null)
     await act(async()=>invalidateReads(true))
     state.accounts[0].pending_format={provider:format.provider,revision:1,mapping_sha256:binding.mapping_sha256}
-    await open(details(),'试读并关联')
-    check(find('选择账单试读')&&!has(format.guide),'Lost pending version')
+    await open(details(),'预览并关联')
+    check(find('选择账单')&&!has(format.guide),'Lost pending version')
   })
   await scenario('partial installation does not report account linked',async()=>{
     intercept=op=>{
@@ -403,9 +442,9 @@ window.runCases=async()=>{
     check(!find('安装并关联')&&find('重新选文件'),'Wrong account accepted')
     intercept=()=>null
     await file()
-    check(has('试读结果'),'No trial')
+    check(dialog()?.querySelector('[data-format-preview]'),'No trial')
     await act(async()=>invalidateReads(true))
-    check(!dialog()&&!has('试读结果')&&!operations('/confirm').length,'Leaked across ledgers')
+    check(!dialog()&&!document.querySelector('[data-format-preview]')&&!operations('/confirm').length,'Leaked across ledgers')
   })
   await render(null)
   return cases

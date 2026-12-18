@@ -58,7 +58,7 @@ def build(contents, version, *, lab=False):
             reader = bundle == service
             info = dict(CFBundleIdentifier=IDENTIFIER + (".Reader" if reader else ""),
                         CFBundleExecutable=name, CFBundleName=name, CFBundleInfoDictionaryVersion="6.0",
-                        CFBundleVersion=version.rsplit(".", 1)[-1], CFBundleShortVersionString=version.split("-")[0],
+                        CFBundleVersion=version.split("-beta.")[-1], CFBundleShortVersionString=version.split("-")[0],
                         CFBundlePackageType="XPC!" if reader else "APPL")
             if reader:
                 target = service / "Contents/Resources/reader.wasm"

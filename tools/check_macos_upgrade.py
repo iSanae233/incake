@@ -1,4 +1,4 @@
-"""Exercise the signed beta.3 -> beta.4 -> beta.3 lifecycle in a disposable home."""
+"""Check an upgrade and rollback using an isolated home."""
 import hashlib
 import json
 import os
@@ -10,8 +10,8 @@ import subprocess
 import sys
 import tempfile
 
-PREVIOUS = "0.1.0-beta.3"
-CANDIDATE = "0.1.0-beta.4"
+PREVIOUS = "0.1.0-beta.4"
+CANDIDATE = "0.1.0-beta.4.1"
 DATA = Path("Library/Application Support/incake")
 PYTHON = Path("runtime/bin/python3.12")
 IDENTIFIER = "io.github.leslieeeth.incake"
@@ -43,7 +43,7 @@ def verify_app(app, version):
     info = plistlib.loads((contents / "Info.plist").read_bytes())
     require((info["CFBundleIdentifier"], info["CFBundleExecutable"], info["CFBundleVersion"],
              info["CFBundleShortVersionString"]) ==
-            (IDENTIFIER, "Ledger", version.rsplit(".", 1)[1], version.split("-")[0]), "wrong application build")
+            (IDENTIFIER, "Ledger", version.split("-beta.")[-1], version.split("-")[0]), "wrong application build")
     binding = json.loads((resources / "installation.json").read_bytes())
     require(binding == dict(mode="standalone-first-run", data_home="~/" + DATA.as_posix(),
                             version=version, runtime=PYTHON.as_posix()), "unexpected installation binding")

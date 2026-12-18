@@ -11,7 +11,6 @@ import { Banner } from './layout/Banner'
 import { FilterSelect } from './layout/FilterSelect'
 import { REPORT_ROWS } from './layout/reportRows'
 import { STICKY_CELL, STICKY_HEAD, TableIdentity } from './layout/StickyCell'
-import { ChoiceGroup } from './ChoiceGroup'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from './ui/dropdown-menu'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
@@ -22,18 +21,14 @@ interface AccountBalanceTreeProps {
   scope?: ReportDrilldown | null
   onJournal: (accounts: string[]) => void
   onRetry?: () => void
-  unit?: 'cny' | 'native'
-  onUnitChange?: (unit: 'cny' | 'native') => void
+  unit: 'cny' | 'native'
 }
 
-export function AccountBalanceTree({ data, scope, onJournal, onRetry, unit: controlledUnit, onUnitChange }: AccountBalanceTreeProps) {
+export function AccountBalanceTree({ data, scope, onJournal, onRetry, unit }: AccountBalanceTreeProps) {
   const { t: uiText } = useI18n()
   const viewKey = 'balance-tree:' + JSON.stringify([data.start, data.end, data.source, data.archive, scope ?? null])
   const [q, setQ] = useViewState(viewKey + ':q', '')
   const [currency, setCurrency] = useViewState(viewKey + ':currency', '')
-  const [localUnit, setLocalUnit] = useViewState<'cny' | 'native'>(viewKey + ':unit', 'cny')
-  const unit = controlledUnit ?? localUnit
-  const setUnit = (next: 'cny' | 'native') => onUnitChange ? onUnitChange(next) : setLocalUnit(next)
   const showAdjustment = data.rows.some(row => row.display?.cny.bridge !== 0)
   const missingDisplay = data.rows.some(row => !row.display)
   const mergedCurrency = useMemo(() => {
@@ -110,14 +105,11 @@ export function AccountBalanceTree({ data, scope, onJournal, onRetry, unit: cont
   return <section className="space-y-3 min-w-0">
     <h2 className={scope ? "m-0 text-body font-bold" : "sr-only"}>{scope ? uiText("关联科目", "Linked account") : uiText("科目余额表", "Trial balance")}</h2>
     {unsupportedScope && <Banner tone="bad">{uiText("缺少关联科目，请重新选择。", "Select a linked account again.")}</Banner>}
-    {missingDisplay && <Banner tone="bad">{uiText("余额不完整，请刷新。", "Incomplete balances. Refresh.")}
+    {missingDisplay && <Banner tone="bad">{uiText("余额不完整。", "Incomplete balances.")}
       {onRetry&&<Button size="sm" variant="outline" className="text-ink-2" onClick={onRetry}>{uiText("刷新", "Refresh")}</Button>}
     </Banner>}
     <ReportCompleteness value={data.completeness} onRetry={onRetry} />
     <div role="search" aria-label={uiText("科目余额筛选", "Filter account balances")} className="flex flex-wrap items-center gap-2">
-      <ChoiceGroup label={uiText("余额显示单位", "Display balances in")} value={unit}
-        options={[{value:'cny',label:uiText('折算 '+data.currency, 'In '+data.currency)},{value:'native',label:uiText('原币', 'Original currency')}]}
-        onChange={value=>setUnit(value as 'cny'|'native')} />
       <Input size="compact" type="search" aria-label={uiText("搜索科目", "Search accounts")} placeholder={uiText("搜索科目", "Search accounts")}
         value={q} onChange={event=>setQ(event.target.value)} className="w-full sm:w-64" />
       <FilterSelect value={currency} onChange={setCurrency} placeholder={uiText("全部币种", "All currencies")}

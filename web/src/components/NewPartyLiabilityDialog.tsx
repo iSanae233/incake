@@ -8,7 +8,7 @@ import { Field } from './Field'
 import { TransactionForm } from './TransactionForm'
 import { Banner } from './layout/Banner'
 import { Button } from './ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog'
 import { Input } from './ui/input'
 
 export function NewPartyLiabilityDialog({ onClose, isCurrent, onCreated }: {
@@ -53,7 +53,6 @@ export function NewPartyLiabilityDialog({ onClose, isCurrent, onCreated }: {
   return <Dialog open onOpenChange={(open) => { if (!open && !busy) onClose() }}>
     <DialogContent className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-md">
       <DialogHeader><DialogTitle>{uiText("新建借款账户", "New loan account")}</DialogTitle>
-        <DialogDescription>{uiText("填写中文名称和说明，创建后选中账户并保存借入。", "Enter a Chinese name and description, then select the new account and save the loan.")}</DialogDescription>
       </DialogHeader>
       <form className="contents" {...enterSubmits(() => { void submit() }, busy || !name.trim() || Boolean(result))}><TransactionForm className="min-h-0 overflow-y-auto scrollbar-thin" data-transaction-form-body>
         {error && (!error.field || !['name', 'note'].includes(error.field) || error.status === 409)
@@ -66,7 +65,7 @@ export function NewPartyLiabilityDialog({ onClose, isCurrent, onCreated }: {
             <Field label={uiText("中文名称", "Chinese name")} error={error?.field === 'name' && error.status !== 409 ? error.detail : undefined}>
               <Input value={name} disabled={busy} onChange={(e) => { setName(e.target.value); setError(null) }} />
             </Field>
-            <Field label={uiText("账户说明", "Account description")} hint={uiText("可不填", "Optional")} error={error?.field === 'note' && error.status !== 409 ? error.detail : undefined}>
+            <Field label={uiText("账户说明（选填）", "Account description (optional)")} error={error?.field === 'note' && error.status !== 409 ? error.detail : undefined}>
               <Input value={note} disabled={busy} onChange={(e) => { setNote(e.target.value); setError(null) }} />
             </Field>
           </>}

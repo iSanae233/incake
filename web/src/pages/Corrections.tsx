@@ -21,7 +21,7 @@ import { ReadNotice } from '../components/ReadNotice'
 import { Button } from '../components/ui/button'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/ui/table'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '../components/ui/dropdown-menu'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '../components/ui/dialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../components/ui/dialog'
 import { confirmedCorrectionReason, ReasonPicker } from '../components/corrections/ReasonPicker'
 import { OperationEditor, operationErrorIsInline } from '../components/corrections/OperationEditor'
 import { validAccountingEffect, correctionFinancialChange } from '../api/correctionDecode'
@@ -333,7 +333,7 @@ function CorrectionWork({ id }: { id: string | null }) {
     </>}
     {!options.data && !options.error && <p role="status">{uiText("正在加载更正选项…", "Loading correction options…")}</p>}
     <Dialog open={Boolean(pendingLeave)} onOpenChange={next => { if (!next) setPendingLeave(null) }}><DialogContent>
-      <DialogHeader><DialogTitle>{uiText("保存更正草稿？", "Save correction draft?")}</DialogTitle><DialogDescription>{uiText("保存草稿不入账。", "Drafts are not posted.")}</DialogDescription></DialogHeader>
+      <DialogHeader><DialogTitle>{uiText("保存更正草稿？", "Save correction draft?")}</DialogTitle></DialogHeader>
       <DialogFooter><Button variant="outline" disabled={busy} onClick={() => setPendingLeave(null)}>{uiText("继续编辑", "Keep editing")}</Button>
         <Button variant="outline" disabled={busy} onClick={() => { const proceed = pendingLeave; setPendingLeave(null); setDraft(server ? { reason: server.reason, operations: server.operations, revision: server.revision } : { reason: emptyReason(), operations: [], revision: '' }); permitLeave.current = true; proceed?.() }}>{uiText("放弃更改", "Discard changes")}</Button>
         <Button loading={busy} onClick={() => { void command(async () => { await save(false); const proceed = pendingLeave; setPendingLeave(null); permitLeave.current = true; proceed?.() }) }}>{uiText("保存草稿并离开", "Save draft and leave")}</Button></DialogFooter>

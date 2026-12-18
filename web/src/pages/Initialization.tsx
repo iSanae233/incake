@@ -66,7 +66,7 @@ function Review({ draft, server, catalog }: { draft: InitDraft; server: Initiali
           {selected && <p className="m-0 flex flex-wrap gap-x-2 text-ink-2">
             {label && label !== account.name && <span>{label}</span>}
             {format && <span>{uiText(format.export_name, format.export_name_en)}</span>}
-            <span>{uiText('待试读账单', 'Pending statement check')}</span>
+            <span>{uiText('账单待关联', 'Pending link')}</span>
           </p>}
         </li>
       })}</ul> : <p className="mt-2 mb-0 text-table">{uiText("无账户", "No accounts")}</p>}

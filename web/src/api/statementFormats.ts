@@ -28,6 +28,7 @@ export type StatementFormat = {
   can_remove: boolean
 }
 export type FormatBinding = {
+  confirmed_format?: string
   provider: string
   format_id: string
   mapping_sha256?: string

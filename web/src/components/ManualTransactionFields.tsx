@@ -222,7 +222,6 @@ export function ManualTransactionControls({ value, onChange, original, fields, d
                 }}
                 saved={showSavedPreview} preview={showSavedPreview ? original?.prepaid_preview : null}
                 amountField={foreignPrepaid && <Field label={`本位币实付金额（${functionalCurrency}）`}
-                  hint={uiText("按凭据填写实际扣款金额。", "Use the actual charge on the receipt.")}
                   error={err('prepaid.base_amount') ?? (invalidBaseAmount ? '请输入大于零的实际金额。' : undefined)}>
                   <Input inputMode="decimal" data-prepaid-base-amount value={baseAmount} disabled={categoryDisabled}
                     onChange={event => {

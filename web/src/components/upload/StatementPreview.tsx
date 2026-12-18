@@ -35,7 +35,7 @@ function localFormat(value: unknown): value is LocalFormat {
     typeof row.identity_required === 'boolean' && typeof row.currency_required === 'boolean'
 }
 
-function sameReceipt(summary: StatementSummary, saved?: StatementSummary | null) {
+export function sameReceipt(summary: StatementSummary, saved?: StatementSummary | null) {
   return saved && summary.file_sha256 && summary.file_sha256 === saved.file_sha256 &&
     summary.mapping_sha256 === saved.mapping_sha256 && summary.mapping_revision === saved.mapping_revision &&
     summary.format_id === saved.format_id && summary.currency === saved.currency &&
@@ -127,8 +127,8 @@ export function StatementPreviewPanel({ selection, month, channel, current, onCa
       }
       setReply(null)
       setError(uncertain
-        ? t('上传结果待核实，核对后重新预览。', 'Verify the upload before previewing again.')
-        : message(failure, t('原件或关联已变更，请重新预览。', 'File or link changed. Preview again.')))
+        ? t('请先核实上传结果。', 'Check the upload status first.')
+        : message(failure, t('原件或关联已变更。', 'File or link changed.')))
       onStale()
     } finally {
       sending.current = false
@@ -145,7 +145,7 @@ export function StatementPreviewPanel({ selection, month, channel, current, onCa
     </div>
     <div className="flex flex-wrap gap-x-2 text-min text-ink-3"><bdi>{file.name}</bdi><span>{bytes(file.size, locale)}</span></div>
     {mismatch || error
-      ? <p className="m-0 text-neg" role="alert">{error || t('原件已变化，请重新预览。', 'The original changed. Preview again.')}</p>
+      ? <p className="m-0 text-neg" role="alert">{error || t('原件已变化。', 'The original changed.')}</p>
       : reply ? <>
         <StatementComparison previous={reply.previous_statement_summary} current={{
           ...reply.statement_summary, product: reply.product ?? product ?? reply.statement_summary.product

@@ -30,10 +30,8 @@ export function TransferBranch({ value, cardPayment, savedAccount, candidates, e
                           ? uiText("当前选择已保存，配对状态待读取。", "Selection saved. Loading match status.")
                           : uiText("当前选择尚未保存。", "Selection not saved.")}
                       </p>
-                    ) : !value && !savedAccount ? !cardPayment && (
-                      <p className="mt-1 mb-0 text-tiny text-ink-3">{uiText("请选择对方账户。", "Select the other account.")}</p>
                     ) : (
-                      evidence && (
+                      (value || savedAccount) && evidence && (
                         <div className="mt-1 space-y-1 text-tiny text-ink-3">
                           <p className="m-0">{uiText("已保存决定的配对状态：", "Saved match status: ")}{TRANSFER_EVIDENCE_STATE_CN[evidence.state]}</p>
                           {evidence.detail && <p className="m-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{evidence.detail}</p>}

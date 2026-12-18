@@ -107,7 +107,7 @@ export function ManagedAccountFields({ value, options, disabled, onChange, openi
         <span className="block text-min text-ink-3">{t('账单格式', 'Statement format')}</span>
         <span className="block wrap-anywhere text-sm">{method
           ? [t(method.name, method.name_en), t(method.export_name, method.export_name_en)].join(' ')
-          : ref ? t('待试读关联', 'Pending statement check') : t('手动记录', 'Manual entry')}</span>
+          : ref ? t('待关联', 'Pending link') : t('手动记录', 'Manual entry')}</span>
       </div>
       {ref && <Button type="button" variant="link" size="sm" disabled={disabled}
         onClick={() => update({ statement_format: null })}>{t('改为手动', 'Use manual entry')}</Button>}

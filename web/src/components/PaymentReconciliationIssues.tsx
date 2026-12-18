@@ -160,7 +160,6 @@ export function PaymentReconciliationIssues({ report, month, hostedRerun, onView
   const choiceOnly = visible.length > 0 && visible.every(issue => issue.evidence?.candidates?.some(c => c.choice))
   const repair = !choiceOnly && (extract || report.actions.includes('upload'))
   const reportDetail = report.detail === ATTENTION_DETAIL ? null : report.detail
-  const needsInstructions = reportDetail !== BLOCKED_DETAIL
   const { groups } = report.counts
   const issues = report.counts.issues - (report.issues.length - visible.length)
   return <Section>
@@ -210,12 +209,8 @@ export function PaymentReconciliationIssues({ report, month, hostedRerun, onView
           </div>)}
         </div>
         {missing && <p role="status" className="text-sm text-warn">{uiText("原确认条目「", "The original item “")}{missing}{uiText("」不在待核对记录中。", "” is no longer pending.")}</p>}
-        {repair && (!hostedRerun || needsInstructions) && <div className="mt-3 flex flex-wrap items-center gap-2">
-          {hostedRerun
-            ? <span className="text-tiny text-ink-3">{uiText(`补充原始流水后，点击「${hostedRerun}」。`, `Add the original transactions, then select “${hostedRerun}”.`)}</span>
-            : <><Button type="button" size="sm" variant="outline" onClick={() => navigate(`${BASE}/month/${encodeURIComponent(month)}?step=1`)}>{uiText('前往账单上传', 'Upload statements')}</Button>
-              {extract && needsInstructions && <span className="text-tiny text-ink-3">{uiText('补充原始流水后重新识别。', 'Add the original records and process again.')}</span>}</>}
-        </div>}
+        {repair && !hostedRerun && <Button type="button" size="sm" variant="outline" className="mt-3"
+          onClick={() => navigate(`${BASE}/month/${encodeURIComponent(month)}?step=1`)}>{uiText('前往账单上传', 'Upload statements')}</Button>}
       </SectionBody>
     </div>
   </Section>

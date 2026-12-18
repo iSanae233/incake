@@ -331,7 +331,9 @@ function PortfolioReturns({ returns, month, selected, benchmark, gaps, unavailab
   const alternateChart = alternateRate || (!hasStrictPoints && comparable?.chart.data?.points.some(point => point.portfolio))
   const chart = alternateChart ? comparable?.chart : strictChart
   const portfolioPoints = chart?.data?.points.filter(point => point.portfolio) ?? []
-  const plotted = portfolioPoints.length === 1 ? portfolioPoints[0] : null
+  const single = portfolioPoints.length === 1 ? portfolioPoints[0] : null
+  const sameMonth = month && single?.label === month && (strict ?? alternate) != null && Boolean(alternateChart) === alternateRate
+  const plotted = sameMonth ? null : single
   const excluded = alternateRate || alternateChart ? comparable?.excluded ?? [] : []
   const excludedNames = [...new Set(excluded.map(item => [item.symbol, item.account !== item.symbol && item.account, item.currency].filter(Boolean).join(' ')))]
   const hasBenchmark = chart?.data?.points.some(point => point.benchmark) && benchmark

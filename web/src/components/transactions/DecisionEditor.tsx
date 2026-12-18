@@ -10,7 +10,7 @@ import { RuleLearningFields } from './RuleLearningFields'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { queueApi, type DurablePreviewProjection } from '../../api/queue'
 import { ApiError, publicErrorMessage } from '../../api/errors'
-import { mergeRoundWhy, reconfirmCn, TRANSFER_CN, UNDO_DECISION_CONFIRM, UNDO_DECISION_CTA } from '../../api/labels'
+import { mergeRoundWhy, reconfirmCn, UNDO_DECISION_CONFIRM, UNDO_DECISION_CTA } from '../../api/labels'
 import type { AccountCreated, AccountCreationSide, AccountGroup, Decision, QueueDirection, QueueGroup, QueueDoc, Vocab } from '../../api/types'
 import { ApprovedPurposeDetails, isApprovedPurpose } from '../ApprovedPurpose'
 import { TransactionForm, TransactionFormRow } from '../TransactionForm'
@@ -586,10 +586,6 @@ export function DecisionEditor({
       (draft.account === savedAccount ? g.decision_account_cn : undefined) ??
       candidateName(draft.account) ?? cnOf(draft.account)
     : ''
-  const transferName =
-    (transfer === g.decision.transfer_account ? g.transfer_account_cn : null) ??
-    transferCandidates.find((a) => a.account === transfer)?.name ??
-    null
   const separateFee = row?.cash_components?.some(part => part.purchase !== null && part.fee !== null)
   const savedCategory = automaticClassification || decided === 'category' ? savedAccount || sourceAccount : undefined
   const autoCategory = automaticClassification && savedCategory ? candidateName(savedCategory) : undefined
@@ -602,41 +598,24 @@ export function DecisionEditor({
     hasCategory && categoryValue !== savedCategory && categoryIsAuthorized
 
   const viewingLegacyDecision = g.decision_kind === 'legacy_liability_transfer' && picked === null
-  const outcome = viewingLegacyDecision
-    ? g.decision_label || decisionSummary(g, cnOf)
-    : transfer
-      ? transferName
-        ? `保存后将记为${TRANSFER_CN}（对方「${transferName}」），下次入账生效。`
-        : null
-      : branch === 'repayment'
-        ? repayment?.mode === 'principal'
-          ? uiText('下次入账时，本金减少欠款，不计费用。', 'At next posting, principal reduces debt without an expense.')
-          : repayment?.mode === 'interest'
-            ? uiText('下次入账时，利息计入费用，不减少本金。', 'At next posting, interest is expensed without reducing principal.')
-            : repayment?.mode === 'mixed'
-              ? uiText('下次入账时，本金减少欠款，利息计入费用。', 'At next posting, principal reduces debt and interest is expensed.')
-              : null
-        : branch === 'refund'
-          ? `${entry.refundMode === 'linked' ? '关联后按原支出退回，下次入账生效。' : '按手工说明退回支出，未核验原单额度。'}${draft.refund?.note ? `退款说明：${draft.refund.note}` : ''}`
-          : branch === 'borrowing'
-            ? `下次入账记入所选欠款账户。${draft.borrowing?.note ? `用途说明：${draft.borrowing.note}` : ''}`
-            : branch === 'external'
-              ? uiText('下次入账生效。', 'Applies at next posting.')
-              : branch === 'durable' && draft.durable === true && separateFee
-                ? uiText('消费登记为固定资产，手续费单列。', 'Record the purchase as a fixed asset and fees separately.')
-              : hasCategory
-                ? counterAccount
-                  ? separateFee
-                    ? uiText('本金记入对方往来，手续费单列。', 'Post principal to the counterparty and fees separately.')
-                    : uiText('记入所选对象的往来余额。', 'Post to the selected counterparty.')
-                  : changingCategory
-                    ? uiText("下次入账生效。", "Applies at next posting.")
-                    : uiText(`下次入账记为「${categoryName}」。`, `Post as “${categoryName}” next time.`)
-                : branch === 'one_time_expense' && draft.durable === false
-                  ? uiText("整笔计入当期支出，不登记固定资产。", "Expense in full this period without creating an asset.")
-                : draft.confirmed && row?.counter_cn
-                  ? `保存后将记为「${row.counter_cn}」，下次入账生效。`
-                  : null
+  const outcome = (() => {
+    if (embeddedEditor || accepted || correctionMode) return null
+    if (viewingLegacyDecision) return g.decision_label || decisionSummary(g, cnOf)
+    if (transfer && g.decision_kind === 'legacy_liability_transfer') {
+      return uiText('改为自有账户之间的划转', 'Change to a transfer between your accounts')
+    }
+    if (branch === 'repayment') {
+      switch (repayment?.mode) {
+        case 'principal': return uiText('本金减少欠款，不计费用。', 'Principal reduces debt without an expense.')
+        case 'interest': return uiText('利息计入费用，不减少本金。', 'Interest is expensed without reducing principal.')
+        case 'mixed': return uiText('本金减少欠款，利息计入费用。', 'Principal reduces debt and interest is expensed.')
+      }
+    }
+    if (separateFee && (branch === 'durable' && draft.durable === true || branch === 'category' && counterAccount)) {
+      return uiText('手续费单列。', 'Fees are recorded separately.')
+    }
+    return null
+  })()
 
   const title = row ? transactionTitle(row, row.payee || row.display_narration || '交易') : '交易'
   const description = row?.display_narration?.trim()
@@ -722,8 +701,8 @@ export function DecisionEditor({
         ) : (
           <>
             {!embeddedEditor && !g.resolved && !g.identity_recheck && (
-              <h2 className="m-0 text-body font-bold">
-                {askAssetFirst ? uiText("这笔支出是固定资产吗？", "Is this purchase a fixed asset?") : uiText("这笔交易是什么用途？", "What was this transaction for?")}
+              <h2 className={askAssetFirst ? 'm-0 text-body font-bold' : 'sr-only'}>
+                {askAssetFirst ? uiText("这笔支出是固定资产吗？", "Is this purchase a fixed asset?") : uiText("交易用途", "Transaction purpose")}
               </h2>
             )}
 
@@ -774,7 +753,7 @@ export function DecisionEditor({
                     </div>
                   ) : !actionsReady || options.size === 0 ? (
                     <div className="flex items-center gap-2">
-                      <Banner tone="warn">{uiText("记账方式读取失败，请重试。", "Could not load posting methods. Retry.")}</Banner>
+                      <Banner tone="warn">{uiText("无法读取记账方式。", "Could not load posting methods.")}</Banner>
                       <Button
                         type="button"
                         size="sm"
@@ -983,12 +962,12 @@ export function DecisionEditor({
                       add_rule: keyword.trim() ? [keyword.trim()] : [] } })
                   }}/>}
 
-                {outcome && !embeddedEditor && !accepted && (dirty || branch !== 'category' || !g.resolved) && (
+                {outcome && (
                   <p
                     data-decision-outcome={outcome}
                     className="mt-3.5 mb-0 text-tiny leading-notes text-ink-3"
                   >
-                    {correctionMode ? uiText("保存为更正草稿，预览后确认。", "Save as a correction draft, then review and confirm.") : outcome}
+                    {outcome}
                   </p>
                 )}
 

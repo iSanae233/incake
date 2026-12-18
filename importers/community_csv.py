@@ -79,7 +79,7 @@ def _entries(path, binding, facts, summary, provider, name, config, month):
         if not start <= day < end:
             raise StatementError("流水日期与所选月份不一致，请核对原件。")
         meta = _metadata(path, row["row"], binding, provider)
-        meta["payment_method"] = (binding.get("format_id") or "本机 CSV") if provider == "csv_local" else name
+        meta["payment_method"] = (binding.get("format_name") or binding.get("format_id") or "本机 CSV") if provider == "csv_local" else name
         if row["native_id"] is not None:
             # References can be repeated or absent. They are never event IDs
             # for native deduplication and they do not establish ownership.

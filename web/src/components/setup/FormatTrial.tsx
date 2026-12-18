@@ -38,18 +38,17 @@ type Props = {
 
 function issueText(error: unknown, t: Translate) {
   if (error instanceof ApiError) {
-    if (error.status === 409) return t('账户或格式已变更，请重新试读。', 'Account or format changed. Preview again.')
+    if (error.status === 409) return t('账户或格式已变更，请重新预览。', 'Account or format changed. Preview again.')
     if (error.status === 413) return t('文件过大，请分开导出。', 'The file is too large. Export smaller files.')
     if (error.status > 0 && error.status < 500) return t(error.detail, 'Check the account, currency and statement dates. Export one account at a time.')
   }
-  return t('试读失败，请重选文件。', 'Preview failed. Select the file again.')
+  return t('预览失败，请重选文件。', 'Preview failed. Select the file again.')
 }
 
 function TrialResult({ data, card }: { data: FormatPreview; card: boolean }) {
   const { t } = useI18n()
   return <div className="min-w-0 space-y-2" data-format-preview>
     <div className="flex flex-wrap gap-x-3 gap-y-1 text-table font-bold">
-      <span>{t('试读结果', 'Preview')}</span>
       <span>{t(data.record_count + ' 笔', data.record_count === 1 ? '1 entry' : data.record_count + ' entries')}</span>
       {data.identity_hint && <span className="wrap-anywhere">{data.identity_hint.replace(/^.{4}/u, '****')}</span>}
     </div>
@@ -113,8 +112,8 @@ export function FormatTrial({ account, format, disabled, run, done, reload }: Pr
       clear()
       const held = dir.formats.some(row => row.format_id === format.format_id && row.installed_revision === format.revision)
       setError(held && !link && !installed(format)
-        ? t('已安装，未关联。请重新试读。', 'Installed but not linked. Preview again.')
-        : reason ? issueText(reason, t) : t('未核实关联，请重新试读。', 'Link not verified. Preview again.'))
+        ? t('已安装，未关联。请重新预览。', 'Installed but not linked. Preview again.')
+        : reason ? issueText(reason, t) : t('关联未确认，请重新预览。', 'Link not verified. Preview again.'))
       reload()
     }
   }
@@ -156,7 +155,7 @@ export function FormatTrial({ account, format, disabled, run, done, reload }: Pr
       }}/>
     <div className="flex min-w-0 flex-wrap items-center gap-3">
       <Button type="button" variant="outline" disabled={blocked || !currency || !month} onClick={() => input.current?.click()}>
-        {preview || error ? t('重新选文件', 'Choose another file') : t('选择账单试读', 'Preview a statement')}
+        {preview || error ? t('重新选文件', 'Choose another file') : t('选择账单', 'Choose statement')}
       </Button>
       {preview && <bdi className="min-w-0 wrap-anywhere text-sm text-ink-2">{preview.selection.file.name}</bdi>}
     </div>

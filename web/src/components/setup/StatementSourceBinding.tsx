@@ -57,7 +57,7 @@ function AccountFormats({ accountId, disabled, onChanged, legacy, native }: Bind
   const row = binding && data?.formats.find(f => f.format_id === binding.format_id)
   const active = row && row.installed_revision === binding?.mapping_revision ? localVersion(row) : row
   const withdrawn = binding?.withdrawn ?? (row?.installed_revision === binding?.mapping_revision ? row?.installed_withdrawn : row?.withdrawn)
-  const current = row && !withdrawn && (available(row) || row.revision !== binding?.mapping_revision)
+  const current = !withdrawn && (binding?.confirmed_format || row && (available(row) || row.revision !== binding?.mapping_revision))
   const update = row && available(row) && newerForAccount(row, target)
   const pending = !binding && target?.pending_format
   const button = { mode:'account' as const, accountId, disabled, onChanged }
@@ -66,7 +66,7 @@ function AccountFormats({ accountId, disabled, onChanged, legacy, native }: Bind
     <div className={binding ? 'flex w-full min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 pb-1 text-table' : 'text-table'}>
       {binding && <span className="text-ink-3">{t('账单格式', 'Statement format')}</span>}
       {!data && !error ? <span>{t('正在读取…', 'Loading…')}</span> : binding ? <>
-        <span className="min-w-0 wrap-anywhere">{active ? formatLabel(active, t) : t('原账单格式', 'Previous format')}</span>
+        <span className="min-w-0 wrap-anywhere">{binding.confirmed_format || (active ? formatLabel(active, t) : t('原账单格式', 'Previous format'))}</span>
         <span>{binding.currency}</span>
         <span>{t('从 ' + binding.start_month + ' 起', 'From ' + binding.start_month)}</span>
         {binding.stop_month && <span>{t('从 ' + binding.stop_month + ' 起手动记录', 'Manual from ' + binding.stop_month)}</span>}
@@ -82,8 +82,8 @@ function AccountFormats({ accountId, disabled, onChanged, legacy, native }: Bind
       <Button type="button" size="sm" variant="outline" onClick={() => retry()}>{t('重新读取', 'Reload')}</Button>
     </div>}
     <div className="contents">
-      <StatementFormats hidden={!pending} {...button} initial="pending" label={t('试读并关联', 'Preview and link')}/>
-      <StatementFormats hidden={!update} {...button} initial="update" label={t('试读新版', 'Preview update')}/>
+      <StatementFormats hidden={!pending} {...button} initial="pending" label={t('预览并关联', 'Preview and link')}/>
+      <StatementFormats hidden={!update} {...button} initial="update" label={t('预览新版', 'Preview update')}/>
       <StatementFormats hidden={!(binding && !current)} {...button} initial="check" label={t('检查更新', 'Check for updates')}/>
       <StatementFormats {...button}/>
       <StatementFormats hidden={!(binding && !binding.stop_month)} {...button} initial="stop" label={t('停用自动导入', 'Stop automatic import')}/>

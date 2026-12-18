@@ -120,7 +120,7 @@ export function DurableBranch({
           if (!current()) return
           const body = error instanceof ApiError ? error.body as { code?: string } | null : null
           if (body?.code === 'missing_rate') setResult({ request, unpriced: true })
-          else setResult({ request, error: error instanceof ApiError ? error.detail : '折旧试算失败，请重试。' })
+          else setResult({ request, error: error instanceof ApiError ? error.detail : '折旧试算失败。' })
         })
     }, 160)
     return () => {
@@ -148,7 +148,7 @@ export function DurableBranch({
         <>
           <div className="max-w-xs">
             <Field label={uiText("资产名称", "Asset name")} error={nameError}>
-              <Input placeholder={uiText("资产名称", "Asset name")} disabled={disabled}
+              <Input name="durable_name" disabled={disabled}
                 value={d.durable_name ?? defaultName ?? ''}
                 onChange={(e) => onDecide({ durable_name: e.target.value })} />
             </Field>

@@ -161,7 +161,9 @@ def _community_statement(root, month, provider, account_id, data, preview_token,
         if issued_months(root, month):
             raise UploadError('此账单影响已发行报表，请通过更正处理。', 'month', 409)
         source = next((row for row in month_sources(root, month) if row['account_id'] == account_id), None)
-        if binding.get('managed_binding') and (not source or source['mode'] != 'automatic' or source['blocking']):
+        first = binding.get('_pending') and binding.get('confirmed_rule')
+        if binding.get('managed_binding') and (not source or source['blocking']
+                or (not first and source['mode'] != 'automatic')):
             raise UploadError('请先核实原件并恢复本月自动导入。', 'account_id', 409)
     if binding.get("selection_version") and not preview_token:
         raise UploadError("请预览并确认这份账单的账户和币种。", "preview_token", 409)

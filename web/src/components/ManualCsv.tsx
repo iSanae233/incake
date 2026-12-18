@@ -46,7 +46,7 @@ function Choice({line, selected, choose, disabled}: {
       <Amount raw={line.amount} />
       <span className="w-full text-min text-ink-3">{line.date}
         {line.duplicate && <span className="ml-3 text-warn">{line.comparison === 'changed'
-          ? t('与上次记录有差异','Changed since last upload') : t('可能重复，请核对','Possible duplicate')}</span>}</span>
+          ? t('与上次记录有差异','Changed since last upload') : t('可能重复','Possible duplicate')}</span>}</span>
       {!!line.candidates?.length && <details className="w-full text-sm text-ink-2">
         <summary className="cursor-pointer">{t('对照上次记录','Compare earlier entries')}</summary>
         {line.candidates.map(c => <p key={c.row} className="my-2 flex flex-wrap items-baseline gap-x-3"><time>{c.date}</time><bdi className="wrap-anywhere">{c.description}</bdi> <Amount raw={c.amount}/></p>)}

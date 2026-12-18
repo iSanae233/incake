@@ -32,7 +32,7 @@ def prepare(*, lab=False):
             target = resources / "app" / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, target)
-        exe = mac_xpc.build(resources.parent, "0.1.0-beta.4", lab=lab)
+        exe = mac_xpc.build(resources.parent, "0.1.0-beta.4.1", lab=lab)
         if exe != csv_service._broker():
             raise RuntimeError("Unexpected test executable")
     except BaseException:

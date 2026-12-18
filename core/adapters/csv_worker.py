@@ -121,8 +121,7 @@ def _definition(raw):
                 secondary_identity='identity_check' in columns, positional='layout' in m)
 
 
-def _trial(raw, data, currency, product):
-    # The host supplies a pinned layout. An observed header is valid for this read only.
+def _trial(raw, data, currency, product, inspect=False):
     template = json.loads(raw)
     layout = template['layout']
     header = layout.pop('has_header')
@@ -149,7 +148,8 @@ def _trial(raw, data, currency, product):
             if role in fields:
                 check.require(not re.fullmatch(r'[+−0-9.,() -]+', names[fields[role]].strip()), 'header')
         layout['header'] = names
-    return check.parse(json.dumps(template, ensure_ascii=False).encode(), data, currency_hint=currency)
+    facts = check.parse(json.dumps(template, ensure_ascii=False, separators=(',', ':')).encode(), data, currency_hint=currency)
+    return dict(header=layout['header'], facts=facts) if inspect else facts
 
 
 def dispatch(request):
@@ -160,8 +160,8 @@ def dispatch(request):
         return _definition(raw)
     if op == 'statement':
         return check.parse(raw, data, currency_hint=currency)
-    if op == 'trial':
-        return _trial(raw, data, currency, product)
+    if op in ('trial', 'inspect'):
+        return _trial(raw, data, currency, product, op == 'inspect')
     if op == 'manual':
         return manual_csv.parse(data, currency=currency, product=product)
     raise RuntimeError

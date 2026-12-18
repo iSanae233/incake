@@ -128,7 +128,7 @@ def account_row(root, account_id):
 def attach_locked(root, account_id, body, *, queries=None):
     key = body.get('provider') if isinstance(body, dict) else None
     if isinstance(key, str) and key.startswith('csv_') and key != community_catalog.LOCAL and key not in community_catalog._bundled():
-        raise WalletError('请先在账户中试读并确认关联。', 'provider', 409)
+        raise WalletError('请先在账户中关联账单格式。', 'provider', 409)
     provider = _providers().get(key) if isinstance(key, str) else None
     if provider is None or provider.get('local_mapping'):
         raise WalletError('请选择已支持的账单来源。', 'provider')
@@ -201,7 +201,7 @@ def _check_context(root, account_id, body, queries):
     month, key = body['start_month'], body['provider']
     if not isinstance(month, str) or not MONTH.fullmatch(month) or month == '9999-12':
         raise WalletError('请选择有效的生效月份。', 'start_month')
-    if (not isinstance(key, str) or not key.startswith('csv_') or key == community_catalog.LOCAL
+    if (not isinstance(key, str) or not key.startswith('csv_') or (key == community_catalog.LOCAL and body['action'] != 'stop')
             or type(body['mapping_revision']) is not int or body['mapping_revision'] < 1
             or (not isinstance(body['mapping_sha256'], str) and
                 not (body['action'] == 'stop' and body['mapping_sha256'] is None))
@@ -210,6 +210,8 @@ def _check_context(root, account_id, body, queries):
     row = account_row(root, account_id)
     doc = community._read_bindings(root)
     prior = doc['accounts'].get(account_id)
+    if key == community_catalog.LOCAL and prior and not prior.get('confirmed_rule'):
+        raise WalletError('请选择已关联的账单格式。', 'provider')
     request = community.digest([account_id, body])
     if doc.get('receipts', {}).get(account_id, {}).get('request') == request:
         return row, doc, prior, request, True, []
@@ -256,7 +258,7 @@ def _definition(body, definition):
             raise WalletError('该版本已撤回，请选择其他版本。', 'mapping_revision', 409)
         return meta, raw
     except (KeyError, TypeError, ValueError, StatementError, OSError):
-        raise WalletError('账单格式已变化，请重新试读。', 'mapping_revision', 409) from None
+        raise WalletError('账单格式已变化，请重新预览。', 'mapping_revision', 409) from None
 
 
 def _candidate(root, row, body, prior, definition):

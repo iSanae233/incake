@@ -54,7 +54,7 @@ export function MonthSourceStatus({
   const statement = source.last_success?.statement_summary
   const historical = source.last_success?.historical_declaration
   const supplementalEmpty = source.kind === 'supplement' && source.status === 'missing' && !failed
-  const statusCovered = supplementalEmpty || source.kind === 'file' && !failed && (
+  const statusCovered = supplementalEmpty || (online && !!source.disabled_reason && !failed && recognition !== 'stale') || source.kind === 'file' && !failed && (
     (source.status === 'missing' && source.required_for_close) ||
     (source.selectable && (source.status === 'ready' || source.status === 'current'))
   )

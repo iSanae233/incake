@@ -245,7 +245,6 @@ export function InitializationAccounts({ draft, server, catalog, issues, disable
           <AccountProblems issues={groupIssues}/>
           {staleList && <Button type="button" variant="outline" size="sm" disabled={disabled}
             onClick={() => onChange(old => ({ ...old, accounts: server.defaults.accounts, managed_accounts: server.defaults.managed_accounts }))}>{uiText("采用当前账本的账户", "Use accounts from this ledger")}</Button>}
-          {!editable && !staleList && (accounts.length > 0 || managed.length > 0) && <p className="m-0 text-sm text-ink-3">{uiText("建账后可在「账户」管理。", "Manage these in Accounts after setup.")}</p>}
           {managed.map((account, index) => {
             const savedIndex = savedManaged.findIndex(item => item.draft_id === account.draft_id)
             const problems = issues.flatMap(issue => {

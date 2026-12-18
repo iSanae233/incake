@@ -105,7 +105,7 @@ export function RulePreview({
         ? <p className="m-0 py-0.5 text-min text-ink-3">{uiText("本月预计没有类别变化。", "No category changes expected this month.")}</p>
         : <Bar label={uiText("本月预计改变类别", "Expected category changes this month")} n={p.effective} tone={p.effective > 0 ? 'text-pos' : 'text-ink-3'} />}
       {p.duplicate_rule && (
-        <p className="mt-2 mb-0 text-tiny leading-notes text-warn">{uiText('规则已存在，不重复添加。', 'This rule already exists and won’t be added again.')}</p>
+        <p className="mt-2 mb-0 text-tiny leading-notes text-warn">{uiText('规则已存在。', 'Rule already exists.')}</p>
       )}
       {p.total > RULE_PREVIEW_WIDE && <p className="mt-2 mb-0 text-tiny leading-notes text-neg">{uiText('匹配过多，可细化关键词。', 'Narrow the keyword to reduce matches.')}</p>}
 

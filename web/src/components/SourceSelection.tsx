@@ -65,7 +65,7 @@ export function SourceSelection({ month, retryId, initialDirectory, onClose, onS
       if (next?.month !== month) throw new ApiError(502, uiText('来源月份不符，请核对。', 'Check the source month.'))
       acceptDirectory(next)
     } catch (e) {
-      if (current()) setReadError(publicErrorMessage(e, uiText('来源读取失败，请重试。', 'Could not load sources. Retry.')))
+      if (current()) setReadError(publicErrorMessage(e, uiText('无法读取来源。', 'Could not load sources.')))
     } finally {
       if (current()) setLoading(false)
     }
@@ -110,7 +110,7 @@ export function SourceSelection({ month, retryId, initialDirectory, onClose, onS
       <DialogContent className="flex max-h-[90dvh] flex-col sm:max-w-lg" showCloseButton={!busy}>
         <DialogHeader className="shrink-0 pr-8">
           <DialogTitle className="m-0">{uiText("选择识别来源", "Select sources to process")}</DialogTitle>
-          <DialogDescription className="m-0">{month}{uiText("，仅处理所选来源。", ". Only selected sources will be processed.")}</DialogDescription>
+          <DialogDescription className="m-0">{month}</DialogDescription>
         </DialogHeader>
         <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-1 scrollbar-thin">
           {error && <Banner tone="bad" role="alert">{error}</Banner>}

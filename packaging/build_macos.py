@@ -117,7 +117,7 @@ def assemble(output, binding, identifier, runner, *, runtime_dir=None):
 def assemble_payload(output, binding, identifier, runner, *, runtime_dir=None):
     """Prepare files. The result still requires runtime checks, demo generation and sealing."""
     version = binding["version"]
-    beta = re.fullmatch(r"\d+\.\d+\.\d+-beta\.([1-9]\d*)", version)
+    beta = re.fullmatch(r"\d+\.\d+\.\d+-beta\.([1-9]\d*(?:\.\d+)?)", version)
     contents = output / "Contents"
     resources = contents / "Resources"
     executable = contents / "MacOS" / "Ledger"
@@ -167,7 +167,7 @@ def assemble_payload(output, binding, identifier, runner, *, runtime_dir=None):
 
 def seal(output, standalone):
     app = output / "Contents/Resources/app"
-    # The public inventory includes the generated example and its closed reports.
+
     if build_portable.scan_ledger_data(app) or build_portable.scan_leaks(app):
         raise ValueError("发布副本的数据隔离检查失败。")
     subprocess.run(["/usr/bin/codesign", "--force", "--sign", "-", "--timestamp=none", str(output)], check=True)

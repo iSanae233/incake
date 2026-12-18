@@ -115,7 +115,7 @@ export function RefundBranch({ value, savedDecision, savedOriginal, mode, data, 
                         )}
                         {readbackMissing && (
                           <div data-refund-readback-missing>
-                            <Banner tone="warn">{uiText("已保存，请刷新核对关联。", "Saved. Refresh to verify the link.")}</Banner>
+                            <Banner tone="warn">{uiText("已保存，关联待核实。", "Saved. Match unverified.")}</Banner>
                             <Button
                               type="button"
                               variant="outline"

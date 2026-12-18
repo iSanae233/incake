@@ -216,7 +216,7 @@ function CloseDialog({ a, what, onClose, onDone }: {
               ? uiText(`停用「${a.name}」？`, `Deactivate “${a.name}”?`)
               : uiText(`重新启用「${a.name}」？`, `Reactivate “${a.name}”?`)}
           </DialogTitle>
-          {!res && stop && <DialogDescription>{uiText('停用日起停止记账，可重新启用。', 'Posting stops on this date. You can reactivate later.')}</DialogDescription>}
+          {!res && stop && <DialogDescription>{uiText('停用后可重新启用。', 'You can reactivate this account later.')}</DialogDescription>}
         </DialogHeader>
 
         {err && <Alert tone="bad">{err}</Alert>}

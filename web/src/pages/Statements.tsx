@@ -145,7 +145,7 @@ function MonthNotes({ column }: {column: ReportColumn}) {
   const query = { month: column.month, ...(column.source === 'as_issued' && column.archive ? { asof: column.archive } : {}), ...reportLanguage(locale) }
   const contextKey = readPath(reportViewPath(query))
   const read=useRead(unavailable?null:contextKey,()=>reportsApi.reportView(query))
-  if(unavailable)return <Banner>{uiText("本月无附注，请另选月份。", "No notes for this month. Choose another month.")}</Banner>
+  if(unavailable)return <Banner>{uiText("本月无附注。", "No notes for this month.")}</Banner>
   const view = reclaimedArchive(read.failure) ? null : read.data
   return <div className="py-3">
     <ReportReadFailure failure={read.failure} error={read.error} retained={Boolean(view)} retry={read.retry}

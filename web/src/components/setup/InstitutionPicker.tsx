@@ -128,7 +128,7 @@ export function InstitutionPicker({ choices, selected, disabled, onSelect, onOth
                   const have = byKey.get(key)?.have
                   return <ComboboxItem key={key} value={key}>
                     <span className="min-w-0 wrap-anywhere">{labels.get(key)}
-                      {!!have && <span className="text-min text-ink-3">{t('（已有 ' + have + ' 个，可再添）', ' (' + have + ' added)')}</span>}
+                      {!!have && <span className="text-min text-ink-3">{t('（已有 ' + have + ' 个）', ' (' + have + ' added)')}</span>}
                     </span>
                   </ComboboxItem>
                 }}</ComboboxCollection>

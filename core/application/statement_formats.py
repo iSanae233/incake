@@ -21,26 +21,30 @@ from core.domain.transfer_bridges import unique_owners
 _KEY = secrets.token_bytes(32)
 _SELECTION = {'format_id', 'revision', 'mapping_sha256'}
 _LIMIT = 4 * 1024 * 1024
-_STALE = '账户或账单格式已变化，请重新试读。'
+_STALE = '账户或账单格式已变化，请重新预览。'
 
 
 def trial_directory():
     try:
         catalog = csv_trials.directory()
     except ValueError:
-        raise WalletError('试读目录缺失或损坏，请检查应用安装。', status=409) from None
+        raise WalletError('账单格式目录缺失或损坏。', status=409) from None
+    for entry in catalog['formats']:
+        entry.update(rule_sha256=csv_trials.rule_digest(entry), can_import=csv_trials.importable(entry))
     return dict(catalog, ready=csv_trials.available())
 
 
-def trial_preview(form, data):
+def _read_export(form, data, *, inspect=False):
     try:
-        facts = csv_trials.read(form, data)
+        return csv_trials.read(form, data, inspect=inspect)
     except ValueError as exc:
         code, _, position = str(exc).partition(' ')
         message = {
             'catalog': '请检查应用安装。',
-            'stale': '试读目录已变化，请重新选择。',
-            'options': '请核对试读选项。',
+            'preview_only': '此格式仅供预览。',
+            'mapping_size': '表头过长，无法保存格式。',
+            'stale': '格式目录已更新，请重选。',
+            'options': '请核对预览选项。',
             'evidence': '请先核对指定的列。',
             'service_unavailable': '受限解析服务不可用，请检查应用安装。',
             'currency': '请核对三位大写币种代码。',
@@ -57,10 +61,61 @@ def trial_preview(form, data):
         if match := re.fullmatch(r'\(row ([1-9][0-9]{0,5})\)', position):
             message = f'第 {match[1]} 条记录，{message}'
         raise WalletError(message, 'file') from None
+
+
+def trial_preview(form, data):
+    facts = _read_export(form, data)
     rows = facts['transactions']
     return dict(currency=facts['currency'], count=len(rows), observed=facts['coverage']['observed'],
                 sample=[{key:r[key] for key in ('row', 'booking_date', 'account_delta')} for r in rows[:5]],
                 **statements._flow_totals(facts))
+
+
+def import_csv(root, form, data, services, *, confirm):
+    from core.adapters.upload_files import file_snapshot
+    from core.source_upload_state import UploadError
+    from core.application import upload_commands
+
+    owner = form.pop('account_id', '')
+    month = form.pop('month', '')
+    token = form.pop('preview_token', '') if confirm else None
+    replace = form.pop('replace_version', None) if confirm else None
+    if not MONTH.fullmatch(month) or month == '9999-12' or not re.fullmatch('acct-[0-9]{4,}', owner):
+        raise WalletError('请选择账户和月份。', 'account_id')
+    if confirm and not re.fullmatch('[0-9a-f]{64}', token):
+        raise WalletError(_STALE, 'preview_token', 409)
+    layout, facts, header = _read_export(form, data, inspect=True)
+    unit = form['currency']
+    if facts['currency'] != unit:
+        raise WalletError('账单币种与账户不符。', 'currency')
+    target = next((a for a in _target_rows(root, services.queries) if a['account_id'] == owner), None)
+    if (not target or not target['can_link'] or target['product'] != form['product']
+            or unit not in target['currencies'] or month < target['start_month']):
+        raise WalletError('账户、币种或月份不可用。', 'account_id', 409)
+    identity = facts['identity_evidence']
+    options = dict(currency=unit, identity=identity, mapping=layout)
+    try:
+        if confirm:
+            return services.upload_commands.save(root, month, catalog.LOCAL, 'statement.csv', data,
+                account_id=owner, preview_token=token, expected_version=replace,
+                overwrite=replace is not None, **options)
+        view = statements.preview(root, month, catalog.LOCAL, owner, data, review=True,
+                                  queries=services.queries, **options)
+        if not view['can_save']:
+            raise WalletError(view['detail'], 'file')
+        path = statements._target(root, month, catalog.LOCAL, owner)
+        summary = view['statement_summary']
+        upload_commands._community_manifest(root, month, path, summary['file_sha256'], len(data))
+        if path.exists():
+            version, checksum = file_snapshot(path)
+            if checksum != summary['file_sha256']:
+                view['replace_version'] = version['version']
+        return dict(view, header=header, month=month,
+                    identity_hint='****' + identity[-4:] if identity and len(identity) > 4 else None)
+    except StatementError as exc:
+        raise WalletError(str(exc), 'file', 409) from None
+    except UploadError as exc:
+        raise WalletError(str(exc), exc.field, exc.status) from None
 
 
 def selection(body):
@@ -99,7 +154,7 @@ def _target_rows(root, queries):
         if not options:
             continue
         current = stored.get(account_id)
-        if current and current['provider'] == catalog.LOCAL:
+        if current and current['provider'] == catalog.LOCAL and not current.get('confirmed_rule'):
             continue
         managed = tracked.get(account_id, {})
         if floor is None:

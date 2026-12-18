@@ -290,7 +290,8 @@ fn dispatch(data: &[u8]) -> Result<Vec<u8>> {
     let currency = c.as_deref();
     need(currency.is_none_or(unit), "currency", 0)?;
     let manual = op == "manual";
-    let trial = op == "trial";
+    let inspect = op == "inspect";
+    let trial = op == "trial" || inspect;
     if manual || trial {
         need(p.as_deref().is_some_and(product), "product", 0)?
     }
@@ -309,7 +310,7 @@ fn dispatch(data: &[u8]) -> Result<Vec<u8>> {
         "currency_required",
         0,
     )?;
-    parse(mapping, &body, currency, manual)
+    parse(mapping, &body, currency, manual, inspect)
 }
 
 fn day(s: &str, pattern: &Regex, pivot: u32, row: usize) -> Result<String> {
@@ -529,7 +530,8 @@ fn margin(r: &[String], i: &Columns, pattern: &Regex, generic: &Regex, row: usiz
     Ok(())
 }
 
-fn parse(m: Mapping, body: &[u8], currency: Option<&str>, manual: bool) -> Result<Vec<u8>> {
+fn parse(m: Mapping, body: &[u8], currency: Option<&str>, manual: bool, inspect: bool) -> Result<Vec<u8>> {
+    let mut header = None;
     let source = decode(body, &m.encoding, manual)?;
     if !manual {
         need(!source.contains('\0'), "nul", 0)?
@@ -584,6 +586,9 @@ fn parse(m: Mapping, body: &[u8], currency: Option<&str>, manual: bool) -> Resul
                     }
                 }
                 validate_header(&names, l.width)?;
+                if inspect {
+                    header = Some(names);
+                }
             }
             row += 1;
         }
@@ -758,5 +763,13 @@ fn parse(m: Mapping, body: &[u8], currency: Option<&str>, manual: bool) -> Resul
         transactions: &entries,
         record_count: count,
     };
+    if inspect {
+        #[derive(Serialize)]
+        struct Inspected<'a> {
+            header: Option<Vec<String>>,
+            facts: Facts<'a>,
+        }
+        return serde_json::to_vec(&Inspected { header, facts }).map_err(|_| "response".into());
+    }
     serde_json::to_vec(&facts).map_err(|_| "response".into())
 }

@@ -22,6 +22,7 @@ def cases(batch):
         yield 'describe', raw, b'', None, None
         yield 'statement', raw, csv, 'EUR', None
         yield 'trial', json.dumps(template).encode(), csv, 'EUR' if item['needs_currency'] else None, 'deposit'
+        yield 'inspect', json.dumps(template).encode(), csv, 'EUR' if item['needs_currency'] else None, 'deposit'
     for row in ['2024-02-29,"one, two",-1.25', '2026-02-29,x,42', '2026-01-01,x,0',
                 '2026-02-17,"multi\nline",1', '2026-03-04,"a""b",2','2026-01-02,x,0001']:
         yield 'manual', b'', ('Date,Description,Amount\n'+row+'\n').encode(), 'EUR','deposit'

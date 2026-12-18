@@ -168,10 +168,7 @@ function LedgerPolicy() {
     <h1 className="sr-only">{uiText("会计政策", "Accounting policies")}</h1>
     <div className="space-y-2">
       <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <p className="m-0 mb-1 text-min text-ink-3">{uiText("查看月份", "View month")}</p>
-          <MonthInput value={month || active.value_month} onChange={value => { if (!writeGuard.current) setMonth(value) }} placeholder={uiText("查看月份", "View month")}/>
-        </div>
+        <MonthInput value={month || active.value_month} onChange={value => { if (!writeGuard.current) setMonth(value) }} label={uiText("查看月份", "View month")}/>
         {month && <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setMonth('')}>{uiText("最新政策", "Latest policy")}</Button>}
       </div>
       {!read.busy && (catalog?.last_issued_month || earliestAvailable) && <p className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-ink-3">

@@ -21,7 +21,7 @@ ROOT = WORKER.parents[2]
 COMPONENTS = (WORKER.relative_to(ROOT), Path("incake_connectors/__init__.py"),
               Path("incake_connectors/check.py"),
               Path("incake_connectors/manual_csv.py"))
-WASM_SHA256 = "e4c34a5349f0d31042a8c16c76349c49d86a9cff1c4173627dba1a04e0832ca4"
+WASM_SHA256 = "c149e05f2c7ffe549daba209b9eb4ae469c21d575d509c57a89c7e7c7fcd3b9d"
 MAX_REPLY = 32 * 1024**2
 TIMEOUT = 10
 
@@ -221,6 +221,22 @@ def trial(template, data, *, currency, product):
     raw = json.dumps(template, separators=(',', ':')).encode()
     return facts.validate(_call('trial', raw, data, currency, product), currency,
                           identity_required='identity' in template['columns'])
+
+
+def inspect_export(template, data, *, currency, product):
+    raw = json.dumps(template, separators=(',', ':')).encode()
+    result = _call('inspect', raw, data, currency, product)
+    facts.shape(result, 'header facts')
+    header = result['header']
+    if template['layout']['has_header']:
+        facts.require(type(header) is list and len(header) == template['layout']['width'])
+        for field in header:
+            facts.string(field, 256)
+            facts.require(field.strip() and field.isprintable())
+        facts.require(len(set(header)) == len(header))
+    else:
+        facts.require(header is None)
+    return header, facts.validate(result['facts'], currency, identity_required='identity' in template['columns'])
 
 
 def describe(raw):

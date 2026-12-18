@@ -228,11 +228,11 @@ export function MonthReviewIssues({ month, items, blockers, error, loading, lock
             : uiText('本月收盘价已取得。', 'Closing price fetched for this month.')
           : <span>{positionPending.name} {uiText('计量依据已保存。', 'valuation basis saved.')}</span>}
       </p>}
-      {sharedLiquidityDetail && <p className="m-0 text-sm text-ink-2">{uiText('请确认下列项目的流动性分类。', 'Confirm the classification of these items.')}</p>}
+      {sharedLiquidityDetail && <p className="m-0 text-sm text-ink-2">{uiText('待确认流动性分类', 'Classification pending')}</p>}
       {blockers}
       {error && <Banner tone="warn">{error}<Button type="button" size="sm" variant="outline" onClick={onRetryIssues}>{uiText("重试读取", "Retry")}</Button></Banner>}
       {!error && !busy && !loading && !positionFailure && positionReadback.current && <Banner tone="warn">
-        {uiText('持仓依据尚未更新，请刷新。', 'Refresh to check the updated holdings.')}
+        {uiText('持仓依据尚未更新。', 'Holdings have not updated yet.')}
         <Button type="button" size="sm" variant="outline" onClick={onRetryIssues}>{uiText('重新读取持仓', 'Reload holdings')}</Button>
       </Banner>}
       {ids.size > 0 && !requested.length && !loading && !error && <p className="m-0 text-sm text-ink-2">{uiText("已更新。", "Updated.")}</p>}

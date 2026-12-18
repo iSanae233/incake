@@ -310,7 +310,7 @@ function NewEntryDialog({ open, onOpenChange, onDone, onPosted }: {
       <DialogContent className={isDouble ? 'sm:max-w-2xl' : 'sm:max-w-lg'}>
         <DialogHeader>
           <DialogTitle>{uiText("记一笔", "Add transaction")}</DialogTitle>
-          {intoClosed && <DialogDescription>{uiText("已结账，将保存为凭证调整草稿。", "Period closed. Saves as an adjustment draft.")}</DialogDescription>}
+          {intoClosed && <DialogDescription>{uiText("本月已结账。", "This month is closed.")}</DialogDescription>}
         </DialogHeader>
 
         <form {...enterSubmits(go, !ready || busy || !!done)}

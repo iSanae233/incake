@@ -9,6 +9,7 @@ import re
 import secrets
 
 from core.adapters import community_catalog as catalog
+from core.adapters import csv_trials
 from core.adapters.json_files import atomic_json, read_json
 from core.adapters.upload_files import file_snapshot, upload_receipts
 from core.contracts.errors import WalletError
@@ -19,7 +20,7 @@ from core.contracts.statement_csv import StatementError
 
 providers = catalog.providers
 BINDING_FILE = 'config/community-statements.json'
-STALE = '账本、账户、格式或原件已变化，请重新预览。'
+STALE = '账本、账户、格式或原件已变化。'
 BIND_ERROR = '无法核实 CSV 账单来源，请检查本账本的账户绑定。'
 _PREVIEW_KEY = secrets.token_bytes(32)
 
@@ -231,12 +232,23 @@ def public_binding(binding, *, root):
     public = {key: binding[key] for key in ('account_id', 'account', 'currency', 'start_month',
                                           'format_id', 'mapping_revision', 'provider')}
     return {**public, 'revision': _binding_revision(root, binding),
+            **({'confirmed_format': binding['format_name']} if binding.get('confirmed_rule') else {}),
             'mapping_sha256': mapping_digest(binding), 'product': binding.get('product', 'deposit'),
             'can_edit': not binding.get('versioned') and binding['provider'] != catalog.LOCAL and _unused(root, binding)}
 
 
 def _binding_file(records, *, root):
     previous = _read_bindings(root)
+    added = records.keys() - previous['accounts'].keys()
+    if any(records[key].get('confirmed_rule') for key in added):
+        if any(records.get(k) != v for k, v in previous['accounts'].items()):
+            raise WalletError(STALE, 'expected_binding', 409)
+        previous.update(version=3, accounts=records)
+        previous.setdefault('history', {})
+        receipts = previous.setdefault('receipts', {})
+        for key in added:
+            receipts[key] = dict(request=digest(['import', key, records[key]]), result=digest(records[key]))
+        return _seal(previous)
     if previous['version'] == 3:
         if any(records.get(key) != value for key,value in previous['accounts'].items()):
             raise WalletError(STALE, 'expected_binding', 409)
@@ -259,7 +271,7 @@ def _prepare(root, row, provider, start_month, identity, expected_binding, curre
     if not isinstance(start_month, str) or not MONTH.fullmatch(start_month) or start_month == "9999-12":
         raise WalletError('请选择有效的首期账单月份。', 'start_month')
     if not versioned and provider != catalog.LOCAL and provider not in catalog._bundled():
-        raise WalletError('请先在账户中试读并确认关联。', 'provider', 409)
+        raise WalletError('请先在账户中关联账单格式。', 'provider', 409)
     if definition is None and provider != catalog.LOCAL and provider not in catalog.reviewed():
         raise WalletError('该账单来源暂不可启用。', 'provider', 409)
     try:
@@ -352,7 +364,12 @@ def _pinned(item):
     if item['product'] not in ('deposit', 'credit_card') or item['currency_source'] not in ('file', 'selected'):
         raise ValueError()
     mapping = item['mapping'].encode('utf-8')
-    if item.get('managed_binding'):
+    if item.get('confirmed_rule'):
+        if (item['provider'] != catalog.LOCAL or not item.get('versioned')
+                or not re.fullmatch('[0-9a-f]{64}', item['confirmed_rule'])
+                or not item.get('format_name')):
+            raise ValueError()
+    elif item.get('managed_binding'):
         from incake_connectors import institutions
         institutions._proof(item['format_id'], item['mapping_revision'], item['mapping_sha256'])
     meta = describe(dict(id=item['format_id'], revision=item['mapping_revision'],
@@ -501,7 +518,7 @@ def bindings(root, month):
             continue
         if not record and b.get('managed_binding'):
             continue
-        # Resolve a retained historical owner against its actual lifetime, not today's close flag.
+
         at_month, chart = row, declared
         if record and record.get('closed_date') and row['status'] == 'closed' and b['account'] in declared:
             at_month = {**row, 'status': 'active'}
@@ -564,6 +581,8 @@ def _summary(month, facts, meta, data):
 
 
 def _review_reason(meta):
+    if meta['id'] in csv_trials.PREVIEW_ONLY:
+        return '此格式有两个本方标识，仅供预览。'
     if meta['unverified_scope']:
         return '此格式遗漏了账号或币种列，请核对格式。'
     if meta['secondary_identity']:
@@ -608,6 +627,13 @@ def _flow_totals(facts):
 
 def _format(binding, mapping=None, *, historical=False):
     provider = binding['provider']
+    if binding.get('confirmed_rule'):
+        meta, raw = _pinned(binding)
+        if mapping is not None and mapping != raw:
+            raise StatementError('列名或格式已变化，请重新关联。')
+        if not historical and (not csv_trials.current(binding) or revoked(meta)):
+            raise StatementError('此格式已停用。')
+        return meta, raw
     if provider != catalog.LOCAL and mapping is not None:
         raise StatementError('内置格式不能用本机文件替换。')
     if historical and binding.get('selection_version') and provider != catalog.LOCAL:
@@ -703,20 +729,35 @@ def validate_upload(root, month, provider, account_id, data, *, currency=None, i
         raise StatementError('请选择有效的账单月份。')
     from core.application.statement_recovery import managed
     tracked = managed(root).get(account_id)
+    selected = mapping if isinstance(mapping, csv_trials.ConfirmedLayout) else None
+    if selected:
+        mapping = selected.raw
+        if provider != catalog.LOCAL:
+            raise StatementError(STALE)
     try:
         records = stored(root, month)
         if account_id in records or not allow_first:
             b = _binding(root, month, provider, account_id)
+            if selected and selected.rule != b.get('confirmed_rule'):
+                raise StatementError('请先停用原账单格式。')
             if currency is not None and currency != b['currency']:
                 raise StatementError('所选币种与账户绑定不一致。')
             if identity is not None and (not b['identity_digest'] or digest([provider, identity]) != b['identity_digest']):
                 raise StatementError('所选账号与原绑定不一致。')
         else:
-            if tracked:
+            if tracked and not selected:
                 raise StatementError('请先在账户中启用自动导入并选择首期月份。')
-            from core.application.statement_sources import account_row
+            from core.application.statement_sources import account_row, scheduled_stop
             row = account_row(root, account_id)
-            item, _, opened = _prepare(root, row, provider, month, identity, None, currency, mapping)
+            if selected and (account_id in stored(root) or month < (scheduled_stop(root, account_id) or '')):
+                raise StatementError('请核对原关联和生效月份。')
+            item, _, opened = _prepare(root, row, provider, month, identity, None, currency, mapping,
+                                       versioned=bool(selected))
+            if selected:
+                item.update(confirmed_rule=selected.rule, format_name=selected.name,
+                            format_name_en=selected.name, format_source=selected.source)
+                if not _unused(root, item, since=month):
+                    raise StatementError('生效月份或之后已有账单。')
             # Stable for preview + save, fresh across server restarts and book changes.
             item['binding_id'] = _binding_revision(root, item)[:32]
             b = {**item, 'name': row['name'], 'opened_on': opened, '_pending': True}
@@ -749,7 +790,7 @@ def preview(root, month, provider, account_id, data, *, currency=None, identity=
     else:
         b, facts, summary = validate_upload(root, month, provider, account_id, data, currency=currency,
                                             identity=identity, mapping=mapping, allow_first=True, review=review)
-        meta, _ = _format(b, mapping)
+        meta, _ = _format(b)
     reason = _review_reason(meta)
     if not _has_evidence(facts):
         reason = NO_ACTIVITY
@@ -772,6 +813,9 @@ def preview(root, month, provider, account_id, data, *, currency=None, identity=
                   can_save=allowed, statement_summary=shown,
                   preview_rows=[{k: row[k] for k in ('row', 'booking_date', 'account_delta')}
                                 for row in facts['transactions'][:5]])
+    if isinstance(mapping, csv_trials.ConfirmedLayout):
+        result['entries'] = [{k: r[k] for k in ('row', 'booking_date', 'description', 'account_delta')}
+                             for r in facts['transactions']]
     if recovery is not None:
         result.update(recovery=recovery, closed_months=closed)
     if not allowed:
@@ -858,6 +902,12 @@ def preview_token(root, month, binding, summary, *, snapshot=None):
         raise StatementError(STALE) from None
     basis = [str(Path(root).resolve()), st.st_dev, st.st_ino, month, binding, summary, version,
              previous_summary(root, month, binding)]
+    if binding.get('confirmed_rule'):
+        from core.facts import peek
+        from core.application.statement_sources import account_row
+        from core.application.statement_recovery import managed
+        key = binding['account_id']
+        basis.extend([account_row(root, key), managed(root).get(key), _read_bindings(root), peek(root)])
     if binding.get('managed_binding') or binding.get('versioned'):
         from core.application.statement_recovery import observation
         basis.append(snapshot if snapshot is not None else observation(root, month, binding))

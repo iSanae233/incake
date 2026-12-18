@@ -214,12 +214,9 @@ function ExportDialog({ open, onOpenChange, mode, month, from, to, view, initial
             <div>
               <div className="text-min text-ink-3">{uiText("保存位置", "Save location")}</div>
               <Input className="mt-1.5 tnum" value={path} disabled={busy}
-                     placeholder={uiText("输入完整保存路径", "Enter the full destination path")}
+                     aria-label={uiText("保存位置", "Save location")} placeholder={uiText("完整路径", "Full path")}
                      aria-invalid={!!pathError || undefined}
                      onChange={(e) => setPath(e.target.value)} />
-              <p className="mt-1 mb-0 text-min text-ink-3">
-                {uiText("填写完整路径，或直接下载。", "Enter a full path or download.")}
-              </p>
               {pathError && <FieldError text={pathError} />}
             </div>
           )}

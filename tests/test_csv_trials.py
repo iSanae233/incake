@@ -15,7 +15,6 @@ from core.application import statement_formats
 from incake_connectors import check
 from scripts import close_month
 from test_community_credit import REFUND
-from test_community_local_pipeline import admit, setup_book
 from test_community_pipeline import BANK, MONTH, client_for
 from test_csv_closing import FOOD, verify
 
@@ -156,19 +155,39 @@ def test_trial_and_closing(item, tmp_path, monkeypatch):
             row[columns['currency']] = 'CNY'
     out = StringIO()
     csv.writer(out,delimiter=mapping['delimiter']).writerows(rows)
-    client, ids = setup_book(tmp_path, monkeypatch)
+    client = client_for(tmp_path)
+    monkeypatch.setattr(close_month, 'ROOT', tmp_path)
+    (tmp_path / 'imports' / MONTH).mkdir(parents=True)
+    accounts = client.get('/api/setup?view=accounts').json['accounts']
+    owner, = [a['id'] for a in accounts if a['beancount_accounts'] == [BANK]]
+    listing = client.get(PATH + '/trials').json
+    chosen, = [r for r in listing['formats'] if r['format_id'] == item['format_id']]
+    fields = dict(form(chosen), currency='CNY', account_id=owner, month=MONTH)
     raw = out.getvalue().encode()
-    # Use a synthetic deposit account throughout, including layouts with no declared product.
-    mapping['product'] = 'deposit'
-    encoded = json.dumps(mapping).encode()
+
+    def send(op, filename='statement.csv', **extra):
+        return client.post(PATH + '/import-' + op,
+            data=dict(fields, file=(BytesIO(raw), filename), **extra))
+
+    preview = send('preview')
+    assert not community_statements.stored(tmp_path)
     if 'identity_check' in columns:
-        from test_community_manual import post
-        response = post(client, 'local', owner=ids[BANK], month=MONTH, data=raw, currency='CNY',
-                        mapping=encoded, identity=expected['identity_evidence'])
-        assert response.status_code == 200 and not response.json['can_save'], response.json
-        assert 'preview_token' not in response.json and not community_statements.stored(tmp_path)
+        assert not chosen['can_import']
+        assert preview.status_code == 400 and 'preview_token' not in preview.json
+        assert send('confirm', preview_token='0' * 64).status_code == 400
+        assert not community_statements.stored(tmp_path)
         return
-    admit(client, ids[BANK], encoded, raw, expected['identity_evidence'])
+    assert chosen['can_import'] and preview.status_code == 200, preview.json
+    assert len(preview.json['entries']) == 3
+    assert preview.json['header'] == mapping['layout']['header']
+    saved = send('confirm', preview_token=preview.json['preview_token'])
+    assert saved.status_code == 201, saved.json
+    assert saved.json['statement_summary'] == preview.json['statement_summary']
+    retry = send('preview')
+    assert retry.status_code == 200, retry.json
+    again = send('confirm', 'renamed.csv', preview_token=retry.json['preview_token'])
+    assert again.status_code == 201 and again.json['unchanged'], again.json
+    assert again.json['version'] == saved.json['version']
     close_month.stage_extract(MONTH)
     queue = client.get(f'/api/queue/{MONTH}').json
     decisions = {g['id']:REFUND if g['rows'][0]['narration']=='Refund' else {'account':FOOD}

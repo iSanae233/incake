@@ -140,7 +140,7 @@ export function ChannelRow({ month, ch, ident, pickers, onChanged }: {
           <div className="min-w-0 basis-full space-y-1 sm:basis-64">
             <div data-upload-name className="text-body font-bold text-ink [overflow-wrap:anywhere]">{ch.name}</div>
             <div className="text-min text-ink-3 [overflow-wrap:anywhere]">
-              {ch.community_csv && ch.source ? uploadGuide(ch, t) : original?.name ?? t('账单文件', 'Statement file') + ' ' + fileFormats(ch.ext)}
+              {ch.community_csv && ch.source ? uploadGuide(ch, t) : original?.name ?? fileFormats(ch.ext)}
             </div>
           </div>
           <div data-upload-actions className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">

@@ -354,7 +354,7 @@ export function PolicyPreviewFacts({ preview, catalog, snapshot, protectedPeriod
     </section>}
     </DecisionImpact>}
     {preview.disclosure_notes.some(row => row.items.length > 0) && <details data-policy-disclosure-notes>
-      <summary className={policyDetail}>{uiText("附注试读", "Preview notes")}</summary>
+      <summary className={policyDetail}>{uiText("附注预览", "Preview notes")}</summary>
       <div className="mt-2 grid max-w-3xl gap-4 pl-3">{preview.disclosure_notes.map(row => row.items.length > 0 && <section
         key={row.month} className="space-y-2">
         <h4 className="m-0 font-bold"><time dateTime={row.month}>{row.month}</time> {uiText("报表附注", "Notes to the financial statements")}</h4>
