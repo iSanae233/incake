@@ -65,15 +65,41 @@ jobs:
       - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
         with:
           python-version: '3.12'
+      - name: Isolate the Intel source-only diagnostic from release packaging
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          mkdir intel-diagnostic
+          git archive "$GITHUB_SHA" | tar -x -C intel-diagnostic
       - name: Compile the pinned offline module
+        working-directory: intel-diagnostic
         run: |
           rustup toolchain install 1.90.0 --profile minimal --target wasm32-unknown-unknown
           RUSTUP_TOOLCHAIN=1.90.0 python3 -ISB packaging/csv_wasm/build.py
-      - name: Check XPC startup, parsing and memory limits
+      - name: Check the Intel test pin and prepare the diagnostic service
+        working-directory: intel-diagnostic
         run: |
           set -eu
+          python3 -ISB - <<'PY'
+          from hashlib import sha256
+          from pathlib import Path
+          import platform
+          import sys
+          # Rust 1.90 produces a different function order on Intel. This copy
+          # is never packaged. Keep the arm64 host and release pin untouched.
+          assert platform.machine() == 'x86_64' and sys.platform == 'darwin'
+          assert Path.cwd().name == 'intel-diagnostic'
+          arm = 'e4c34a5349f0d31042a8c16c76349c49d86a9cff1c4173627dba1a04e0832ca4'
+          intel = '8e7a405891654ac700acfd2c3c79e5c99c4127d25e1aa98f5aabc61d71113a4c'
+          assert sha256(Path('packaging/csv_wasm/reader.wasm').read_bytes()).hexdigest() == intel
+          host = Path('core/adapters/csv_service.py')
+          source = host.read_text()
+          assert source.count(arm) == 1
+          host.write_text(source.replace(arm, intel))
+          PY
           python3 -ISB tools/prepare_csv_xpc.py
       - name: Exercise the signed handshake before sending a request
+        working-directory: intel-diagnostic
         run: |
           set -eu
           python3 -ISB - <<'PY'
@@ -85,16 +111,18 @@ jobs:
           assert p.stdout == csv_service._expected()
           PY
       - name: Run the native isolation probes
+        working-directory: intel-diagnostic
         run: python3 -ISB tools/check_csv_isolation.py
       - name: Check the pinned bank layouts through the signed service
         if: ${{ !cancelled() }}
+        working-directory: intel-diagnostic
         run: |
           set -euo pipefail
           git clone --quiet --no-checkout https://github.com/firefly-iii/import-configurations.git "$RUNNER_TEMP/firefly"
           git clone --quiet --no-checkout https://github.com/bank2ynab/bank2ynab.git "$RUNNER_TEMP/bank2ynab"
           python3 -ISB tools/incake_upstream.py --firefly "$RUNNER_TEMP/firefly" --bank2ynab "$RUNNER_TEMP/bank2ynab" --verify-service --output "$RUNNER_TEMP/batch"
   verify:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 85
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
