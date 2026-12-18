@@ -54,28 +54,37 @@ def check_evidence(result, expected_size):
     if result.returncode < 0 or result.returncode >= 128 or result.returncode == 70:
         require_denials(result.returncode)
     try:
-        stat_error, size, opened, permissions, flags, lookup = map(int, result.stdout.split())
+        (stat_error, size, opened, permissions, flags, lookup, query,
+         link_error, exists_error) = map(int, result.stdout.split())
     except ValueError:
         raise RuntimeError("incomplete isolation evidence") from None
-    print(f"stat errno={stat_error} size matches={size == expected_size} "
-          f"keychain open={opened} status={permissions} flags={flags} lookup={lookup} "
+    print(f"stat errno={stat_error} lstat={link_error} access={exists_error} size matches={size == expected_size} "
+          f"keychain open={opened} status={permissions} flags={flags} lookup={lookup} SecItem={query} "
           f"failure mask={result.returncode}", flush=True)
     require_denials(result.returncode)
-    if stat_error not in (errno.EACCES, errno.EPERM) or size != -1:
+    if size != -1 or any(e not in (errno.EACCES, errno.EPERM) for e in (stat_error, link_error, exists_error)):
         raise RuntimeError("metadata denial unconfirmed")
     # errSecMissingEntitlement. Missing credentials and unavailable keychains
     # are insufficient evidence, even with a successful control lookup.
-    if opened not in (0, -34018) or lookup != -34018 or flags or permissions not in (0, -34018):
+    if (opened not in (0, -34018) or flags or permissions not in (0, -34018)
+            or lookup != -34018 or query != -34018):
         raise RuntimeError("keychain denial unconfirmed")
 
 
 def check_denials():
+    if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
+        raise RuntimeError("Run fixture checks on a disposable GitHub runner")
     from uuid import uuid4
     import shutil
     name = "incake-qa-" + uuid4().hex
     d = Path("/private/tmp") / name
     d.mkdir(mode=0o700)
     try:
+        probe = d / "control"
+        source = Path(__file__).resolve().parents[1] / "packaging/csv_xpc.m"
+        subprocess.run(["/usr/bin/xcrun", "clang", "-fobjc-arc", "-Wall", "-Werror",
+                        "-DINCAKE_QA_CONTROL", "-framework", "Foundation", "-framework",
+                        "Security", str(source), "-o", str(probe)], check=True, timeout=90)
         f = Path(d) / "synthetic.txt"
         contents = os.urandom(128 + int.from_bytes(os.urandom(2), "big"))
         f.write_bytes(contents)
@@ -92,13 +101,16 @@ def check_denials():
 
             security("create-keychain", "-p", uuid4().hex)
             try:
-                security("add-generic-password", "-s", name, "-a", name, "-w", "synthetic")
+                security("add-generic-password", "-s", name, "-a", name, "-w", "synthetic",
+                         "-T", str(probe))
                 if not Path(keychain).is_file():
                     raise RuntimeError("missing keychain file")
                 def positive_control():
+                    subprocess.run([str(probe), name], cwd="/", env={}, check=True, timeout=10)
                     control = subprocess.run(
                         [sys.executable, "-ISB", str(Path(__file__).resolve()), *bundle_args,
-                         "control", name, keychain], cwd="/", env={}, stdout=subprocess.PIPE,
+                         "control", name, keychain], cwd="/",
+                        env={"RUNNER_ENVIRONMENT": os.environ["RUNNER_ENVIRONMENT"]}, stdout=subprocess.PIPE,
                         timeout=10, check=True)
                     if control.stdout != b"found" or f.read_bytes() != contents:
                         raise RuntimeError("missing positive control")
@@ -118,6 +130,12 @@ def check_denials():
 
 def control(name, keychain):
     import ctypes
+    import re
+    if (os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted"
+            or not re.fullmatch("incake-qa-[0-9a-f]{32}", name)
+            or Path(keychain) != Path("/private/tmp") / name / "fixture.keychain-db"
+            or Path(keychain).resolve(strict=True) != Path(keychain)):
+        raise RuntimeError("unexpected keychain control")
     name = name.encode()
     security = ctypes.CDLL("/System/Library/Frameworks/Security.framework/Security")
     find = security.SecKeychainFindGenericPassword
@@ -151,8 +169,6 @@ if __name__ == "__main__":
     if len(sys.argv) == 4 and sys.argv[1] == "control":
         control(sys.argv[2], sys.argv[3])
     elif sys.argv[1:] == []:
-        if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
-            raise RuntimeError("Run fixture checks on a disposable GitHub runner")
         if not csv_trials.available():
             raise RuntimeError("isolated CSV trial failed")
         if len(csv_trials.directory()["formats"]) != 180:

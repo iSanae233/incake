@@ -227,16 +227,24 @@ def test_isolation_requires_complete_denial_evidence(reply):
     from subprocess import CompletedProcess
     from tools.check_csv_isolation import check_evidence
     with pytest.raises(RuntimeError):
-        check_evidence(CompletedProcess([], 0, reply), 938)
+        check_evidence(CompletedProcess([], 0, reply + b" -34018 1 1"), 938)
 
 
 def test_isolation_requires_status_and_evidence():
     from subprocess import CompletedProcess
     from tools.check_csv_isolation import check_evidence
-    evidence = b"1 -1 0 -34018 0 -34018"
+    evidence = b"1 -1 0 -34018 0 -34018 -34018 1 1"
     check_evidence(CompletedProcess([], 0, evidence), 938)
     with pytest.raises(RuntimeError):
         check_evidence(CompletedProcess([], 4, evidence), 938)
+
+
+@pytest.mark.parametrize("extra", [b"", b"0 1 1", b"-25300 1 1", b"-34018 0 1", b"-34018 1 0"])
+def test_isolation_checks_application_lookup_and_file_existence(extra):
+    from subprocess import CompletedProcess
+    from tools.check_csv_isolation import check_evidence
+    with pytest.raises(RuntimeError):
+        check_evidence(CompletedProcess([], 0, b"1 -1 0 -34018 0 -34018 " + extra), 938)
 
 
 def test_native_resource_seal_is_checked_again(monkeypatch, tmp_path):

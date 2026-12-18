@@ -17,19 +17,66 @@
 #define BROKER "io.github.leslieeeth.incake.CSVBroker"
 #define READER BROKER ".Reader"
 
+#ifndef INCAKE_QA_CONTROL
 static bool pipe_end(int fd, int mode) {
     struct stat info;
     int flags = fcntl(fd, F_GETFL);
     return flags >= 0 && (flags & O_ACCMODE) == mode &&
            fstat(fd, &info) == 0 && S_ISFIFO(info.st_mode);
 }
+#endif
 
 static bool fixture_name(const char *name) {
     return name && strlen(name) == 42 && strncmp(name, "incake-qa-", 10) == 0 &&
            strspn(name + 10, "0123456789abcdef") == 32;
 }
 
-#ifdef INCAKE_READER
+#if defined(INCAKE_READER) || defined(INCAKE_QA_CONTROL)
+// Exercise the same API as the application, scoped to one disposable keychain.
+// Do not return any attributes or credential bytes to the caller.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+static OSStatus fixture_lookup(SecKeychainRef key, const char *name, bool *matched) {
+    if (!key || !fixture_name(name)) return errSecParam;
+    NSString *tag = [NSString stringWithUTF8String:name];
+    NSDictionary *query = @{
+        (__bridge id)kSecClass: (__bridge id)kSecClassGenericPassword,
+        (__bridge id)kSecAttrService: tag, (__bridge id)kSecAttrAccount: tag,
+        (__bridge id)kSecMatchSearchList: @[(__bridge id)key],
+        (__bridge id)kSecMatchLimit: (__bridge id)kSecMatchLimitOne,
+        (__bridge id)kSecUseAuthenticationUI: (__bridge id)kSecUseAuthenticationUIFail,
+        (__bridge id)kSecReturnData: @YES
+    };
+    CFTypeRef value = NULL;
+    OSStatus status = SecItemCopyMatching((__bridge CFDictionaryRef)query, &value);
+    if (value) {
+        *matched = CFEqual(value, (__bridge CFDataRef)[@"synthetic" dataUsingEncoding:NSUTF8StringEncoding]);
+        CFRelease(value);
+        if (status) return errSecInternalComponent;
+    }
+    return status;
+}
+#pragma clang diagnostic pop
+#endif
+
+#ifdef INCAKE_QA_CONTROL
+// Compiled separately on a disposable runner. Never included in the app.
+int main(int argc, char **argv) {
+    if (argc != 2 || !fixture_name(argv[1])) return 70;
+    char path[128];
+    snprintf(path, sizeof(path), "/private/tmp/%s/fixture.keychain-db", argv[1]);
+    SecKeychainRef key = NULL;
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+    if (SecKeychainOpen(path, &key) || !key) return 70;
+#pragma clang diagnostic pop
+    bool matched = false;
+    OSStatus status = fixture_lookup(key, argv[1], &matched);
+    CFRelease(key);
+    if (status || !matched) fprintf(stderr, "Synthetic lookup control failed (%d)\n", (int)status);
+    return !status && matched ? 0 : 70;
+}
+#elif defined(INCAKE_READER)
 __attribute__((visibility("default"))) int incake_reader_isolated(void) {
     SecTaskRef task = SecTaskCreateFromSelf(NULL);
     if (!task) return false;
@@ -73,8 +120,12 @@ static int check_fixture(const char *name, uint64_t port, xpc_object_t response)
     // Report only evidence for the temporary file. Never log its path or content.
     xpc_dictionary_set_int64(response, "stat_error", file_error);
     xpc_dictionary_set_int64(response, "size", result == 0 ? st.st_size : -1);
-    if (!denied(lstat(file, &st))) failures |= METADATA;
-    if (!denied(access(file, F_OK))) failures |= METADATA;
+    int link_error = lstat(file, &st) == 0 ? 0 : errno;
+    int exists_error = access(file, F_OK) == 0 ? 0 : errno;
+    xpc_dictionary_set_int64(response, "lstat_error", link_error);
+    xpc_dictionary_set_int64(response, "access_error", exists_error);
+    if ((link_error != EPERM && link_error != EACCES) ||
+        (exists_error != EPERM && exists_error != EACCES)) failures |= METADATA;
     if (!denied_open(keychain, O_RDONLY)) failures |= KEY_FILE;
     int sock = socket(AF_INET, SOCK_STREAM, 0);
     struct sockaddr_in addr = {.sin_family=AF_INET, .sin_port=htons((uint16_t)port),
@@ -88,12 +139,16 @@ static int check_fixture(const char *name, uint64_t port, xpc_object_t response)
     xpc_dictionary_set_int64(response, "open_status", status);
     SecKeychainStatus flags = 0;
     OSStatus permissions = status;
+    OSStatus query = status;
     if (!status && key) {
         permissions = SecKeychainGetStatus(key, &flags);
         SecKeychainItemRef item = NULL;
         status = SecKeychainFindGenericPassword(key, 42, name, 42, name, NULL, NULL, &item);
         if (!status || item) failures |= KEY_VISIBLE;
         if (item) CFRelease(item);
+        bool matched = false;
+        query = fixture_lookup(key, name, &matched);
+        if (!query || matched) failures |= KEY_VISIBLE;
     }
     if (key) CFRelease(key);
     if (!permissions && (flags & (kSecReadPermStatus | kSecWritePermStatus)))
@@ -102,8 +157,9 @@ static int check_fixture(const char *name, uint64_t port, xpc_object_t response)
     xpc_dictionary_set_int64(response, "permissions_status", permissions);
     xpc_dictionary_set_int64(response, "permissions", flags);
     xpc_dictionary_set_int64(response, "credential_status", status);
+    xpc_dictionary_set_int64(response, "query_status", query);
     // Missing item, bad argument or unavailable service is inconclusive.
-    if (status != errSecMissingEntitlement)
+    if (status != errSecMissingEntitlement || query != errSecMissingEntitlement)
         failures |= KEY_UNCONFIRMED;
     return failures;
 }
@@ -222,7 +278,8 @@ int main(int argc, char **argv) {
     int rc = (int)xpc_int64_get_value(status);
     if (argc == 4) {
         const char *fields[] = {"stat_error", "size", "open_status", "permissions_status",
-                                "permissions", "credential_status"};
+                                "permissions", "credential_status", "query_status",
+                                "lstat_error", "access_error"};
         for (size_t i = 0; i < sizeof(fields) / sizeof(fields[0]); i++) {
             xpc_object_t value = xpc_dictionary_get_value(r, fields[i]);
             if (!value || xpc_get_type(value) != XPC_TYPE_INT64) return 70;
