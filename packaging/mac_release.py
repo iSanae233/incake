@@ -56,7 +56,7 @@ def check_runtime(runtime):
     return site
 
 
-def build(runtime, output, version, *, release=False):
+def build(runtime, output, version, *, release=False, assembler=None):
     import build_macos
     import third_party_notices
     root = HERE.parent
@@ -87,6 +87,7 @@ def build(runtime, output, version, *, release=False):
             ("LICENSE", dest / "LICENSE"), ("NOTICE.md", dest / "NOTICE.md"),
             ("BRANDING.md", dest / "BRANDING.md"),
             ("incake_connectors/LICENSE", folder / "CONNECTORS-MIT.txt"),
+            ("packaging/csv_wasm/NOTICES.txt", folder / "CSV-WASM.txt"),
             *((f"packaging/notice_sources/{name}", folder / name) for name in SUPPLEMENTS),
         ]:
             source = root / path
@@ -99,7 +100,7 @@ def build(runtime, output, version, *, release=False):
     try:
         folder = "incake" if release else "incake Development"
         identifier = "io.github.leslieeeth.incake" if release else "local.incake.development"
-        build_macos.build(output, None, Path("~/Library/Application Support") / folder,
+        (assembler or build_macos.build)(output, None, Path("~/Library/Application Support") / folder,
                           version, identifier, runtime_dir=runtime)
     finally:
         build_macos.build_icon = make_icon

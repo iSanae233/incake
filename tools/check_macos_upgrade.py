@@ -49,7 +49,7 @@ def verify_app(app, version):
                             version=version, runtime=PYTHON.as_posix()), "unexpected installation binding")
     binary = resources / PYTHON
     require(binary == binary.resolve(), "redirected interpreter")
-    subprocess.run(["/usr/bin/lipo", "-verify_arch", "arm64", str(binary)], check=True, timeout=30)
+    subprocess.run(["/usr/bin/codesign", "--verify", "--strict", "--arch", "arm64", str(binary)], check=True, timeout=30)
     return resources
 
 

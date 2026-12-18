@@ -23,12 +23,12 @@ def stamp_csv_service(resources, version):
     root = resources / "app"
     if not (root / "core/adapters/csv_service.py").is_file():
         return
-    digest = hashlib.sha256()
-    for name in ("core/adapters/csv_worker.py", "incake_connectors/__init__.py", "incake_connectors/check.py",
-                 "incake_connectors/manual_csv.py"):
-        digest.update(hashlib.sha256((root / name).read_bytes()).digest())
+    module = Path(__file__).with_name("csv_wasm") / "reader.wasm"
+    digest = hashlib.sha256(module.read_bytes()).hexdigest()
+    if f'WASM_SHA256 = "{digest}"' not in (root / "core/adapters/csv_service.py").read_text():
+        raise ValueError("CSV module does not match the host")
     (resources / "csv-service.json").write_text(json.dumps(
-        dict(version=version, sha256=digest.hexdigest(), ipc=1)), encoding="utf-8")
+        dict(version=version, sha256=digest, ipc=2)), encoding="utf-8")
 
 
 def build_icon(resources):
@@ -101,6 +101,21 @@ def build_standalone(output, runtime_dir, data_home, version, identifier):
 
 
 def assemble(output, binding, identifier, runner, *, runtime_dir=None):
+    assemble_payload(output, binding, identifier, runner, runtime_dir=runtime_dir)
+    standalone = runtime_dir is not None
+    resources = output / "Contents/Resources"
+    app = resources / "app"
+    runtime = resources / "runtime"
+    if standalone:
+        # The connector probe now checks the signed host. It subsequently adds
+        # the synthetic demo book, so seal the final tree a second time below.
+        subprocess.run(["/usr/bin/codesign", "--force", "--sign", "-", "--timestamp=none", str(output)], check=True)
+        verify_runtime(runtime, app, Path(__file__).resolve().parent)
+    seal(output, standalone)
+
+
+def assemble_payload(output, binding, identifier, runner, *, runtime_dir=None):
+    """Prepare files. The result still requires runtime checks, demo generation and sealing."""
     version = binding["version"]
     beta = re.fullmatch(r"\d+\.\d+\.\d+-beta\.([1-9]\d*)", version)
     contents = output / "Contents"
@@ -148,11 +163,10 @@ def assemble(output, binding, identifier, runner, *, runtime_dir=None):
         + ('' if standalone else resources_line)
         + f'exec {exec_prefix}"$python" -I -B -X utf8 "$resources/launch.py" "$@"\n', encoding="utf-8")
     executable.chmod(0o755)
-    if standalone:
-        # The connector probe now checks the signed host. It subsequently adds
-        # the synthetic demo book, so seal the final tree a second time below.
-        subprocess.run(["/usr/bin/codesign", "--force", "--sign", "-", "--timestamp=none", str(output)], check=True)
-        verify_runtime(runtime, app, Path(__file__).resolve().parent)
+
+
+def seal(output, standalone):
+    app = output / "Contents/Resources/app"
     # The public inventory includes the generated example and its closed reports.
     if build_portable.scan_ledger_data(app) or build_portable.scan_leaks(app):
         raise ValueError("发布副本的数据隔离检查失败。")

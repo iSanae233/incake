@@ -475,6 +475,12 @@ def verify_runtime(root, app, demo_builder):
     files = inspect_tree(root)
     root = root.resolve()
     check_native_files(root, files)
+    check_application(root, app)
+    generate_demo(root, app, demo_builder)
+
+
+def check_application(root, app):
+    """This step requires a logged-in macOS session able to launch the signed XPC."""
     with tempfile.TemporaryDirectory(prefix="ledger-mac-probe-") as scratch:
         python = str(root / PYTHON)
         # The runtime probe imports the application with an explicit, isolated
@@ -483,6 +489,11 @@ def verify_runtime(root, app, demo_builder):
         policy.parent.mkdir(parents=True)
         shutil.copyfile(app / "config" / "policy-template.yaml", policy)
         _run(scratch, python, "-I", "-B", "-X", "utf8", "-c", PROBE, str(root), str(app))
+
+
+def generate_demo(root, app, demo_builder):
+    with tempfile.TemporaryDirectory(prefix="ledger-demo-probe-") as scratch:
+        python = str(root / PYTHON)
         _run(scratch, python, "-I", "-B", "-X", "utf8", "-c",
              "import sys; sys.path.insert(0, sys.argv[1]); from build_portable import build_demo_workspace; "
              "from pathlib import Path; build_demo_workspace(Path(sys.argv[2]))",

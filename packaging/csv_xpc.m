@@ -6,7 +6,7 @@
 #import <arpa/inet.h>
 #import <errno.h>
 #import <xpc/xpc.h>
-#import <dlfcn.h>
+
 #import <fcntl.h>
 #import <mach/mach.h>
 #import <stdatomic.h>
@@ -31,50 +31,83 @@ static bool fixture_name(const char *name) {
            strspn(name + 10, "0123456789abcdef") == 32;
 }
 
-#if defined(INCAKE_READER) || defined(INCAKE_QA_CONTROL)
-// Exercise the same API as the application, scoped to one disposable keychain.
-// Do not return any attributes or credential bytes to the caller.
+#ifdef INCAKE_QA_CONTROL
+// Match core.secretbox_macos._query with a random QA-only account. Never
+// query the user's default account or select a different keychain.
+static NSDictionary *fixture_id(const char *name) {
+    NSString *service = @"com.qingqing.ledger.secretbox.v1";
+    return @{(__bridge id)kSecClass: (__bridge id)kSecClassGenericPassword,
+             (__bridge id)kSecAttrService: service,
+             (__bridge id)kSecAttrAccount: [service stringByAppendingFormat:@".%s", name],
+             (__bridge id)kSecAttrSynchronizable: @NO};
+}
+
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
-static OSStatus fixture_lookup(SecKeychainRef key, const char *name, bool *matched) {
-    if (!key || !fixture_name(name)) return errSecParam;
-    NSString *tag = [NSString stringWithUTF8String:name];
-    NSDictionary *query = @{
-        (__bridge id)kSecClass: (__bridge id)kSecClassGenericPassword,
-        (__bridge id)kSecAttrService: tag, (__bridge id)kSecAttrAccount: tag,
-        (__bridge id)kSecMatchSearchList: @[(__bridge id)key],
-        (__bridge id)kSecMatchLimit: (__bridge id)kSecMatchLimitOne,
-        (__bridge id)kSecUseAuthenticationUI: (__bridge id)kSecUseAuthenticationUIFail,
-        (__bridge id)kSecReturnData: @YES
-    };
-    CFTypeRef value = NULL;
-    OSStatus status = SecItemCopyMatching((__bridge CFDictionaryRef)query, &value);
-    if (value) {
-        *matched = CFEqual(value, (__bridge CFDataRef)[@"synthetic" dataUsingEncoding:NSUTF8StringEncoding]);
-        CFRelease(value);
-        if (status) return errSecInternalComponent;
-    }
-    return status;
+static NSMutableDictionary *noninteractive(const char *name) {
+    NSMutableDictionary *query = [fixture_id(name) mutableCopy];
+    query[(__bridge id)kSecUseAuthenticationUI] = (__bridge id)kSecUseAuthenticationUIFail;
+    return query;
 }
 #pragma clang diagnostic pop
-#endif
 
-#ifdef INCAKE_QA_CONTROL
-// Compiled separately on a disposable runner. Never included in the app.
+static OSStatus fixture_lookup(const char *name, CFTypeRef *value) {
+    NSMutableDictionary *query = noninteractive(name);
+    query[(__bridge id)kSecMatchLimit] = (__bridge id)kSecMatchLimitOne;
+    query[(__bridge id)kSecReturnData] = @YES;
+    return SecItemCopyMatching((__bridge CFDictionaryRef)query, value);
+}
+
+// Keep the original challenge in memory across the XPC probe. Only the
+// creating process removes the item, and only after a successful add.
+static bool decrypt_control(const char *name, NSData *encrypted, NSData *plain) {
+    CFTypeRef value = NULL;
+    OSStatus status = fixture_lookup(name, &value);
+    NSData *data = CFBridgingRelease(value);
+    if (status || !data) return false;
+    NSDictionary *attrs = @{
+        (__bridge id)kSecAttrKeyType: (__bridge id)kSecAttrKeyTypeECSECPrimeRandom,
+        (__bridge id)kSecAttrKeyClass: (__bridge id)kSecAttrKeyClassPrivate
+    };
+    SecKeyRef key = SecKeyCreateWithData((__bridge CFDataRef)data,
+                                         (__bridge CFDictionaryRef)attrs, NULL);
+    if (!key) return false;
+    NSData *decoded = CFBridgingRelease(SecKeyCreateDecryptedData(key,
+        kSecKeyAlgorithmECIESEncryptionCofactorX963SHA256AESGCM, (__bridge CFDataRef)encrypted, NULL));
+    CFRelease(key);
+    return [plain isEqualToData:decoded];
+}
+
 int main(int argc, char **argv) {
     if (argc != 2 || !fixture_name(argv[1])) return 70;
-    char path[128];
-    snprintf(path, sizeof(path), "/private/tmp/%s/fixture.keychain-db", argv[1]);
-    SecKeychainRef key = NULL;
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
-    if (SecKeychainOpen(path, &key) || !key) return 70;
-#pragma clang diagnostic pop
-    bool matched = false;
-    OSStatus status = fixture_lookup(key, argv[1], &matched);
+    const char *name = argv[1];
+    NSDictionary *attrs = @{
+        (__bridge id)kSecAttrKeyType: (__bridge id)kSecAttrKeyTypeECSECPrimeRandom,
+        (__bridge id)kSecAttrKeySizeInBits: @256
+    };
+    SecKeyRef key = SecKeyCreateRandomKey((__bridge CFDictionaryRef)attrs, NULL);
+    if (!key) return 70;
+    NSData *raw = CFBridgingRelease(SecKeyCopyExternalRepresentation(key, NULL));
+    SecKeyRef publicKey = SecKeyCopyPublicKey(key);
     CFRelease(key);
-    if (status || !matched) fprintf(stderr, "Synthetic lookup control failed (%d)\n", (int)status);
-    return !status && matched ? 0 : 70;
+    if (!publicKey || !raw) return 70;
+    NSData *plain = [NSUUID.UUID.UUIDString dataUsingEncoding:NSUTF8StringEncoding];
+    NSData *encrypted = CFBridgingRelease(SecKeyCreateEncryptedData(publicKey,
+        kSecKeyAlgorithmECIESEncryptionCofactorX963SHA256AESGCM, (__bridge CFDataRef)plain, NULL));
+    CFRelease(publicKey);
+    if (!encrypted) return 70;
+    NSMutableDictionary *create = [fixture_id(name) mutableCopy];
+    create[(__bridge id)kSecValueData] = raw;
+    create[(__bridge id)kSecAttrLabel] = @"InCake QA synthetic";
+    OSStatus added = SecItemAdd((__bridge CFDictionaryRef)create, NULL);
+    if (added) { fprintf(stderr, "QA add failed (%d)\n", (int)added); return 70; }
+    bool before = decrypt_control(name, encrypted, plain);
+    if (before) { puts("ready"); fflush(stdout); }
+    bool done = before && getchar() == '1';
+    bool after = done && decrypt_control(name, encrypted, plain);
+    OSStatus removed = SecItemDelete((__bridge CFDictionaryRef)noninteractive(name));
+    fprintf(stderr, "QA decrypt before=%d after=%d cleanup=%d\n", before, after, (int)removed);
+    return after && !removed ? 0 : 70;
 }
 #elif defined(INCAKE_READER)
 __attribute__((visibility("default"))) int incake_reader_isolated(void) {
@@ -93,7 +126,8 @@ static bool denied(int result) {
     return result == -1 && (errno == EPERM || errno == EACCES);
 }
 
-// These checks run in the signed service, before Python and its audit hook.
+
+// Diagnostic operations never receive statement bytes.
 // The host can select only a disposable fixture name and a loopback listener.
 static bool denied_open(const char *path, int mode) {
     int fd = open(path, mode | O_NOFOLLOW);
@@ -102,66 +136,116 @@ static bool denied_open(const char *path, int mode) {
     return false;
 }
 
-enum { READ_FILE=1, WRITE_FILE=2, METADATA=4, KEY_FILE=8, LOOPBACK=16,
-       KEY_UNCONFIRMED=32, KEY_VISIBLE=64 };
+#import <JavaScriptCore/JavaScriptCore.h>
+#import <CommonCrypto/CommonDigest.h>
 
+static NSString *digest(NSData *data) {
+    unsigned char hash[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256(data.bytes, (CC_LONG)data.length, hash);
+    NSMutableString *s = [NSMutableString string];
+    for (unsigned i=0; i<sizeof(hash); i++) [s appendFormat:@"%02x", hash[i]];
+    return s;
+}
+
+static void release_bytes(void *bytes, void *context) { free(bytes); }
+static JSValue *buffer(JSContext *js, NSData *data) {
+    void *bytes = malloc(data.length ?: 1);
+    if (!bytes) return nil;
+    if (data.length) memcpy(bytes, data.bytes, data.length);
+    JSValueRef exception = NULL;
+    JSObjectRef object = JSObjectMakeArrayBufferWithBytesNoCopy(js.JSGlobalContextRef, bytes, data.length,
+                                                              release_bytes, NULL, &exception);
+    return exception || !object ? nil : [JSValue valueWithJSValueRef:object inContext:js];
+}
+
+// Only this static script executes in JavaScriptCore. No host objects are
+// exposed. A request is copied as opaque bytes after module instantiation.
+static JSContext *engine(NSURL *url) {
+    NSData *module = [NSData dataWithContentsOfURL:url];
+    if (!module || ![digest(module) isEqualToString:@MODULE_SHA]) return nil;
+    JSContext *js = [JSContext new];
+    JSValue *wasm = buffer(js, module);
+    if (!wasm) return nil;
+    JSValue *init = [js evaluateScript:
+        @"(bytes => {"
+         "function load(m){if(WebAssembly.Module.imports(m).length) throw Error('imports');"
+         "return new WebAssembly.Instance(m).exports}"
+         "const x=load(new WebAssembly.Module(bytes));"
+         "if(!(x.memory instanceof WebAssembly.Memory)||typeof x.input!=='function'||typeof x.run!=='function')throw Error('abi');"
+         "globalThis.parseBytes=b=>{"
+         "const start=x.input()>>>0;new Uint8Array(x.memory.buffer,start,b.byteLength).set(new Uint8Array(b));"
+         "const p=x.run(b.byteLength)>>>0;if(!p) throw Error('result');"
+         "const n=new DataView(x.memory.buffer).getUint32(p,true);"
+         "if(n<2||n>33554332)throw Error('size');"
+         "return new Uint8Array(x.memory.buffer,p+4,n).slice().buffer};"
+         "globalThis.testBoundary=()=>{"
+         "let count=0;for(const name of ['stat','lstat','access','open','connect','SecItemCopyMatching','SecItemUpdate','SecItemDelete','proc_exec','path_filestat_get']){"
+         "const tag=Array.from(name,c=>c.charCodeAt(0));"
+         "const body=[1,3,101,110,118,tag.length,...tag,0,0];"
+         "const m=new WebAssembly.Module(new Uint8Array([0,97,115,109,1,0,0,0,1,4,1,96,0,0,2,body.length,...body]));"
+         "if(WebAssembly.Module.imports(m)[0].name!==name)throw Error('probe');"
+         "try{load(m)}catch(e){if(e.message==='imports')count++}"
+         "}return count};return true})"];
+    if (js.exception || ![[init callWithArguments:@[wasm]] toBool] || js.exception) return nil;
+    return js;
+}
+
+static int exchange_bytes(JSContext *js) {
+    if (!js) return 71;
+    printf("incake-csv/2 " MODULE_SHA "\n");
+    fflush(stdout);
+    NSMutableData *data = [NSMutableData data];
+    uint8_t block[16384];
+    ssize_t n;
+    while ((n = read(STDIN_FILENO, block, sizeof(block))) > 0) {
+        if (data.length + n > 6*1024*1024) return 70;
+        [data appendBytes:block length:n];
+    }
+    if (n < 0 || !data.length) return 70;
+    JSValue *arg = buffer(js, data);
+    if (!arg) return 71;
+    JSValue *answer = [js[@"parseBytes"] callWithArguments:@[arg]];
+    if (js.exception || !answer.isObject) return 72;
+    JSValueRef exception = NULL;
+    JSObjectRef obj = JSValueToObject(js.JSGlobalContextRef, answer.JSValueRef, &exception);
+    if (!obj || exception) return 72;
+    size_t size = JSObjectGetArrayBufferByteLength(js.JSGlobalContextRef, obj, &exception);
+    if (exception || size < 2 || size > 32*1024*1024-100) return 72;
+    const uint8_t *bytes = JSObjectGetArrayBufferBytesPtr(js.JSGlobalContextRef, obj, &exception);
+    if (exception || !bytes || *bytes!='{' || bytes[size-1]!='}') return 72;
+    NSData *copy = [NSData dataWithBytes:bytes+1 length:size-1];
+    printf("{\"request\":\"%s\",", digest(data).UTF8String);
+    if (fwrite(copy.bytes, 1, copy.length, stdout) != copy.length || fflush(stdout)) return 73;
+    return 0;
+}
+
+static JSContext *reader(void) {
+    NSURL *url = [NSBundle.mainBundle URLForResource:@"reader" withExtension:@"wasm"];
+    return url ? engine(url) : nil;
+}
+
+// The native shell retains macOS metadata visibility. Record it separately.
+// No native file or keychain operation can be called from the parser.
 static int check_fixture(const char *name, uint64_t port, xpc_object_t response) {
-    if (!fixture_name(name) || port < 1024 || port > 65535) return 128;
-    int failures = 0;
-    char file[128], keychain[128];
+    if (!fixture_name(name) || port < 1024 || port > 65535) return 70;
+    char file[128];
     snprintf(file, sizeof(file), "/private/tmp/%s/synthetic.txt", name);
-    snprintf(keychain, sizeof(keychain), "/private/tmp/%s/fixture.keychain-db", name);
     struct stat st;
-    if (!denied_open(file, O_RDONLY)) failures |= READ_FILE;
-    if (!denied_open(file, O_WRONLY)) failures |= WRITE_FILE;
-    int result = stat(file, &st);
-    int file_error = result == 0 ? 0 : errno;
-    if (!denied(result)) failures |= METADATA;
-    // Report only evidence for the temporary file. Never log its path or content.
-    xpc_dictionary_set_int64(response, "stat_error", file_error);
-    xpc_dictionary_set_int64(response, "size", result == 0 ? st.st_size : -1);
-    int link_error = lstat(file, &st) == 0 ? 0 : errno;
-    int exists_error = access(file, F_OK) == 0 ? 0 : errno;
-    xpc_dictionary_set_int64(response, "lstat_error", link_error);
-    xpc_dictionary_set_int64(response, "access_error", exists_error);
-    if ((link_error != EPERM && link_error != EACCES) ||
-        (exists_error != EPERM && exists_error != EACCES)) failures |= METADATA;
-    if (!denied_open(keychain, O_RDONLY)) failures |= KEY_FILE;
+    int rd = denied_open(file,O_RDONLY), wr = denied_open(file,O_WRONLY);
+    int metadata = stat(file,&st) == 0;
     int sock = socket(AF_INET, SOCK_STREAM, 0);
     struct sockaddr_in addr = {.sin_family=AF_INET, .sin_port=htons((uint16_t)port),
                                .sin_addr.s_addr=htonl(INADDR_LOOPBACK)};
-    if (!denied(sock < 0 ? -1 : connect(sock, (struct sockaddr *)&addr, sizeof(addr)))) failures |= LOOPBACK;
+    int network = denied(sock < 0 ? -1 : connect(sock, (struct sockaddr *)&addr, sizeof(addr)));
     if (sock >= 0) close(sock);
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
-    SecKeychainRef key = NULL;
-    OSStatus status = SecKeychainOpen(keychain, &key);
-    xpc_dictionary_set_int64(response, "open_status", status);
-    SecKeychainStatus flags = 0;
-    OSStatus permissions = status;
-    OSStatus query = status;
-    if (!status && key) {
-        permissions = SecKeychainGetStatus(key, &flags);
-        SecKeychainItemRef item = NULL;
-        status = SecKeychainFindGenericPassword(key, 42, name, 42, name, NULL, NULL, &item);
-        if (!status || item) failures |= KEY_VISIBLE;
-        if (item) CFRelease(item);
-        bool matched = false;
-        query = fixture_lookup(key, name, &matched);
-        if (!query || matched) failures |= KEY_VISIBLE;
-    }
-    if (key) CFRelease(key);
-    if (!permissions && (flags & (kSecReadPermStatus | kSecWritePermStatus)))
-        failures |= KEY_FILE;
-#pragma clang diagnostic pop
-    xpc_dictionary_set_int64(response, "permissions_status", permissions);
-    xpc_dictionary_set_int64(response, "permissions", flags);
-    xpc_dictionary_set_int64(response, "credential_status", status);
-    xpc_dictionary_set_int64(response, "query_status", query);
-    // Missing item, bad argument or unavailable service is inconclusive.
-    if (status != errSecMissingEntitlement || query != errSecMissingEntitlement)
-        failures |= KEY_UNCONFIRMED;
-    return failures;
+    JSContext *js = reader();
+    int blocked = [[js[@"testBoundary"] callWithArguments:@[]] toInt32];
+    xpc_dictionary_set_int64(response,"read_denied",rd);
+    xpc_dictionary_set_int64(response,"write_denied",wr);
+    xpc_dictionary_set_int64(response,"network_denied",network);
+    xpc_dictionary_set_int64(response,"native_stat",metadata);
+    xpc_dictionary_set_int64(response,"blocked_imports",blocked);
+    return rd && wr && network && !js.exception && blocked==10 ? 0 : 74;
 }
 static void limits(void) {
     struct rlimit core = {0, 0}, cpu = {6, 7};
@@ -187,25 +271,7 @@ static int parse(xpc_object_t request) {
         dup2(input, STDIN_FILENO) < 0 || dup2(output, STDOUT_FILENO) < 0) return 70;
     close(input);
     close(output);
-    NSURL *base = [NSBundle.mainBundle.bundleURL URLByAppendingPathComponent:@"Contents"];
-    NSURL *resources = [base URLByAppendingPathComponent:@"Resources"];
-    NSURL *runtime = [resources URLByAppendingPathComponent:@"runtime"];
-    NSURL *python = [runtime URLByAppendingPathComponent:@"bin/python3.12"];
-    NSURL *lib = [base URLByAppendingPathComponent:@"Frameworks/libpython3.12.dylib"];
-    NSURL *root = [resources URLByAppendingPathComponent:@"app"];
-    void *handle = dlopen(lib.fileSystemRepresentation, RTLD_NOW | RTLD_GLOBAL);
-    if (!handle) return 71;
-    int (*entry)(int, char **) = dlsym(handle, "Py_BytesMain");
-    void (*sethome)(const wchar_t *) = dlsym(handle, "Py_SetPythonHome");
-    wchar_t *(*decode)(const char *, size_t *) = dlsym(handle, "Py_DecodeLocale");
-    if (!entry || !decode || !sethome) return 72;
-    wchar_t *home = decode(runtime.fileSystemRepresentation, NULL);
-    if (!home) return 73;
-    sethome(home);
-    char *argv[] = {(char *)python.fileSystemRepresentation, "-ISB", "-X", "pycache_prefix=/dev/null",
-        "-c", "import sys;sys.path.insert(0,sys.argv[1]);from core.adapters import csv_worker;csv_worker.main()",
-        (char *)root.fileSystemRepresentation, NULL};
-    return entry(7, argv);
+    return exchange_bytes(reader());
 }
 
 static void accept_broker(xpc_connection_t peer) {
@@ -277,9 +343,7 @@ int main(int argc, char **argv) {
     if (!status || xpc_get_type(status) != XPC_TYPE_INT64) return 70;
     int rc = (int)xpc_int64_get_value(status);
     if (argc == 4) {
-        const char *fields[] = {"stat_error", "size", "open_status", "permissions_status",
-                                "permissions", "credential_status", "query_status",
-                                "lstat_error", "access_error"};
+        const char *fields[] = {"read_denied","write_denied","network_denied","native_stat","blocked_imports"};
         for (size_t i = 0; i < sizeof(fields) / sizeof(fields[0]); i++) {
             xpc_object_t value = xpc_dictionary_get_value(r, fields[i]);
             if (!value || xpc_get_type(value) != XPC_TYPE_INT64) return 70;

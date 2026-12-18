@@ -9,7 +9,7 @@ import mac_xpc
 from core.adapters import csv_service
 
 
-def prepare():
+def prepare(*, lab=False):
     if sys.platform != "darwin" or sys.version_info[:2] != (3, 12):
         raise RuntimeError("Requires macOS with CPython 3.12")
     output = ROOT / "build/incake-csv-test"
@@ -32,7 +32,7 @@ def prepare():
             target = resources / "app" / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, target)
-        exe = mac_xpc.build(resources.parent, "0.1.0-beta.4")
+        exe = mac_xpc.build(resources.parent, "0.1.0-beta.4", lab=lab)
         if exe != csv_service._broker():
             raise RuntimeError("Unexpected test executable")
     except BaseException:
@@ -41,4 +41,4 @@ def prepare():
 
 
 if __name__ == "__main__":
-    prepare()
+    prepare(lab=True)

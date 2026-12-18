@@ -24,3 +24,5 @@ node_modules/
 *.pdf
 .env
 .env.*
+/packaging/csv_wasm/target/
+/packaging/csv_wasm/reader.wasm

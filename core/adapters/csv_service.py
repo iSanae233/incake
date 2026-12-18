@@ -21,6 +21,7 @@ ROOT = WORKER.parents[2]
 COMPONENTS = (WORKER.relative_to(ROOT), Path("incake_connectors/__init__.py"),
               Path("incake_connectors/check.py"),
               Path("incake_connectors/manual_csv.py"))
+WASM_SHA256 = "e4c34a5349f0d31042a8c16c76349c49d86a9cff1c4173627dba1a04e0832ca4"
 MAX_REPLY = 32 * 1024**2
 TIMEOUT = 10
 
@@ -36,7 +37,7 @@ def digest(root):
 
 @lru_cache(maxsize=1)
 def _expected():
-    expected = digest(ROOT)
+    expected = WASM_SHA256 if sys.platform == "darwin" else digest(ROOT)
     resources = ROOT.parent
     if resources.name == 'Resources' and resources.parent.name == 'Contents':
         subprocess.run(['/usr/bin/codesign', '--verify', '--strict', '--deep', str(resources.parents[1])],
@@ -44,8 +45,8 @@ def _expected():
                        stderr=subprocess.DEVNULL, env={}, timeout=15)
         stamp = json.loads((resources / 'csv-service.json').read_bytes())
         version = json.loads((resources / 'installation.json').read_bytes())['version']
-        facts.require(stamp == {"version": version, "sha256": expected, "ipc": 1})
-    return b"incake-csv/1 " + expected.encode() + b"\n"
+        facts.require(stamp == {"version": version, "sha256": expected, "ipc": 2})
+    return (b"incake-csv/2 " if sys.platform == "darwin" else b"incake-csv/1 ") + expected.encode() + b"\n"
 
 
 def _memory(pid):
@@ -83,15 +84,16 @@ def _broker():
 
 def _native_identity(exe):
     service = exe.parents[1] / "XPCServices/io.github.leslieeeth.incake.CSVBroker.Reader.xpc/Contents"
-    facts.require(digest(service / "Resources/app") == digest(ROOT))
+    module = service / "Resources/reader.wasm"
+    facts.require(module.resolve() == module and module.is_file() and
+                  sha256(module.read_bytes()).hexdigest() == WASM_SHA256)
     for path in (exe, service / "MacOS/Reader"):
         facts.require(path.resolve() == path and path.is_file())
     return (sha256(exe.read_bytes()).digest(), sha256((service / "MacOS/Reader").read_bytes()).digest())
 
 
 def _verified_native(exe):
-    # Recheck the signed resources (including the interpreter and standard
-    # library) for every request, even if neither executable has changed.
+    # Recheck the signed module for every request, even when both executables are unchanged.
     subprocess.run(["/usr/bin/codesign", "--verify", "--strict", "--deep", str(exe.parents[2])],
                    check=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                    stderr=subprocess.DEVNULL, env={}, timeout=15)
@@ -113,7 +115,9 @@ def _command():
 
 def _exchange(payload):
     hello = _expected()
-    facts.require(hello == b'incake-csv/1 ' + digest(ROOT).encode() + b'\n')
+    expected = (b'incake-csv/2 ' + WASM_SHA256.encode() if sys.platform == 'darwin'
+                else b'incake-csv/1 ' + digest(ROOT).encode())
+    facts.require(hello == expected + b'\n')
     command = _command()
     with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0,
                           stderr=subprocess.DEVNULL, env={}, cwd='/', close_fds=True) as child:

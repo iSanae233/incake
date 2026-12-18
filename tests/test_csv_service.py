@@ -164,17 +164,17 @@ def test_mac_xpc_stops_before_input_on_substitution(tmp_path, monkeypatch, chang
     for exe in (broker, binary):
         exe.parent.mkdir(parents=True)
         exe.write_bytes(b"binary")
-    for folder in (root, server / "Resources/app"):
-        for name in service.COMPONENTS:
-            (folder / name).parent.mkdir(parents=True, exist_ok=True)
-            (folder / name).write_bytes(b"original")
+    module = server / "Resources/reader.wasm"
+    module.parent.mkdir()
+    module.write_bytes(b"original")
+    monkeypatch.setattr(service, "WASM_SHA256", sha256(b"original").hexdigest())
     expected = service._native_identity(broker)
     monkeypatch.setattr(service, "_verified_native", lambda exe: expected)
     assert service._command() == [str(broker)]
     if changed == "missing":
         broker.unlink()
     else:
-        target = {"broker": broker, "service": binary, "source": server / "Resources/app" / service.COMPONENTS[0]}
+        target = {"broker": broker, "service": binary, "source": module}
         target[changed].write_bytes(b"changed")
     with pytest.raises(ValueError):
         service._command()
@@ -210,41 +210,24 @@ for fn in (os.stat, posix.lstat, Path.stat, open, os.readlink):
     subprocess.run([service.sys.executable, "-ISB", "-c", program, str(service.ROOT)], check=True, timeout=10)
 
 
-@pytest.mark.parametrize("status", [-9, 1, 2, 4, 8, 16, 32, 36, 64, 70, 128])
-def test_native_fixture_fails_closed(status):
-    from tools.check_csv_isolation import require_denials
-    with pytest.raises(RuntimeError) as error:
-        require_denials(status)
-    if status == 36:
-        assert "metadata, credential denial" in str(error.value)
-
-
-@pytest.mark.parametrize("reply", [b"", b"1 -1", b"bad", b"0 938 0 0 0 -34018",
-                                   b"2 -1 0 0 0 -34018", b"1 -1 -50 -50 0 -50",
-                                   b"1 -1 0 0 0 -25300", b"1 -1 0 0 2 -34018",
-                                   b"1 -1 0 0 0 0", b"1 -1 0 -25294 0 -34018"])
-def test_isolation_requires_complete_denial_evidence(reply):
+@pytest.mark.parametrize("reply", [b"", b"bad", b"1 1 1 10", b"0 1 1 0 10",
+                                    b"1 0 1 0 10", b"1 1 0 1 10", b"1 1 1 1 9",
+                                    b"1 1 1 1 11", b"1 1 1 -1 10",
+                                    b"0 938 0 0 -25308 -25308 0"])
+def test_wasm_requires_complete_denial_evidence(reply):
     from subprocess import CompletedProcess
     from tools.check_csv_isolation import check_evidence
     with pytest.raises(RuntimeError):
-        check_evidence(CompletedProcess([], 0, reply + b" -34018 1 1"), 938)
+        check_evidence(CompletedProcess([], 0, reply))
 
 
-def test_isolation_requires_status_and_evidence():
+def test_native_visibility_is_reported_separately():
     from subprocess import CompletedProcess
     from tools.check_csv_isolation import check_evidence
-    evidence = b"1 -1 0 -34018 0 -34018 -34018 1 1"
-    check_evidence(CompletedProcess([], 0, evidence), 938)
+    assert check_evidence(CompletedProcess([], 0, b"1 1 1 1 10")) is True
+    assert check_evidence(CompletedProcess([], 0, b"1 1 1 0 10")) is False
     with pytest.raises(RuntimeError):
-        check_evidence(CompletedProcess([], 4, evidence), 938)
-
-
-@pytest.mark.parametrize("extra", [b"", b"0 1 1", b"-25300 1 1", b"-34018 0 1", b"-34018 1 0"])
-def test_isolation_checks_application_lookup_and_file_existence(extra):
-    from subprocess import CompletedProcess
-    from tools.check_csv_isolation import check_evidence
-    with pytest.raises(RuntimeError):
-        check_evidence(CompletedProcess([], 0, b"1 -1 0 -34018 0 -34018 " + extra), 938)
+        check_evidence(CompletedProcess([], 74, b"1 1 1 0 10"))
 
 
 def test_native_resource_seal_is_checked_again(monkeypatch, tmp_path):

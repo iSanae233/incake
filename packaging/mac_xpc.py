@@ -13,35 +13,33 @@ IDENTIFIER = "io.github.leslieeeth.incake.CSVBroker"
 SOURCE = Path(__file__).resolve().with_name("csv_xpc.m")
 ENTITLEMENTS = {"com.apple.security.app-sandbox": True}
 
+WASM = SOURCE.parent / "csv_wasm/reader.wasm"
 
-def _embed(resources, service, run):
-    """Only the signed reader modules and the standard library cross this boundary."""
-    target = service / "Contents/Resources"
-    for name in ("core/adapters/csv_worker.py", "incake_connectors/__init__.py",
-                 "incake_connectors/check.py", "incake_connectors/manual_csv.py"):
-        out = target / "app" / name
-        out.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(resources / "app" / name, out)
-    base = resources / "runtime/lib"
-    stdlib = target / "runtime/lib/python3.12"
-    shutil.copytree(base / "python3.12", stdlib, ignore=shutil.ignore_patterns(
-        "site-packages", "__pycache__", "test", "tests", "config-3.12-*", "idlelib"))
-    lib = service / "Contents/Frameworks/libpython3.12.dylib"
-    lib.parent.mkdir()
-    shutil.copyfile(base / lib.name, lib)
-    for binary in (lib, *stdlib.rglob("*.so")):
-        binary.chmod(0o755)
-        run("/usr/bin/codesign", "-f", "-s", "-", "--timestamp=none", binary)
+def signing_policy(contents, lab):
+    if lab and (contents.parts[-3:] != ("build", "incake-csv-test", "Contents")
+                or contents.resolve() != contents or any(p.endswith(".app") for p in contents.parts)):
+        raise ValueError("lab tests require a standalone harness")
+    return dict(ENTITLEMENTS)
 
 
-def build(contents, version):
+def build(contents, version, *, lab=False):
     contents = Path(contents)
+    policy = signing_policy(contents, lab)
     helper = contents / "Helpers/CSVBroker.app"
     service = helper / "Contents/XPCServices" / (IDENTIFIER + ".Reader.xpc")
     manifest = SOURCE.with_name("mac-source-sha256.json")
     if manifest.exists() and sha256(SOURCE.read_bytes()).hexdigest() != json.loads(
             manifest.read_bytes()).get("packaging/csv_xpc.m"):
         raise ValueError("unverified native reader source")
+    if WASM.is_symlink() or WASM.resolve()!=WASM:
+        raise ValueError("invalid module path")
+    data = WASM.read_bytes()
+    module_sha = sha256(data).hexdigest()
+    host = contents / "Resources/app/core/adapters/csv_service.py"
+    if not host.exists():
+        host = SOURCE.parents[1] / "core/adapters/csv_service.py"
+    if f'WASM_SHA256 = "{module_sha}"' not in host.read_text():
+        raise ValueError("unverified wasm reader")
     env = dict(PATH="/usr/bin:/bin:/usr/sbin:/sbin", HOME=os.environ["HOME"],
                TMPDIR=tempfile.gettempdir())
 
@@ -50,10 +48,10 @@ def build(contents, version):
 
     with tempfile.TemporaryDirectory() as tmp:
         entitlements = Path(tmp) / "sandbox.plist"
-        entitlements.write_bytes(plistlib.dumps(ENTITLEMENTS))
+        entitlements.write_bytes(plistlib.dumps(policy))
         # Pair the two signed components without giving the sandboxed service
         # permission to inspect its enclosing application on disk.
-        pair = sha256(SOURCE.read_bytes() + version.encode("ascii")).hexdigest()
+        pair = sha256(SOURCE.read_bytes() + version.encode("ascii") + entitlements.read_bytes() + data).hexdigest()
         for bundle, name in ((service, "Reader"), (helper, "CSVBroker")):
             exe = bundle / "Contents/MacOS" / name
             exe.parent.mkdir(parents=True)
@@ -63,7 +61,9 @@ def build(contents, version):
                         CFBundleVersion=version.rsplit(".", 1)[-1], CFBundleShortVersionString=version.split("-")[0],
                         CFBundlePackageType="XPC!" if reader else "APPL")
             if reader:
-                _embed(contents / "Resources", service, run)
+                target = service / "Contents/Resources/reader.wasm"
+                target.parent.mkdir()
+                target.write_bytes(data)
                 info["XPCService"] = dict(ServiceType="Application", RunLoopType="dispatch_main")
             else:
                 info["LSBackgroundOnly"] = True
@@ -73,7 +73,8 @@ def build(contents, version):
                        else ('-DREADER_REQUIREMENT="cdhash H\\"' + digest + '\\""',))
             run("/usr/bin/xcrun", "clang", "-mmacosx-version-min=12.0", "-Wall", "-Werror", "-O2",
                 "-fobjc-arc", "-fblocks", "-framework", "Foundation", "-framework", "Security",
-                *defines, SOURCE, "-o", exe)
+                *defines, "-framework", "JavaScriptCore", '-DMODULE_SHA="' + module_sha + '"',
+                SOURCE, "-o", exe)
             run("/usr/bin/codesign", "-s", "-", "-f", "--timestamp=none",
                 *(["--entitlements", entitlements] if reader else []), bundle)
             if reader:
@@ -83,7 +84,7 @@ def build(contents, version):
                 run("/usr/bin/codesign", "--verify", "--strict", '-R=cdhash H"' + digest + '"', service)
                 signed = subprocess.check_output(["/usr/bin/codesign", "-d", "--entitlements", "-", "--xml", service],
                                                  env=env, stderr=subprocess.DEVNULL)
-                if plistlib.loads(signed) != ENTITLEMENTS:
+                if plistlib.loads(signed) != policy:
                     raise ValueError("unexpected service entitlements")
             else:
                 requirement = f'identifier "{IDENTIFIER}" and info[InCakeParserBuild] = "{pair}"'

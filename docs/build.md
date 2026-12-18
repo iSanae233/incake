@@ -1,6 +1,6 @@
 # Build from source
 
-Use a new working copy with Python 3.12, uv, Node 24.18.1 or newer and macOS
+Use a new working copy with Python 3.12, uv, Node 24.18.1 or newer, rustup and macOS
 developer tools. Run in a disposable environment without personal data.
 Use the stripped arm64 CPython 3.12.16 archive from the 20261026 release
 listed in [source locations](../packaging/notice_sources/SOURCE-LOCATIONS.txt). Verify its SHA-256
@@ -13,6 +13,8 @@ mkdir "$work/python"
 echo "353d5f1b4fd2715e7053f12f068435d5bbad16b91e057006b5d01e0925709a7e  $ARCHIVE" | shasum -a 256 -c -
 tar -xf "$ARCHIVE" --strip-components 1 -C "$work/python"
 (cd web && npm ci --ignore-scripts && npm run build)
+rustup toolchain install 1.90.0 --profile minimal --target wasm32-unknown-unknown
+RUSTUP_TOOLCHAIN=1.90.0 python3 -ISB packaging/csv_wasm/build.py
 uv venv --python 3.12 "$work/env"
 py="$work/env/bin/python"
 uv pip install --python "$py" --only-binary :all: PyYAML==6.0.3
@@ -31,6 +33,11 @@ The original app, source tree and runtime are separate from the user data
 directory. Keep the exact pre-upgrade backup and newer data separately.
 Recover the complete old snapshot to its original location before reverting.
 Never point the previous application at a partially processed batch.
+
+The macOS CSV reader requires the exact WebAssembly digest pinned in
+`core/adapters/csv_service.py`. The build uses Cargo.lock and a 128 MiB linear
+memory limit. Ship the notices from `packaging/csv_wasm/NOTICES.txt` with the app.
+A logged-in desktop session is required to exercise the signed XPC service.
 
 ## Synthetic checks
 
