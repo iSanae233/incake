@@ -119,6 +119,9 @@ def test_excess_resident_memory_stops_before_input(monkeypatch, tmp_path):
     monkeypatch.setattr(service, "_command", lambda: [service.sys.executable, "-ISB", str(path)])
     monkeypatch.setattr(service, "WORKER", path)
     monkeypatch.setattr(service, "sys", type("Darwin", (), dict(platform="darwin", executable=service.sys.executable)))
+    # A preceding Linux test can cache the v1 handshake. Resolve the real
+    # Darwin handshake for this simulated process without changing that cache.
+    monkeypatch.setattr(service, "_expected", service._expected.__wrapped__)
     seen = []
 
     def oversized(pid):
