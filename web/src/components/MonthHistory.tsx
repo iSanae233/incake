@@ -16,7 +16,7 @@ export function MonthHistory({ selected, read, onPick }: {
   const { t: uiText } = useI18n()
   const [open, setOpen] = useState(false)
   const [lookup, setLookup] = useState(selected ?? '')
-  const current = read.busy || read.error ? null : currentClosingMonth(read.data)
+  const current = read.error ? null : currentClosingMonth(read.data)
   const previous = read.busy || read.error ? [] : (read.data?.months ?? [])
     .filter(item => item.month !== current?.month)
     .sort((first, second) => second.month.localeCompare(first.month))

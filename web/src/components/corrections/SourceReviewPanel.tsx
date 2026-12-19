@@ -166,7 +166,7 @@ export function SourceReviewPanel({ month, disabled, draftContext, initialReason
   if (compact && !panelOpen && !read.data?.identity_conflicts.some(conflict => conflict.blocking)) return <div data-source-review-entry>
     {read.error ? <Banner tone="warn">{read.error}<Button variant="outline" size="sm" onClick={read.retry}>{uiText("重新检查", "Check again")}</Button></Banner>
       : read.busy && !read.data ? <p role="status" className="text-min text-ink-3">{uiText("正在检查手工记录…", "Checking manual entries…")}</p>
-        : read.data && <Button variant="outline" size="sm" onClick={() => setPanelOpen(true)}>{pending ? `${month} 有 ${pending} 条手工记录待核对` : `查看 ${month} 手工记录核对`}</Button>}
+        : read.data && <Button variant="outline" size="sm" onClick={() => setPanelOpen(true)}>{pending ? uiText(`${month} 有 ${pending} 条手工记录待核对`, `Manual entries to check for ${month}: ${pending}`) : uiText(`查看 ${month} 手工记录核对`, `Review manual entries for ${month}`)}</Button>}
   </div>
   const searchControls = <details data-source-search-controls className="sticky top-[calc(var(--month-chrome-top,3.5rem)+var(--month-compact-height,0px))] z-sticky min-w-0 bg-bg text-sm">
     <summary className="cursor-pointer text-ink-2">{uiText("查找账单", "Find statement transaction")}

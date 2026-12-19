@@ -1943,7 +1943,19 @@ export interface GenesisState {
   drift_locked: { key: string; baseline: unknown; current: unknown }[]
 }
 
+export interface OpeningBalanceRow {
+  account: string
+  pad_date: string
+  balance_date: string
+  amount: string
+  currency: string
+  note: string
+}
+
 export interface BookingState {
+  opening_revision: string
+  opening_rows: OpeningBalanceRow[] | null
+  opening_blocked?: boolean
   account_products?: { id: 'credit_card'; root: string; cn_l1: string; currencies: string[] }[]
   functional_currency?: string
   accounts: BookAccount[]

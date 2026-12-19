@@ -49,7 +49,7 @@ function MonthWorkflowPage({ month, months }: Parameters<typeof MonthPage>[0]) {
   const task = useMonthRun(month, data, navigation)
   const [recoveries, setRecoveries] = useState<UploadRecoveries>(() => new Map())
   const { status: st, workflow, error, directory, directoryError, reload, readSources } = data
-  const { view, visited, navToken, sourceId, reviewIssue, returnToReview, go, locateReview, registerReview, registerFacts, publishReview } = navigation
+  const { view, visited, navToken, sourceId, reviewIssue, backTo, go, locateReview, registerReview, registerFacts, publishReview } = navigation
   const requestedIssues = useQueryParam('issues')
   const monthHistory = months && <MonthHistory selected={month} read={months} onPick={go} />
   const issued = workflow?.financial.has_issued === true
@@ -181,7 +181,7 @@ function MonthWorkflowPage({ month, months }: Parameters<typeof MonthPage>[0]) {
     (!issuesRead.data || Boolean(issuesRead.error) || issuesRead.busy || monthIssues.some(item => item.severity === 'blocking'))
   const primaryButton = closedStep ? (
     <Button onClick={() => go(issuedReportHref(month, issuedArchive))}>{uiText("查看本月报表", "View monthly reports")}</Button>
-  ) : primary && !(noUploadSource && primary.id === 'upload') && primary.id !== 'preview' && !(reviewTask && primary.id === 'review') && !(primary.id === 'presentation_review' && showingRequiredEvidence) && (
+  ) : primary && !(view === 1 && primary.id === 'upload') && primary.id !== 'preview' && !(reviewTask && primary.id === 'review') && !(primary.id === 'presentation_review' && showingRequiredEvidence) && (
     <Button
       disabled={!primaryEnabled || closeBlocked || (currentCommand && (executionLocked || Boolean(reviewIssue)))}
       loading={currentCommand && busy}
@@ -190,22 +190,11 @@ function MonthWorkflowPage({ month, months }: Parameters<typeof MonthPage>[0]) {
       {destination ? uiText(`前往${destination.label}`, `Go to ${monthStepLabel(destination.step, destination.label, uiText).toLowerCase()}`) : monthActionLabel(primary, uiText)}
     </Button>
   )
+  const visibleReviewIssue = reviewIssue?.kind === 'loading' ? null : reviewIssue
   const history = st.runs.filter(item => monthlyRun(item) && !item.running)
   return (
     <MonthScrollFrame
       footer={null}
-      compact={
-        <div className="w-full space-y-2">
-          {!reviewTask && <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-baseline gap-3 text-sm">
-              <span className="font-bold">{month}</span>
-              {(financialHeader || closeStatus) && <span>{monthStatusLabel((financialHeader ? financial : closeStatus) ?? '', uiText)}</span>}
-            </div>
-            {!closeTask && !waitingHere && primaryButton}
-          </div>}
-          {!issued && <Pipeline compact steps={steps} view={view} onPick={(_step, href) => go(href)} />}
-        </div>
-      }
       header={() => (
         <header className={reviewTask ? 'space-y-2' : 'space-y-4'}>
           {(!reviewTask || monthHistory) && <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
@@ -217,16 +206,16 @@ function MonthWorkflowPage({ month, months }: Parameters<typeof MonthPage>[0]) {
             {monthHistory}
           </div>}
           {!issued && <Pipeline steps={steps} view={view} onPick={(_step, href) => go(href)} />}
-          {!waitingHere && !reviewTask && !closeTask && (closedStep || issued || primaryButton) && <div className="flex flex-wrap items-center justify-between gap-3">
-            {closedStep ? <Button variant="outline" onClick={() => go(monthStepHref(month, 1))}>{uiText("查看账单", "View statements")}</Button>
-              : issued ? <Button variant="outline" onClick={() => go(issuedReportHref(month, issuedArchive))}>{uiText("返回本月报表", "Back to monthly reports")}</Button> : null}
-            {primaryButton}
-          </div>}
         </header>
       )}
     >
+      {!waitingHere && !reviewTask && !closeTask && (closedStep || issued || primaryButton) && <div className="flex flex-wrap items-center justify-between gap-3">
+        {closedStep ? <Button variant="outline" onClick={() => go(monthStepHref(month, 1))}>{uiText("查看账单", "View statements")}</Button>
+          : issued ? <Button variant="outline" onClick={() => go(issuedReportHref(month, issuedArchive))}>{uiText("返回本月报表", "Back to monthly reports")}</Button> : null}
+        {primaryButton}
+      </div>}
       {issued && view === 1 && !executionLocked && <CorrectionNotices notices={st.correction_notices}/>}
-      {(error || actionError || currentNotice || reviewIssue || (view === 1 && workflowIssues) || showCurrentRun) && (
+      {(error || actionError || currentNotice || visibleReviewIssue || (view === 1 && workflowIssues) || showCurrentRun) && (
         <section aria-label={uiText("当前步骤状态", "Step status")} className="space-y-3">
           {(error || actionError) && (
             <Banner tone="bad">
@@ -250,9 +239,9 @@ function MonthWorkflowPage({ month, months }: Parameters<typeof MonthPage>[0]) {
               {uiText(currentNotice, 'Task canceled.')}
             </p>
           )}
-          {reviewIssue && (
+          {visibleReviewIssue && (
             <div className="flex flex-wrap items-center gap-2 text-sm text-warn">
-              <span>{reviewIssue.message}</span>
+              <span>{visibleReviewIssue.message}</span>
               <Button size="sm" variant="outline" onClick={() => locateReview()}>
                 {uiText("查看未保存的修改", "Find unsaved changes")}
               </Button>
@@ -264,9 +253,9 @@ function MonthWorkflowPage({ month, months }: Parameters<typeof MonthPage>[0]) {
       )}
       {view === 1 && (
         <div data-month-view={1} className={waitingHere ? 'hidden' : SECTION_GAP}>
-          {returnToReview && !noUploadSource && (
-            <Button variant="outline" size="sm" onClick={() => go(monthStepHref(month, 2))}>
-              {uiText("返回核对与入账", "Back to review and posting")}
+          {backTo && !noUploadSource && (
+            <Button variant="outline" size="sm" onClick={() => go(monthStepHref(month, backTo))}>
+              {backTo === 2 ? uiText("返回核对与入账", "Back to review and posting") : uiText("返回月末结账", "Back to month-end close")}
             </Button>
           )}
           {directoryError && (
@@ -357,7 +346,7 @@ function MonthWorkflowPage({ month, months }: Parameters<typeof MonthPage>[0]) {
       {showMonthReview && (
         <div data-month-view={3} hidden={view !== 3 || waitingHere} inert={view !== 3} className="max-w-[45rem] space-y-5">
           <MonthReviewIssues key={month} month={month} items={monthIssues} blockers={view === 3 ? workflowIssues : null}
-            loading={issuesRead.busy} error={issuesRead.error} locked={executionLocked}
+            loading={issuesRead.busy} initialLoad={!issuesRead.data} error={issuesRead.error} locked={executionLocked}
             rateScope={issuesRead.data?.rate_scope} rateActive={closeTask}
             settled={Boolean(issuesRead.data) && !issuesRead.busy && !issuesRead.error}
             requestedIssues={requestedIssues ?? ''}
@@ -385,8 +374,8 @@ function MonthWorkflowPage({ month, months }: Parameters<typeof MonthPage>[0]) {
                 <span>{uiText("期初余额", "Opening balances")} {st.first_close_hint.has_opening ? uiText("已填", "Entered") : uiText("未填", "Not entered")}</span>
               </p>
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" variant="outline" onClick={() => go(`${BASE}/booking`)}>
-                  {uiText("建账登记", "Set up opening balances")}
+                <Button size="sm" variant="outline" onClick={() => go(`${BASE}/booking?tab=opening&from=month&month=${month}`)}>
+                  {uiText("核对期初余额", "Check opening balances")}
                 </Button>
                 <Button
                   size="sm"

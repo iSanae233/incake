@@ -209,7 +209,7 @@ function CloseDialog({ a, what, onClose, onDone }: {
 
   return (
     <Dialog open onOpenChange={(x) => { if (!x && !busy) (res ? onDone() : onClose()) }}>
-      <DialogContent scrollable className="sm:max-w-lg">
+      <DialogContent scrollable showCloseButton={!busy} className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="wrap-anywhere pr-6">
             {res ? uiText('操作结果', 'Result') : stop
@@ -351,7 +351,7 @@ function DeleteWizard({ a, onClose, onDone }: {
 
   return (
     <Dialog open onOpenChange={(x) => { if (!x && !busy) (res ? onDone() : onClose()) }}>
-      <DialogContent scrollable className="sm:max-w-lg">
+      <DialogContent scrollable showCloseButton={!busy} className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="wrap-anywhere pr-6">
             {res ? uiText('删除结果', 'Deletion results') : resume
@@ -387,12 +387,15 @@ function DeleteWizard({ a, onClose, onDone }: {
           ) : (
             <>
               <Button variant="outline" disabled={busy} onClick={onClose}>{uiText("取消", "Cancel")}</Button>
-              <Button variant="danger-solid" disabled={!plan?.can_delete || !(plan.journal?.date ?? date)}
+              {!plan && err ? <Button variant="outline" onClick={load}>
+                {uiText("重新清点", "Check again")}
+              </Button> :
+                <Button variant="danger-solid" disabled={!plan?.can_delete || !(plan.journal?.date ?? date)}
                       loading={busy} onClick={submit}>
                 {!plan ? uiText("正在清点…", "Checking…")
                   : !plan.can_delete ? uiText("现在还删不了", "Cannot delete yet")
                     : resume ? uiText("继续删除", "Resume deletion") : uiText("确认删除", "Confirm deletion")}
-              </Button>
+                </Button>}
             </>
           )}
         </DialogFooter>
@@ -584,11 +587,15 @@ function EraseWizard({ a, onClose, onDone }: {
   const [err, setErr] = useState<string | null>(null)
   const [res, setRes] = useState<EraseResult | null>(null)
 
-  useEffect(() => {
-    accountsApi.accountErasePlan(a.id).then((p) => { setPlan(p); setChecks({}) })
+  const load = useCallback(() => {
+    setPlan(null)
+    setErr(null)
+    setChecks({})
+    accountsApi.accountErasePlan(a.id).then(setPlan)
       .catch((e: ApiError) => setErr(e.detail))
   }, [a.id])
 
+  useEffect(load, [load])
   const items = plan ? sections(plan, uiText) : []
   const allChecked = items.length > 0 && items.every((s) => checks[s.key])
 
@@ -604,7 +611,7 @@ function EraseWizard({ a, onClose, onDone }: {
 
   return (
     <Dialog open onOpenChange={(x) => { if (!x && !busy) (res ? onDone() : onClose()) }}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent scrollable showCloseButton={!busy} className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
             {res ? uiText("抹除结果", "Deletion results") : uiText(`彻底抹除「${a.name}」？`, `Permanently delete “${a.name}”?`)}
@@ -651,10 +658,12 @@ function EraseWizard({ a, onClose, onDone }: {
             <>
               <Button variant="outline" disabled={busy} onClick={onClose}>{uiText("取消", "Cancel")}</Button>
 
-              <Button variant="danger-solid" disabled={!allChecked} loading={busy}
+              {!plan && err ? <Button variant="outline" onClick={load}>
+                {uiText("重新清点", "Check again")}
+              </Button> : <Button variant="danger-solid" disabled={!allChecked} loading={busy}
                       onClick={submit}>
                 {allChecked ? uiText("确认彻底抹除", "Permanently delete") : uiText("请逐项勾选", "Confirm each item")}
-              </Button>
+              </Button>}
             </>
           )}
         </DialogFooter>

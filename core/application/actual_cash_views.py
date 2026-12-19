@@ -9,10 +9,11 @@ from core.domain.actual_cash import AUTHORIZATION, INVESTMENT_PRINCIPAL, paired_
 from core.domain.cashflow import own_funds
 from core.domain.daily_activity import aggregate as accounting_activity
 from core.number_codec import num
+from core.presentation_amounts import cash_amount
 
 ZERO = Decimal(0)
 BASIS = 'actual_cash'
-VERSION = 6
+VERSION = 7
 
 
 def counterparty_labels(catalog):
@@ -148,7 +149,7 @@ def aggregate(entries, names, start, end, configured, version, *, identities=(),
             counterparties_in_payment.add((item.counterparty, item.label) if known_party else None)
             row['movements'].append(dict(account=item.account,
                 account_cn=next((x for x in reversed(names.get(item.account, ('', ''))) if x), ''),
-                currency=item.currency, amount=format(item.amount, 'f'), amount_cny=num(converted),
+                currency=item.currency, amount=format(item.amount, 'f'), amount_cny=num(cash_amount(converted)),
                 amount_cny_raw=format(converted, 'f'), category=item.category,
                 **(dict(counterparty_name=item.label, counterparty_account=item.counterparty)
                    if known_party else {})))
@@ -189,10 +190,10 @@ def categories(flow, side):
         key, amount = row
         if isinstance(key, tuple):
             name, account = key
-            return dict(name=name, account=account, v=num(amount))
-        return dict(name=key, v=num(amount))
+            return dict(name=name, account=account, v=num(cash_amount(amount)))
+        return dict(name=key, v=num(cash_amount(amount)))
 
-    return [dict(name=name, v=num(sum(values.values(), ZERO)),
+    return [dict(name=name, v=num(cash_amount(sum(values.values(), ZERO))),
                  **({'children': sorted(map(child, values.items()), key=lambda row: (row['name'], row.get('account', '')))}
                     if side < 0 or name == '个人往来' else {}))
             for name, values in sorted(groups.items(), key=lambda item: (-sum(item[1].values(), ZERO), item[0]))]
@@ -210,7 +211,7 @@ def chart_totals(flow):
 
 def display_totals(flow):
     """Three headline amounts agree in the precision the reader can see."""
-    income, expense = round(flow['income'], 2), round(flow['expense'], 2)
+    income, expense = cash_amount(flow['income']), cash_amount(flow['expense'])
     return dict(income=income, expense=expense, surplus=income - expense)
 
 
@@ -229,5 +230,5 @@ def evidence(flow):
                                     investment_principal_net=num(reconciliation['investment']),
                                     internal_exchange_net=num(reconciliation['internal']),
                                     unresolved_net=num(reconciliation['unresolved']),
-                                    display_net_rounding=num(display_totals(flow)['surplus'] - round(flow['surplus'], 2)),
+                                    display_net_rounding=num(display_totals(flow)['surplus'] - cash_amount(flow['surplus'])),
                                     unresolved_transactions=flow['ambiguous_count']))

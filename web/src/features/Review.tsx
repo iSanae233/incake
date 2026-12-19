@@ -123,7 +123,7 @@ export function ReviewPage({ month, monthState, embedded, onChanged, period, onW
   const balanceReview = (!q.staging || q.stagedBalances) && (
     <ReviewBalances key={formScope} month={month} doc={doc} period={currentPeriod}
       onWriteGuard={registerBalanceGuard} onWriteIssue={publishWriteIssue}
-      readBlocked={Boolean(q.err)} pendingSave={busy || q.refreshRequired || queueReloadPending || q.readState !== 'ready'}
+      readBlocked={Boolean(q.err)} pendingSave={busy || q.refreshRequired} reading={queueReloadPending || q.readState !== 'ready'}
       staging={q.draftMode} stagedValues={q.stagedBalances} onSave={session.saveBalances}
       allowStatementWrites={!q.draftMode && Boolean(mstate) && mstate !== 'closed'}
       reloadAfterStatement={async () => {
@@ -306,11 +306,12 @@ export function ReviewPage({ month, monthState, embedded, onChanged, period, onW
     (q.save !== 'conflict' || (!q.err && q.readState === 'ready')))
   const showUndo = Boolean(q.echo && (q.echo.cleared.length > 0 || q.echo.needsReapply))
   const showNotices = Boolean(pendingValuation || balanceNotice || pendingOverrides || saveNotice)
-  const showNoticeSection = showNotices || rec || showReadback || accountsErr || q.err || showSaveError || showUndo
+  const showNoticeSection = showNotices || rec || accountsErr || q.err || showSaveError || showUndo
 
   return (
     <div className={`review-page ${SECTION_GAP}`}>
       <Section id="rv-head">
+        {showReadback && <span className="sr-only" role="status">{queueWait}</span>}
         {currentGroup && !inlineId ? renderGroup(currentGroup) : <h1 data-review-pending-count tabIndex={-1} className="m-0 text-body font-bold">
           {progress(Boolean(inlineId && monthDrafts.get(inlineId)?.dirty))}
         </h1>}
@@ -336,7 +337,7 @@ export function ReviewPage({ month, monthState, embedded, onChanged, period, onW
         <ReconcileLine kept={rec?.summary.kept} invalidated={rec?.summary.invalidated}
                        new={rec?.summary.new} retired={rec?.summary.retired}
                        byReason={rec?.by_reason} items={rec?.invalidated} />
-        {showReadback && <CakeWait compact label={queueWait} />}
+
         {accountsErr && (
           <SectionBody>
             <div className="flex flex-wrap items-center gap-2">

@@ -9,7 +9,7 @@ import { queueApi } from '../api/queue'
 import { accountsApi } from '../api/accounts'
 import { policyApi } from '../api/policyAssets'
 import { ApiError } from '../api/errors'
-import { money } from '../lib/presentation/amount'
+import { formatSourceAmount, money } from '../lib/presentation/amount'
 import { Banner as Alert } from '../components/layout/Banner'
 import { MEASURE_ATTR, ROOT_CN } from '../api/labels'
 import type {
@@ -82,16 +82,20 @@ function WorkspaceBooking() {
   const [balErr, setBalErr] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
   type Tab = 'accounts' | 'opening' | 'policy'
-  const [tab, setTab] = useState<Tab>('accounts')
-  const [visited, setVisited] = useState(() => new Set<Tab>(['accounts']))
+  const requested = useQueryParam('tab')
+  const from = useQueryParam('from')
+  const originMonth = useQueryParam('month')
+  const initial: Tab = !accountTarget && (requested === 'opening' || requested === 'policy') ? requested : 'accounts'
+  const [tab, setTab] = useState<Tab>(initial)
+  const [visited, setVisited] = useState(() => new Set<Tab>([initial]))
   const selectTab = (value: string) => {
     const next = value as Tab
     setTab(next)
     setVisited(previous => previous.has(next) ? previous : new Set([...previous, next]))
   }
   useEffect(() => {
-    if (accountTarget) setTab('accounts')
-  }, [accountTarget])
+    selectTab(initial)
+  }, [initial, accountTarget])
   const reload = useCallback(() => (
     queueApi.booking().then(data => { setSt(data); setErr(null) }).catch((error: ApiError) => setErr(error.detail))
   ), [])
@@ -122,6 +126,10 @@ function WorkspaceBooking() {
     <div className={SECTION_GAP}>
       <h1 className="sr-only">{uiText("建账登记", "Opening balances")}</h1>
 
+      {from === 'month' && originMonth && /^\d{4}-(0[1-9]|1[0-2])$/.test(originMonth) ?
+        <Button variant="link" className="self-start" onClick={() => navigate(`${BASE}/month/${originMonth}?step=3`)}>{uiText("返回月末结账", "Back to month-end close")}</Button>
+        : (from === 'setup' || from === 'policy') && <Button variant="link" className="self-start"
+          onClick={() => navigate(BASE + '/' + from)}>{from === 'setup' ? uiText("返回账户", "Back to accounts") : uiText("返回会计政策", "Back to policies")}</Button>}
       {err && <ReadNotice error={err} retained retry={reload} />}
 
       <Tabs className="flex-col items-start" value={tab} onValueChange={selectTab}>
@@ -795,41 +803,137 @@ const OPENING_COLUMNS = 'xl:grid-cols-[minmax(11rem,1.6fr)_minmax(7rem,1fr)_minm
 function OpeningTab({ st, onSaved }: { st: BookingState; onSaved: () => void }) {
   const { t: uiText } = useI18n()
   const [rows, setRows] = useState([{ ...BLANK_ROW }])
+  const [revision, setRevision] = useState<string>()
   const [res, setRes] = useState<SaveResult | null>(null)
+  const [copyStatus, setCopyStatus] = useState('')
   const [err, setErr] = useState<string | null>(null)
-  const [errField, setErrField] = useState<string | null>(null)
+  const [invalid, setInvalid] = useState<{row: number; field: string | null}>()
   const [busy, setBusy] = useState(false)
+  const form = useRef<HTMLUListElement>(null)
+  const saved = st.opening_rows ?? []
+  const manual = !st.writable.opening
+  const stale = revision !== undefined && revision !== st.opening_revision
+  const matches = (a: typeof BLANK_ROW, b: typeof BLANK_ROW) =>
+    a.account === b.account && a.currency.trim() === b.currency && a.balance_date === b.balance_date
+  const filled = (r: typeof BLANK_ROW) => Object.values(r).some(value => value.trim())
+  const changes = rows.flatMap((row, i) => filled(row) ? [{row, i}] : [])
+  const invalidAt = (i: number, field: string) => invalid?.row === i && invalid.field === field
 
-  const upd = (i: number, k: keyof typeof BLANK_ROW, v: string) =>
-    setRows((rs) => rs.map((r, j) => (j === i ? { ...r, [k]: v } : r)))
+  useEffect(() => {
+    if (invalid) form.current?.children[invalid.row]?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+  }, [invalid])
 
-  const save = () => {
+  const edit = (next: typeof rows) => {
+    if (busy) return
+    setRows(next)
+    setRevision(next.some(filled) ? revision ?? st.opening_revision : undefined)
+    setRes(null)
+    setErr(null)
+    setInvalid(undefined)
+    setCopyStatus('')
+  }
+  const upd = (i: number, k: keyof typeof BLANK_ROW, v: string) => {
+    const units = st.accounts.find(a => a.account === v)?.currencies
+    edit(rows.map((r, j) => j !== i ? r : k === 'account'
+      ? {...r, account: v, currency: units?.length === 1 ? units[0]! : ''}
+      : {...r, [k]: v}))
+  }
+
+  const save = async () => {
+    if (!changes.length || !revision || stale || busy) return
+    const submitted = changes.map(({row}) => row)
+    const success = (result: SaveResult) => {
+      setRes(result)
+      if (result.mode === 'written') {
+        setRows([{ ...BLANK_ROW }])
+        setRevision(undefined)
+        onSaved()
+      }
+    }
     setBusy(true)
     setErr(null)
-    setErrField(null)
-    queueApi.saveOpening(rows.filter((r) => r.account))
-      .then((r) => { setRes(r); onSaved() })
-      .catch((e: ApiError) => { setErr(e.detail); setErrField(fieldOf(e)) })
-      .finally(() => setBusy(false))
+    setRes(null)
+    setInvalid(undefined)
+    setCopyStatus('')
+    try {
+      const result = await queueApi.saveOpening(submitted, revision)
+      if (result?.mode !== (manual ? 'snippet' : 'written') || result.count !== submitted.length ||
+          result.path !== 'opening.bean' || (manual && !result.snippet)) throw new Error()
+      success(result)
+    } catch (e) {
+      if (e instanceof ApiError && e.status >= 400 && e.status < 500) {
+        const index = (e.body as {row?: number} | null)?.row
+        const row = index === undefined ? undefined : changes[index]?.i
+        if (row !== undefined) setInvalid({row, field: fieldOf(e)})
+        const field = fieldOf(e)
+        if (field === 'opening_revision') onSaved()
+        const messages: Record<string, string> = {
+          opening_revision: 'Opening balances or accounts changed. Review the latest version.',
+          account: 'Select a registered account.',
+          amount: 'Enter a valid amount.',
+          currency: 'Enter the currency code.',
+          pad_date: 'Check the adjustment date for this account.',
+          balance_date: 'Use a date after the adjustment date. Each account and currency can have only one balance per date.',
+          note: 'Enter a single line of text without block markers.',
+        }
+        setErr(uiText(e.detail, messages[field ?? ''] ?? 'Check the opening balances and try again.'))
+      } else if (!manual) {
+        const current = await queueApi.booking().catch(() => null)
+        const recorded = submitted.every(row => current?.opening_rows?.some(existing =>
+          matches(row, existing) && row.amount.trim() === existing.amount &&
+          row.pad_date === existing.pad_date && row.note.trim() === existing.note))
+        if (recorded) success({mode: 'written', count: submitted.length, path: 'opening.bean'})
+        else {
+          onSaved()
+          setErr(uiText('未核实保存结果，请核对已有记录。', 'Save unverified. Check the saved balances.'))
+        }
+      } else setErr(uiText('未生成文本，请重试。', 'Could not generate the text. Try again.'))
+    } finally { setBusy(false) }
+  }
+
+  const copy = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopyStatus(uiText('已复制', 'Copied'))
+    } catch { setCopyStatus(uiText('请选中文本手动复制。', 'Select the text and copy it manually.')) }
   }
 
   return (
     <Section id="booking-opening">
       <div className="flex flex-col gap-3">
-        {!st.writable.opening && <p className="m-0 text-sm text-ink-3">{uiText("保存后需手动粘贴。", "Paste the text manually after saving.")}</p>}
-        {err && <Alert tone="bad">{err}</Alert>}
+        {st.opening_blocked && <Alert tone="bad">{uiText('无法识别期初余额自动区块，请检查 opening.bean。', 'Check the automatic opening balance block in opening.bean.')}</Alert>}
+        {saved.length > 0 && <details open={stale || undefined}>
+          <summary className="cursor-pointer text-sm">{uiText(`已有 ${saved.length} 项期初余额`, `${saved.length} saved opening balances`)}</summary>
+          <ul className="m-0 grid list-none gap-2 p-0 pt-2 text-sm">
+            {saved.map((item, index) => <li key={index} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="wrap-anywhere">{item.account}</span>
+              <strong>{formatSourceAmount(item.amount, item.currency)} {item.currency}</strong>
+              <span>{item.balance_date}</span>
+              {item.note && <span className="wrap-anywhere">{item.note}</span>}
+              <Button size="sm" variant="link" disabled={busy || rows.some(r => matches(r, item))}
+                onClick={() => edit([...rows.filter(filled), {...item}])}>{uiText('编辑', 'Edit')}</Button>
+            </li>)}
+          </ul>
+        </details>}
+        {stale && <div className="flex flex-wrap items-center gap-2 text-sm">
+          {uiText('期初余额或科目已变化，草稿仍保留。', 'Opening balances or accounts changed. Your draft is preserved.')}
+          <Button size="sm" variant="secondary" disabled={busy || st.opening_blocked}
+            onClick={() => { setRevision(st.opening_revision); setRes(null); setErr(null) }}>{uiText('已核对最新记录', 'Reviewed latest records')}</Button>
+        </div>}
+        {err && !stale && <Alert tone="bad">{invalid && uiText(`第 ${invalid.row + 1} 行　`, `Row ${invalid.row + 1}　`)}{err}</Alert>}
         <div className={`hidden gap-3 text-min text-ink-3 xl:grid ${OPENING_COLUMNS}`} aria-hidden="true">
           <span>{uiText("科目", "Account")}</span><span>{uiText("金额", "Amount")}</span><span>{uiText("币种", "Currency")}</span><span>{uiText("补差日期", "Balance adjustment date")}</span><span>{uiText("核对日期", "Reconciliation date")}</span><span>{uiText("备注", "Note")}</span>
         </div>
-        <ul className="m-0 grid list-none gap-5 p-0 xl:gap-3">
-          {rows.map((r, i) => (
-            <li key={i} className={`grid min-w-0 grid-cols-2 items-start gap-3 ${OPENING_COLUMNS}`}
-                aria-label={`第 ${i + 1} 项期初余额`}>
+        <ul inert={busy} ref={form} className="m-0 grid list-none gap-5 p-0 xl:gap-3">
+          {rows.map((r, i) => {
+            const prior = saved.find(item => matches(r, item))
+            return <li key={i} className={`grid min-w-0 grid-cols-2 items-start gap-3 ${OPENING_COLUMNS}`}
+                aria-label={uiText(`第 ${i + 1} 项期初余额`, `Opening balance ${i + 1}`)}>
               <label className="col-span-full flex min-w-0 flex-col gap-1.5 xl:col-span-1">
                 <span className="text-min text-ink-3 xl:sr-only">{uiText("科目", "Account")}</span>
                 <Select size="compact" wrapLabels value={r.account || null}
                         onValueChange={v => upd(i, 'account', typeof v === 'string' ? v : '')}>
-                  <SelectTrigger className="w-full" aria-label={uiText("期初余额科目", "Opening balance account")}><SelectValue placeholder={uiText("选科目", "Select account")} /></SelectTrigger>
+                  <SelectTrigger aria-invalid={invalidAt(i, 'account') || undefined} className="w-full" aria-label={uiText("期初余额科目", "Opening balance account")}><SelectValue placeholder={uiText("选科目", "Select account")} /></SelectTrigger>
                   <SelectContent>
                     {st.accounts.filter(a => !a.closed).map(a => (
                       <SelectItem key={a.account} value={a.account}>{a.account}</SelectItem>
@@ -840,40 +944,57 @@ function OpeningTab({ st, onSaved }: { st: BookingState; onSaved: () => void }) 
               <label className="flex min-w-0 flex-col gap-1.5">
                 <span className="text-min text-ink-3 xl:sr-only">{uiText("金额", "Amount")}</span>
                 <Input aria-label={uiText("期初余额金额", "Opening amount")} inputMode="decimal" value={r.amount} size="compact"
-                       aria-invalid={errField === 'amount' || undefined} onChange={e => upd(i, 'amount', e.target.value)} />
+                       aria-invalid={invalidAt(i, 'amount') || undefined} onChange={e => upd(i, 'amount', e.target.value)} />
               </label>
               <label className="flex min-w-0 flex-col gap-1.5">
                 <span className="text-min text-ink-3 xl:sr-only">{uiText("币种", "Currency")}</span>
                 <Input aria-label={uiText("期初余额币种", "Opening currency")} placeholder={st.accounts.find(a => a.account === r.account)?.currencies.join(' / ') || st.functional_currency} value={r.currency} size="compact"
-                       aria-invalid={errField === 'currency' || undefined} onChange={e => upd(i, 'currency', e.target.value)} />
+                       aria-invalid={invalidAt(i, 'currency') || undefined} onChange={e => upd(i, 'currency', e.target.value)} />
               </label>
               <label className="flex min-w-0 flex-col gap-1.5">
                 <span className="text-min text-ink-3 xl:sr-only">{uiText("补差日期", "Balance adjustment date")}</span>
                 <DateInput label={uiText("补差日期", "Balance adjustment date")} value={r.pad_date} size="compact"
-                       invalid={errField === 'pad_date'} onChange={value => upd(i, 'pad_date', value)} />
+                       invalid={invalidAt(i, 'pad_date')} onChange={value => upd(i, 'pad_date', value)} />
               </label>
               <label className="flex min-w-0 flex-col gap-1.5">
                 <span className="text-min text-ink-3 xl:sr-only">{uiText("核对日期", "Reconciliation date")}</span>
                 <DateInput label={uiText("核对日期", "Reconciliation date")} value={r.balance_date} size="compact"
-                       invalid={errField === 'balance_date'} onChange={value => upd(i, 'balance_date', value)} />
+                       invalid={invalidAt(i, 'balance_date')} onChange={value => upd(i, 'balance_date', value)} />
               </label>
               <label className="col-span-full flex min-w-0 flex-col gap-1.5 xl:col-span-1">
                 <span className="text-min text-ink-3 xl:sr-only">{uiText("备注（选填）", "Note (optional)")}</span>
-                <Input aria-label={uiText("期初余额依据", "Opening balance evidence")} value={r.note} size="compact" onChange={e => upd(i, 'note', e.target.value)} />
+                <Input aria-invalid={invalidAt(i, 'note') || undefined} aria-label={uiText("期初余额依据", "Opening balance evidence")} value={r.note} size="compact" onChange={e => upd(i, 'note', e.target.value)} />
               </label>
+              {(filled(r) || rows.length > 1) && <div className="col-span-full flex flex-wrap items-center gap-2 text-min">
+                {!manual && filled(r) && <span>{prior
+                  ? uiText('更新，原金额 ', 'Update, previous amount ') + formatSourceAmount(prior.amount, prior.currency) + ' ' + prior.currency
+                  : uiText('新增', 'New')}</span>}
+                <Button size="sm" variant="link" disabled={busy}
+                  onClick={() => edit(rows.length > 1 ? rows.filter((_, j) => j !== i) : [{ ...BLANK_ROW }])}>
+                  {uiText('移除草稿', 'Remove draft')}
+                </Button>
+              </div>}
             </li>
-          ))}
+          })}
         </ul>
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant="secondary"
-                  onClick={() => setRows((rs) => [...rs, { ...BLANK_ROW }])}>
+                  disabled={busy} onClick={() => edit([...rows, { ...BLANK_ROW }])}>
             {uiText("加一行", "Add row")}
           </Button>
-          <Button disabled={!rows.some((r) => r.account)} loading={busy} onClick={save}>
-            {uiText("保存期初余额", "Save opening balances")}
-          </Button>
+          {!st.opening_blocked && <Button disabled={!changes.length || !revision || stale} loading={busy} onClick={save}>
+            {manual ? uiText("生成可复制文本", "Generate copyable text") : uiText("保存期初余额", "Save opening balances")}
+          </Button>}
         </div>
-        {res && <Result r={res} />}
+        {res?.mode === 'written' && <Alert tone="ok">{uiText(`已保存 ${res.count} 项期初余额`, `Saved ${res.count} opening balance entries`)}</Alert>}
+        {manual && !stale && res?.mode === 'snippet' && res.snippet && <>
+          <p className="m-0 text-sm">{uiText('请核对后手动粘贴到 opening.bean。', 'Review the text and paste it into opening.bean manually.')}</p>
+          <pre className="m-0 max-h-96 overflow-auto whitespace-pre-wrap break-all text-min">{res.snippet}</pre>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="outline" onClick={() => void copy(res.snippet!)}>{uiText('复制内容', 'Copy text')}</Button>
+            <span role="status" className="text-sm">{copyStatus}</span>
+          </div>
+        </>}
       </div>
     </Section>
   )

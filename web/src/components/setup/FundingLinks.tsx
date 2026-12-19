@@ -1,104 +1,150 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { accountsApi } from '../../api/accounts'
 import { publicErrorMessage } from '../../api/errors'
+import { readContext } from '../../api/readCache'
 import { useViewState } from '../../api/useRead'
 import type { FundingTarget, WalletFunding } from '../../api/types'
-import { useI18n } from '../../i18n'
+import { useI18n, type Translate } from '../../i18n'
+import { focusNavigationAnchor } from '../../lib/scroll'
+import { NeutralMark } from '../ChannelIcon'
+import { DisclosureRow } from '../Collapse'
 import { Section, SectionBody, SectionHead } from '../layout/Section'
 import { Button } from '../ui/button'
 
-type Props = { wallets: WalletFunding[]; revision: string; refresh: () => Promise<unknown>; target: string | null }
-type Draft = { basis: string; selected: string[] }
+type Props = { revision: string; refresh: () => Promise<unknown>; target: string | null; disabled?: boolean }
+type Mode = 'auto' | 'link' | 'unlink'
+type Draft = { basis: string; mode: Mode; selected: string[] }
 const identity = ({ account_id, account }: FundingTarget) => JSON.stringify([account_id, account])
 const signature = (keys: string[]) => JSON.stringify([...keys].sort())
 
-export function FundingLinks({ wallets, ...props }: Props) {
+export function fundingCaption(wallet: WalletFunding, t: Translate) {
+  const count = wallet.selected.length
+  const available = new Set(wallet.options.map(identity))
+  if (wallet.selected.some(option => !available.has(identity(option)))) return t('请重新选择付款账户', 'Choose funding accounts again')
+  if (wallet.automatic) return t('自动识别付款账户', 'Match funding accounts automatically')
+  return count ? t(`已指定 ${count} 个付款账户`, `${count} funding account${count === 1 ? '' : 's'} selected`)
+    : t('不关联付款账户', 'No funding accounts linked')
+}
+
+ 
+export function FundingLinks({ wallets, ...props }: Props & { wallets: WalletFunding[] }) {
   const { t } = useI18n()
-  const [saving, setSaving] = useState<string | null>(null)
   return <Section id="wallet-funding">
-    <SectionHead title={t('钱包与付款账户', 'Wallet funding accounts')} />
+    <SectionHead title={t('付款账户', 'Funding accounts')} />
     <SectionBody>
-      {wallets.map(wallet => <FundingRow key={wallet.id} wallet={wallet} saving={saving} setSaving={setSaving} {...props} />)}
+      {wallets.map(wallet => <FundingRow key={wallet.id} wallet={wallet} {...props} />)}
     </SectionBody>
   </Section>
 }
 
-function FundingRow({ wallet, revision, refresh, target, saving, setSaving }: Omit<Props, 'wallets'> & {
-  wallet: WalletFunding; saving: string | null; setSaving: (id: string | null) => void
+export function FundingRow({ wallet, revision, refresh, target, disabled, inline }: Props & {
+  wallet: WalletFunding; inline?: boolean
 }) {
   const { t } = useI18n()
-  const ref = useRef<HTMLDetailsElement>(null)
+  const ref = useRef<HTMLButtonElement>(null)
+  const group = useId()
   const [draft, setDraft] = useViewState<Draft | null>('wallet-funding:' + wallet.id, null)
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const pending = useRef(false)
+  const [open, setOpen] = useState(false)
   useEffect(() => {
-    if (target === wallet.id && ref.current) {
-      ref.current.open = true
-      ref.current.scrollIntoView({ block: 'center' })
+    if (target === wallet.id) {
+      setOpen(true)
+      focusNavigationAnchor(ref.current)
     }
   }, [target, wallet.id])
 
   const linked = wallet.selected.map(identity)
   const basis = JSON.stringify([wallet.automatic, signature(linked)])
+  const original: Mode = wallet.automatic ? 'auto' : linked.length ? 'link' : 'unlink'
+  const mode = draft?.mode ?? original
   const selected = draft?.selected ?? linked
   const available = new Set(wallet.options.map(identity))
-  const stale = linked.some(key => !available.has(key))
-  const conflict = draft && (draft.basis !== basis || selected.some(key => !available.has(key)))
-  const names = wallet.options.filter(option => linked.includes(identity(option))).map(option => option.name)
-  const update = (key: string, checked: boolean) => {
+  const canAuto = wallet.can_auto ?? wallet.automatic
+  const stale = selected.some(key => !available.has(key))
+  const conflict = draft && (draft.basis !== basis || (mode === 'link' && stale) || (mode === 'auto' && !canAuto))
+  const blocked = saving || disabled || !revision || Boolean(conflict)
+  const ready = draft && (mode !== 'link' || (selected.length > 0 && !stale))
+  const update = (nextMode: Mode, keys = selected) => {
     setError('')
-    const next = checked ? [...selected.filter(k => available.has(k)), key] : selected.filter(k => k !== key && available.has(k))
-    setDraft(signature(next) === signature(linked) ? null : { basis, selected: next })
+    const clean = keys.filter(key => available.has(key))
+    const unchanged = nextMode === original && (nextMode !== 'link' || signature(clean) === signature(linked))
+    setDraft(unchanged ? null : { mode: nextMode, selected: clean, basis })
   }
-  const save = async (action: 'link' | 'unlink' | 'auto') => {
-    if (saving !== null || conflict) return
-    if (action === 'link' && (!draft || !selected.length)) return
-    setSaving(wallet.id)
+  const save = async () => {
+    if (pending.current || blocked || !ready) return
+    const context = readContext()
+    pending.current = true
+    setSaving(true)
     setError('')
     try {
       const targets = wallet.options.filter(option => selected.includes(identity(option)))
         .map(({ account_id, account }) => ({ account_id, account }))
-      await accountsApi.saveFunding(wallet.id, action === 'auto' ? null : action === 'unlink' ? [] : targets, revision)
+      await accountsApi.saveFunding(wallet.id, mode === 'auto' ? null : mode === 'unlink' ? [] : targets, revision)
+      if (context !== readContext()) return
       setDraft(null)
-      if (ref.current) ref.current.open = false
       await refresh()
+      if (context !== readContext()) return
+      setOpen(false)
+      if (document.activeElement === document.body || ref.current?.parentElement?.contains(document.activeElement)) {
+        ref.current?.focus({ preventScroll: true })
+      }
     } catch (err) {
-      setError(publicErrorMessage(err, t('保存失败，请重试。', 'Could not save. Try again.')))
-    } finally { setSaving(null) }
+      if (context === readContext()) setError(publicErrorMessage(err, t('未能核实设置，请刷新后检查。', 'Refresh to verify the funding settings.')))
+    } finally { pending.current = false; setSaving(false) }
   }
-  return <details ref={ref} className="py-2" data-wallet-funding={wallet.id}>
-    <summary className="cursor-pointer text-sm text-ink">
-      <strong>{t(wallet.name, wallet.name_en || wallet.name)}</strong>
-      <span className="ml-3 text-ink-3 [overflow-wrap:anywhere]">
-        {stale ? t('请重新选择付款账户', 'Choose funding accounts again') :
-         wallet.automatic ? t('按流水自动识别', 'Match from statements') :
-         names.join(t('、', ', ')) || t('未关联', 'None linked')}
-      </span>
-      {draft && <span className="ml-3 text-min text-warn">{t('未保存', 'Unsaved')}</span>}
-    </summary>
-    <div className="ml-4 mt-2 flex flex-col items-start gap-2">
-      {wallet.options.map(option => <label key={identity(option)} className="flex min-h-9 items-center gap-2 text-sm">
-        <input type="checkbox" disabled={saving === wallet.id || Boolean(conflict)} checked={selected.includes(identity(option))}
-          onChange={e => update(identity(option), e.target.checked)}/>
-        {option.name}
-      </label>)}
-      {!wallet.options.length && <p className="text-sm text-ink-3">{t('先添加资金账户。', 'Add a funding account first.')}</p>}
-      {error && <p role="alert" className="text-sm text-neg">{error}</p>}
-      {conflict ? <div className="flex flex-wrap items-center gap-2 text-sm text-warn" role="alert">
-        {t('付款账户已变更，请重选。', 'Payment account changed. Choose again.')}
-        <Button size="sm" variant="outline" onClick={() => { setDraft(null); setError('') }}>
-          {t('放弃修改，载入现有关联', 'Discard changes and reload links')}
-        </Button>
-      </div> : <div className="flex flex-wrap gap-2">
-        {!!wallet.options.length && (!draft || selected.length > 0) && <Button size="sm" disabled={!draft || saving !== null}
-          onClick={() => void save('link')}>{t('保存关联', 'Save links')}</Button>}
-        {((draft && !selected.length) || (!draft && (wallet.automatic || stale))) &&
-          <Button size="sm" variant="outline" disabled={saving !== null} onClick={() => void save('unlink')}>
-            {wallet.automatic ? t('停用自动识别', 'Turn off automatic matching') : t('解除全部关联', 'Unlink all accounts')}
-          </Button>}
-        {wallet.can_auto && !wallet.automatic && !draft && <Button size="sm" variant="outline" disabled={saving !== null}
-          onClick={() => void save('auto')}>{t('恢复自动识别', 'Match automatically')}</Button>}
-        {saving === wallet.id && <span role="status" className="text-sm text-ink-3">{t('正在保存…', 'Saving…')}</span>}
-      </div>}
-    </div>
-  </details>
+  const options: [Mode, string][] = [
+    ['auto', t('自动识别', 'Match automatically')],
+    ['link', t('指定付款账户', 'Choose funding accounts')],
+    ['unlink', t('不关联付款账户', 'Do not link funding accounts')],
+  ]
+  const choice = 'flex min-h-10 items-center gap-3 text-table [overflow-wrap:anywhere]'
+  const name = t(wallet.name, wallet.name_en || wallet.name)
+  return <div data-wallet-funding={wallet.id} data-account-dirty={Boolean(draft) || undefined}>
+    <DisclosureRow keepMounted triggerRef={ref} open={open} onOpenChange={setOpen}
+      compact={inline} title={inline ? t('设置付款账户', 'Set funding accounts') : name}
+      icon={!inline && <NeutralMark text={name} size={38}/>}
+      meta={error ? t('请检查付款设置', 'Check funding settings') : draft ? t('未保存', 'Unsaved changes') :
+        !inline && fundingCaption(wallet, t)}>
+      <div className={`flex min-w-0 max-w-xl flex-col gap-3 py-2 ${inline ? 'px-1' : 'sm:pl-14'}`}>
+        <fieldset disabled={blocked} className="m-0 min-w-0 border-0 p-0">
+          <legend className={inline ? 'sr-only' : 'mb-1 p-0 text-table font-bold'}>{t('如何识别付款账户？', 'How should payments be matched?')}</legend>
+          {options.map(([value, label]) => value === 'auto' && !canAuto ? null : <div key={value}>
+            <label className={choice}>
+              <input className="size-4 shrink-0 accent-forest" type="radio" name={group} value={value}
+                checked={mode === value} onChange={() => update(value)}/>{label}
+            </label>
+            {value === 'link' && mode === 'link' && <div className="ml-7">
+              {wallet.options.map(option => {
+                const key = identity(option)
+                const same = wallet.options.filter(item => item.name === option.name)
+                const disambiguate = same.some(item => item.account_id === option.account_id && item.account !== option.account)
+                return <label key={key} className={choice}>
+                  <input type="checkbox" className="size-4 shrink-0 accent-forest" checked={selected.includes(key)}
+                    onChange={e => update('link', e.target.checked ? [...selected, key] : selected.filter(id => id !== key))}/>
+                  <span>{option.name}{same.length > 1 && <span className="ml-2 text-sm text-ink-3">{option.account_id}{disambiguate && ' ' + option.account}</span>}</span>
+                </label>
+              })}
+              {!wallet.options.length && <p className="m-0 text-sm text-ink-3">{t('请先添加可用的付款账户。', 'Add an eligible funding account first.')}</p>}
+            </div>}
+          </div>)}
+        </fieldset>
+        <p className="m-0 text-sm text-ink-3">{mode === 'auto'
+          ? t('根据钱包和银行流水核对同一笔付款。', 'Match payments using wallet and bank transactions.')
+          : mode === 'link' ? t('只在选中的账户中核对付款，仍需流水吻合。', 'Only match payments with transaction evidence in the selected accounts.')
+            : t('不再自动匹配此钱包与其他账户的付款记录。', 'Stop matching this wallet’s payments to other accounts.')}</p>
+        {error && <p role="alert" className="m-0 text-sm text-neg">{error}</p>}
+        {conflict ? <div className="flex flex-wrap items-center gap-2 text-sm text-warn" role="alert">
+          {t('付款账户已变更，请重选。', 'Payment account changed. Choose again.')}
+          <Button size="sm" variant="outline" onClick={() => { setDraft(null); setError('') }}>
+            {t('放弃修改，载入现有关联', 'Discard changes and reload links')}
+          </Button>
+        </div> : <div className="flex flex-wrap gap-2">
+          <Button size="sm" loading={saving} disabled={blocked || !ready} onClick={() => void save()}>{t('保存', 'Save')}</Button>
+          <Button size="sm" variant="outline" disabled={!draft || saving} onClick={() => { setDraft(null); setError('') }}>{t('取消', 'Cancel')}</Button>
+        </div>}
+      </div>
+    </DisclosureRow>
+  </div>
 }

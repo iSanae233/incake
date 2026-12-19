@@ -87,6 +87,8 @@ export function AssetsPage() {
     return <ReadNotice error={durables.failure ?? durables.error} retry={durables.retry} />
   }
   if (!snap) return <AssetsSkeleton />
+  const unit = snap.items[0]?.ccy
+  const commonUnit = unit && snap.items.every(item => item.ccy === unit) ? unit : undefined
 
   if (snap.policy.treatment === 'expense' && !snap.items.length) {
     return (
@@ -117,7 +119,7 @@ export function AssetsPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead className={STICKY_HEAD}><TableIdentity width="narrow">{uiText("名称", "Asset")}</TableIdentity></TableHead>
-                  <TableHead>{uiText("净值", "Net book value")}</TableHead>
+                  <TableHead>{uiText("净值", "Net book value")}{commonUnit && <span className="ml-1 text-min font-normal text-ink-3">{commonUnit}</span>}</TableHead>
                   <TableHead className={AMOUNT_COLUMN}>{uiText("原值", "Cost")}</TableHead>
                   <TableHead className={PERIOD_COLUMN}>{uiText("购于", "Purchased")}</TableHead>
                   <TableHead className={AMOUNT_COLUMN}>{uiText("月折旧", "Monthly depreciation")}</TableHead>
@@ -139,12 +141,12 @@ export function AssetsPage() {
                           </button>
                           {it.segments.length > 1 && <Badge variant="mut">{uiText("折旧已调整", "Depreciation adjusted")}</Badge>}
                         </TableCell>
-                        <TableCell><Amount value={it.net} ccy={it.ccy} tone="none" /></TableCell>
-                        <TableCell className={AMOUNT_COLUMN}><Amount value={it.cost} ccy={it.ccy} tone="none" /></TableCell>
+                        <TableCell><Amount value={it.net} ccy={commonUnit ? undefined : it.ccy} tone="none" /></TableCell>
+                        <TableCell className={AMOUNT_COLUMN}><Amount value={it.cost} ccy={commonUnit ? undefined : it.ccy} tone="none" /></TableCell>
                         <TableCell className={PERIOD_COLUMN}>{it.date.slice(0, 7)}</TableCell>
-                        <TableCell className={AMOUNT_COLUMN}><Amount value={it.monthly} ccy={it.ccy} tone="none" /></TableCell>
+                        <TableCell className={AMOUNT_COLUMN}><Amount value={it.monthly} ccy={commonUnit ? undefined : it.ccy} tone="none" /></TableCell>
                         <TableCell className={PERIOD_COLUMN}>{it.k}</TableCell>
-                        <TableCell className={AMOUNT_COLUMN}><Amount value={it.accum} ccy={it.ccy} tone="none" /></TableCell>
+                        <TableCell className={AMOUNT_COLUMN}><Amount value={it.accum} ccy={commonUnit ? undefined : it.ccy} tone="none" /></TableCell>
                       </TableRow>
                       <TableRow className="hover:bg-transparent focus-within:outline-none">
                         <TableCell colSpan={COLS}

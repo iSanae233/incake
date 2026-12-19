@@ -35,8 +35,10 @@ def trial_directory():
 
 
 def _read_export(form, data, *, inspect=False):
+    conflicts = []
     try:
-        return csv_trials.read(form, data, inspect=inspect)
+        result = csv_trials.read(form, data, inspect=inspect, conflicts=conflicts)
+        return result, {'format_conflicts': conflicts} if conflicts else {}
     except ValueError as exc:
         code, _, position = str(exc).partition(' ')
         message = {
@@ -64,11 +66,11 @@ def _read_export(form, data, *, inspect=False):
 
 
 def trial_preview(form, data):
-    facts = _read_export(form, data)
+    facts, warnings = _read_export(form, data)
     rows = facts['transactions']
     return dict(currency=facts['currency'], count=len(rows), observed=facts['coverage']['observed'],
                 sample=[{key:r[key] for key in ('row', 'booking_date', 'account_delta')} for r in rows[:5]],
-                **statements._flow_totals(facts))
+                **statements._flow_totals(facts), **warnings)
 
 
 def import_csv(root, form, data, services, *, confirm):
@@ -80,11 +82,14 @@ def import_csv(root, form, data, services, *, confirm):
     month = form.pop('month', '')
     token = form.pop('preview_token', '') if confirm else None
     replace = form.pop('replace_version', None) if confirm else None
+    confirmed_format = form.pop('confirm_format_id', None) if confirm else None
     if not MONTH.fullmatch(month) or month == '9999-12' or not re.fullmatch('acct-[0-9]{4,}', owner):
         raise WalletError('请选择账户和月份。', 'account_id')
     if confirm and not re.fullmatch('[0-9a-f]{64}', token):
         raise WalletError(_STALE, 'preview_token', 409)
-    layout, facts, header = _read_export(form, data, inspect=True)
+    (layout, facts, header), warnings = _read_export(form, data, inspect=True)
+    if confirm and confirmed_format != (form['format_id'] if warnings else None):
+        raise WalletError('请重新核对账单格式和收支方向。', 'confirm_format_id', 409)
     unit = form['currency']
     if facts['currency'] != unit:
         raise WalletError('账单币种与账户不符。', 'currency')
@@ -110,7 +115,7 @@ def import_csv(root, form, data, services, *, confirm):
             version, checksum = file_snapshot(path)
             if checksum != summary['file_sha256']:
                 view['replace_version'] = version['version']
-        return dict(view, header=header, month=month,
+        return dict(view, header=header, month=month, **warnings,
                     identity_hint='****' + identity[-4:] if identity and len(identity) > 4 else None)
     except StatementError as exc:
         raise WalletError(str(exc), 'file', 409) from None

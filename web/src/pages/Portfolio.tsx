@@ -21,7 +21,7 @@ import { STICKY_CELL, STICKY_HEAD, TableIdentity } from '../components/layout/St
 import { PeriodBar } from '../components/layout/PeriodBar'
 import { PeriodTag } from '../components/layout/PeriodTag'
 import {
-  busyFade, Section, SectionBody, SectionHead,
+  Section, SectionBody, SectionHead,
 } from '../components/layout/Section'
 import { Button } from '../components/ui/button'
 import { Skeleton } from '../components/ui/skeleton'
@@ -37,7 +37,7 @@ import { InvestmentActivities, InvestmentRewardEvidence, INVESTMENT_REWARD_EVIDE
 import { useMonthSelection } from '../hooks/useMonthSelection'
 import { localMonth } from '../lib/datePeriod'
 import { focusNavigationAnchor } from '../lib/scroll'
-import { PortfolioValuationGaps, QuoteReviews, valuationIssue } from '../components/PortfolioEvidence'
+import { PortfolioValuationGaps, QuoteReviews } from '../components/PortfolioEvidence'
 import { useI18n, type Message } from '../i18n'
 
 const PORTFOLIO_SECTIONS = 'flex flex-col gap-6 sm:gap-8'
@@ -137,8 +137,8 @@ function ReturnsMonths({ r, benchmark }: {
   return <Table density="reading" scrollLabel={t('逐月收益明细', 'Monthly return details')}>
     <TableHeader><TableRow>
       <TableHead className={STICKY_HEAD}>{t('月份', 'Month')}</TableHead>
-      <TableHead>{t('组合收益率', 'Portfolio return')}</TableHead>
-      {comparable && <TableHead>{t('可比持仓收益率', 'Comparable holdings return')}</TableHead>}
+      <TableHead>{comparable ? t('全部持仓', 'All holdings') : t('月度收益率', 'Monthly return')}</TableHead>
+      {comparable && <TableHead>{t('可计算持仓', 'Holdings with data')}</TableHead>}
       {benchmark && <TableHead>{t(`基准（${benchmark.symbol}）`, `Benchmark (${benchmark.symbol})`)}</TableHead>}
     </TableRow></TableHeader>
     <TableBody>
@@ -237,6 +237,7 @@ function HoldingsTable({ rows }: { rows: MergedHolding[] }) {
   if (rows.length === 0) {
     return <EmptyNext fallback={t('暂无持仓', 'No holdings')} />
   }
+  const mixedCurrency = rows.some(r => r.costCcy && r.costCcy !== base)
   const anyAsof = rows.some((r) => Boolean(r.priceDay))
   const anyRealized = rows.some((r) => r.realized !== null || r.hasRealizedIssue)
   return (
@@ -244,13 +245,13 @@ function HoldingsTable({ rows }: { rows: MergedHolding[] }) {
       <TableHeader>
         <TableRow>
           <TableHead className={STICKY_HEAD}><TableIdentity>{t('标的／账户', 'Instrument / account')}</TableIdentity></TableHead>
-          <TableHead>{t(`市值 ${base}`, `Market value (${base})`)}</TableHead>
+          <TableHead>{mixedCurrency ? t(`市值 ${base}`, `Market value (${base})`) : t('市值', 'Market value')}</TableHead>
           <TableHead>{t('未实现盈亏', 'Unrealized gain/loss')}</TableHead>
           <TableHead>{t('数量', 'Quantity')}</TableHead>
           <TableHead>{t('成本', 'Cost')}</TableHead>
           {anyRealized && <TableHead>{t('累计已实现', 'Realized gain/loss to date')}</TableHead>}
-          <TableHead>{t('收益率', 'Return')}</TableHead>
-          {anyAsof && <TableHead className="text-left">{t('估值依据日', 'Valuation date')}</TableHead>}
+          <TableHead>{t('持仓收益率', 'Holding return')}</TableHead>
+          {anyAsof && <TableHead className="text-left">{t('估值日期', 'Valuation date')}</TableHead>}
           <TableHead className="text-left">{t('计价方法', 'Valuation method')}</TableHead>
         </TableRow>
       </TableHeader>
@@ -266,11 +267,11 @@ function HoldingsTable({ rows }: { rows: MergedHolding[] }) {
             </TableCell>
             <TableCell className="tnum">{r.qty ?? '—'}</TableCell>
             <TableCell>
-              <Amount value={r.cost} ccy={r.costCcy ?? undefined} />
+              <Amount value={r.cost} unit={r.costCcy ?? undefined} ccy={mixedCurrency ? r.costCcy ?? undefined : undefined} />
             </TableCell>
             {anyRealized && (
               <TableCell>
-                <RealizedHoldingAmount exact={r.realized} known={r.knownRealized} currency={r.costCcy ?? undefined} />
+                <RealizedHoldingAmount exact={r.realized} known={r.knownRealized} currency={mixedCurrency ? r.costCcy ?? undefined : undefined} />
               </TableCell>
             )}
             <TableCell className={`tnum ${r.ret === null ? '' : toneOf(r.ret)}`}>
@@ -335,53 +336,38 @@ function PortfolioReturns({ returns, month, selected, benchmark, gaps, unavailab
   const sameMonth = month && single?.label === month && (strict ?? alternate) != null && Boolean(alternateChart) === alternateRate
   const plotted = sameMonth ? null : single
   const excluded = alternateRate || alternateChart ? comparable?.excluded ?? [] : []
-  const excludedNames = [...new Set(excluded.map(item => [item.symbol, item.account !== item.symbol && item.account, item.currency].filter(Boolean).join(' ')))]
   const hasBenchmark = chart?.data?.points.some(point => point.benchmark) && benchmark
-  const title = alternateRate
-    ? month ? t('本月可比持仓收益率', 'Comparable holdings return this month') : t('期间可比持仓收益率', 'Comparable holdings return for the period')
-    : month ? t('本月收益率', 'Return this month') : t('期间收益率', 'Return for the period')
-  const chartTitle = alternateChart ? t('可比持仓月度收益率', 'Monthly returns for comparable holdings')
-    : t('月度收益率', 'Monthly returns')
+  const chartTitle = t('月度收益率', 'Monthly return')
+  const title = month ? chartTitle : t('区间收益率', 'Period return')
   return <Section id="pf-returns" className="min-w-0 space-y-3">
     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
       <h2 className="m-0 text-body font-bold text-ink">{title}</h2>
       <div className="text-stat font-num leading-tight tnum">
         {returns ? <ReturnRate value={strict ?? alternate}/> : !unavailable && <Skeleton className="h-6 w-16"/>}
       </div>
-      {chart?.data && <InfoTip label={t('收益率口径', 'Return methodology')}>
+      {chart?.data && <InfoTip label={t('收益率说明', 'About returns')}>
         {t(`按 ${chart.data.basis} 估算月度收益率。`, `Monthly returns estimated using ${chart.data.basis}.`)}
       </InfoTip>}
     </div>
-    {excludedNames.length > 0 && <details className="text-min text-ink-2">
-      <summary className="w-fit max-w-full cursor-pointer [overflow-wrap:anywhere]">
-        {excludedNames.length === 1 ? t(`不含 ${excludedNames[0]}`, `Excludes ${excludedNames[0]}`)
-          : t(`不含 ${excludedNames[0]} 等 ${excludedNames.length} 项持仓`,
-            excludedNames.length === 2 ? `Excludes ${excludedNames[0]} and 1 other holding`
-              : `Excludes ${excludedNames[0]} and ${excludedNames.length - 1} other holdings`)}
-      </summary>
-      <ul className="my-1 list-none space-y-1 p-0">
-        {excluded.map((item, index) => <li key={`${item.account_id}:${item.symbol}:${item.as_of}:${index}`}>
-          {item.as_of} {item.symbol} {item.currency} {item.account === item.symbol ? '' : item.account} {valuationIssue(item.valuation_issue, t)}
-        </li>)}
-      </ul>
-    </details>}
+    {alternateRate && !excluded.length &&
+      <p className="m-0 text-sm text-ink-2">{t('仅含可计算的持仓', 'Only holdings with available data are included')}</p>}
     {returns && strict == null && alternate == null && !gaps.length && !excluded.length &&
       <p className="m-0 text-min text-ink-3">{t('数据不足，无法计算收益率。', 'Insufficient data to calculate returns.')}</p>}
-    <PortfolioValuationGaps gaps={gaps}/>
     {plotted?.portfolio && <p className="m-0 flex flex-wrap items-baseline gap-x-2 text-min text-ink-2" data-return-single>
       <span>{chartTitle}</span><time dateTime={plotted.label} className="tnum">{plotted.label}</time>
       <span className="font-num tnum text-ink">{plotted.portfolio.amount.display}</span>
     </p>}
     {portfolioPoints.length > 1 && chart && <>
-      <h3 className="m-0 text-min font-medium text-ink-2">{chartTitle}</h3>
+      {!month && <h3 className="m-0 text-min font-medium text-ink-2">{chartTitle}</h3>}
       <ReportChart key={chart.revision} chart={chart} label={chartTitle}/>
       {hasBenchmark && <div className="flex flex-wrap gap-x-3 gap-y-1 text-min text-ink-3">
         <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="w-4 border-t-2 border-cat-2"/>
-          {alternateChart ? t('可比持仓', 'Comparable holdings') : t('投资组合', 'Portfolio')}</span>
+          {alternateChart ? t('可计算持仓', 'Holdings with data') : t('投资组合', 'Portfolio')}</span>
         <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="w-4 border-t-2 border-dashed border-ink-3"/>
           {t(`基准（${hasBenchmark.symbol}）`, `Benchmark (${hasBenchmark.symbol})`)}</span>
       </div>}
     </>}
+    <PortfolioValuationGaps gaps={gaps} excluded={excluded} month={month}/>
   </Section>
 }
 
@@ -626,8 +612,8 @@ function LedgerPortfolio() {
         <Button variant="outline" size="sm" className="ml-2" onClick={quoteReviews.retry}>
           {t('重新读取', 'Reload')}
         </Button>
-      </Banner> : !quoteReviews.busy && <QuoteReviews reviews={quoteReviews.data?.reviews ?? []} />}
-      <PriceWarnings warnings={warnings.filter(row => !row.review_id || quoteReviews.error || quoteReviews.busy)} />
+      </Banner> : <QuoteReviews busy={quoteReviews.busy} reviews={quoteReviews.data?.reviews ?? []} />}
+      <PriceWarnings warnings={warnings.filter(row => !row.review_id || quoteReviews.error || !quoteReviews.data)} />
     </>
   )
 
@@ -642,7 +628,7 @@ function LedgerPortfolio() {
       {bar}
       {refreshTalk}
       {rngErr && <ReadNotice error={rangeRead.failure ?? rngErr} retained={Boolean(rng)} retry={rangeRead.retry}/>}
-      {rng ? <div className={`${PORTFOLIO_SECTIONS} ${busyFade(rangeRead.busy)}`} aria-busy={rangeRead.busy}>
+      {rng ? <div className={PORTFOLIO_SECTIONS} aria-busy={rangeRead.busy}>
         <RangeView r={rng}/>
       </div> : !rngErr && <PortfolioSkeleton/>}
     </div>
@@ -675,7 +661,7 @@ function LedgerPortfolio() {
         <p className="mt-0 mb-2 text-min text-ink-2">{t('投资明细暂未更新', 'Investment details could not be updated')}</p>
         <ReadNotice error={investRead.failure ?? invErr} retained={Boolean(inv)} retry={investRead.retry} />
       </section>}
-      <div className={`${PORTFOLIO_SECTIONS} ${busyFade(busy)}`} aria-busy={busy}>
+      <div className={PORTFOLIO_SECTIONS} aria-busy={busy}>
 
       <div className={PERFORMANCE_LAYOUT}>
       <Section id="pf-hero" className="min-w-0">
@@ -687,7 +673,7 @@ function LedgerPortfolio() {
               {t('其中 ' + h.cost_measured_n + ' 项按成本计量', h.cost_measured_n + ' holdings measured at cost')}
             </span>
           )}
-          {missingValues > 0 && <span className="text-min text-ink-3" data-investment-missing-values>
+          {missingValues > 0 && !priced?.valuation_gaps?.length && <span className="text-min text-ink-3" data-investment-missing-values>
             {t(missingValues + ' 项持仓暂无估值', missingValues === 1 ? '1 holding missing a valuation' : missingValues + ' holdings missing a valuation')}
           </span>}
         </div>
@@ -864,7 +850,7 @@ function RangeView({ r }: { r: ChartInvestRange }) {
         <div className="mt-1 text-hero font-num leading-none tnum text-ink [overflow-wrap:anywhere]">
           {money(totals?.market_value ?? totals?.known_market_value)}
         </div>
-        {!!totals?.unvalued && (
+        {!!totals?.unvalued && !r.holdings.valuation_gaps?.some(gap => gap.month === last.m) && (
           <p className="m-0 mt-1 text-min text-ink-3">{t(totals.unvalued + ' 项持仓缺少当期估值', totals.unvalued === 1 ? '1 holding missing a period valuation' : totals.unvalued + ' holdings missing a period valuation')}</p>
         )}
         <div className="mt-3 flex flex-wrap items-end gap-x-5 gap-y-3 xl:gap-x-8">

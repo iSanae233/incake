@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import {
-  CalendarCheck, ClipboardList, FileText, LayoutDashboard, Package,
+  CalendarCheck, FileText, LayoutDashboard, Package,
   PanelLeftClose, PanelLeftOpen, Scale, Tags, TrendingUp, Wallet,
   ArrowRightLeft, BookOpen,
 } from 'lucide-react'
@@ -99,7 +99,6 @@ const NAV_PRO: NavItem[] = [
   { to: 'assets', label: '固定资产', en: 'Fixed assets', Icon: Package },
   { to: 'policy', label: '会计政策', en: 'Accounting policies', Icon: Scale },
   { to: 'rules', label: '分类规则', en: 'Rules', Icon: Tags },
-  { to: 'booking', label: '建账登记', en: 'Ledger setup', Icon: ClipboardList },
 ]
 
 const IN_FLOW = ['month', 'upload', 'review', 'months']
@@ -148,7 +147,7 @@ export function Sidebar({ page, cur, closingHref = closingEntryPath, monthlyRepo
     const monthly = n.to === 'months'
     const href = monthly ? closingHref : BASE + '/' + n.to
     const active = monthly ? IN_FLOW.includes(page) || monthlyReport
-      : !monthlyReport && (page === n.to || (n.to === 'books/journal' && page.startsWith('book-')))
+      : !monthlyReport && (page === n.to || (n.to === 'setup' && page === 'booking') || (n.to === 'books/journal' && page.startsWith('book-')))
     const title = monthly && cur
       ? `${t(n.label, n.en)} ${cur.month} ${monthLabel}`
       : t(n.label, n.en)

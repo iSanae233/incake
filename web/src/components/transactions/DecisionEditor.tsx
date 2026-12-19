@@ -1149,7 +1149,7 @@ export function DecisionEditor({
                 {uiText("确认撤销", "Confirm reversal")}
               </Button>
               <Button size="sm" variant="outline" onClick={() => setAsking(false)}>
-                {uiText("再想想", "Cancel")}
+                {uiText("取消", "Cancel")}
               </Button>
             </div>
           ) : (

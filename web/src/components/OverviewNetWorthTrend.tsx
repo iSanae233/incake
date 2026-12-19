@@ -4,7 +4,7 @@ import type { SemanticChart } from '../api/contracts/chart'
 import { netWorthEstimatePath, readNetWorthEstimate, refreshNetWorthEstimate } from '../api/netWorthEstimates'
 import { peekRead, readContext, readGeneration, readPath, readVersion, subscribeReads } from '../api/readCache'
 import { useRead, useViewState } from '../api/useRead'
-import { CakeWait } from './CakeWait'
+import { Skeleton } from './ui/skeleton'
 import { ChoiceGroup } from './ChoiceGroup'
 import { InfoTip } from './ui/InfoTip'
 import { Button } from './ui/button'
@@ -87,35 +87,35 @@ function ScopedTrend({ book, from, to, currency, context, path }: TrendProps & {
   const plotted = market !== null || hasTrend(book)
   const updatingPrices = phase === 'pending' || phase === 'readback' || (needsPrices && !attempted.current)
   const retryPrices = needsPrices && !updatingPrices
-  const notice = mode !== 'market' ? null
-    : read.busy ? t('正在读取每日估值…', 'Loading daily valuations…')
-    : updatingPrices ? t('正在获取本期行情…', 'Fetching prices for this period…')
-    : readFailed ? t('未能读取每日估值。', 'Could not load daily valuations.')
-    : phase === 'failed' && needsPrices ? t('未能获取本期行情。', 'Could not fetch prices for this period.')
-    : retryPrices ? t('本期行情仍需更新。', 'Prices for this period still need updating.')
-    : !market ? t('本期暂无每日估值。', 'No daily valuations for this period.') : null
-  const consequence = mode !== 'market' ? null : !market
-    ? plotted ? t('当前显示账面净资产走势。', 'Showing book net worth.')
-      : t('本期也没有可用的账面走势。', 'The book-value trend is also unavailable.')
-    : notice ? t('当前显示已读取的估值。', 'Showing previously loaded valuations.') : null
-  const retryRead = path && !read.busy && !updatingPrices && (readFailed || (!plotted && !retryPrices))
-  const detail = plotted && chart.availability.reason
-  return <div className="min-w-0 space-y-1" data-overview-trend>
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+  const loading = mode === 'market' && (read.busy || updatingPrices)
+  const waiting = loading && !market && !estimate
+  const retryRead = path && !loading && (readFailed || (!plotted && !retryPrices))
+  const issue = mode !== 'market' || loading ? null
+    : readFailed ? t('每日估值读取失败。', 'Could not load daily valuations.')
+    : retryPrices && phase === 'failed' ? t('行情更新失败。', 'Could not fetch prices for this period.')
+    : retryPrices ? t('行情未更新。', 'Prices for this period still need updating.')
+    : !market ? t('暂无每日估值。', 'No daily valuations for this period.') : null
+  const detail = plotted && !waiting && chart.availability.reason
+  const fallback = mode === 'market' && !market && !waiting && plotted
+  return <div className="min-w-0 space-y-1 @container" data-overview-trend aria-busy={loading}>
+    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
       <ChoiceGroup label={t('净资产走势口径', 'Net worth basis')} value={mode} options={[{ value: 'market', label: t('每日估值', 'Daily valuation') }, { value: 'book', label: t('账面', 'Book value') }]}
         onChange={value => setMode(value as 'market' | 'book')} />
-      {plotted && <span data-trend-axis-unit className="text-min text-ink-3">{currency}</span>}
       {to && detail && <InfoTip label={market ? t('估值依据', 'Valuation basis') : t('账面口径', 'Book value basis')}>{basisNote(detail, t)}</InfoTip>}
     </div>
-    {notice && <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      {read.busy || updatingPrices ? <>
-        <CakeWait compact label={notice} />
-        {consequence && <span className="text-min text-ink-3">{consequence}</span>}
-      </> : <p className="m-0 text-min text-ink-3" role="status">{notice}{consequence && <> {consequence}</>}</p>}
-      {retryRead ? <Button type="button" size="sm" variant="outline" onClick={reread}>{t('重新读取估值', 'Reload valuations')}</Button>
-        : retryPrices && <Button type="button" size="sm" variant="outline" onClick={refreshPrices}>{t('重试获取本期行情', 'Retry fetching prices')}</Button>}
-    </div>}
-    {(mode === 'book' || plotted) && <ReportChart key={chart.revision} chart={chart} axisUnit={currency}
-      label={market ? t(`每日估值走势（${currency}）`, `Daily valuation (${currency})`) : t(`账面净资产走势（${currency}）`, `Book net worth (${currency})`)} />}
+    <div className="overview-plot">
+      {waiting ? <Skeleton className="overview-plot" /> : (mode === 'book' || plotted) &&
+        <ReportChart key={chart.revision} chart={chart} axisUnit={currency}
+          label={market ? t(`每日估值走势（${currency}）`, `Daily valuation (${currency})`) : t(`账面净资产走势（${currency}）`, `Book net worth (${currency})`)} />}
+      {(issue || fallback) && <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-min text-ink-2">
+        <span role="status">{issue}{issue && t('', ' ')}
+          {fallback ? t('显示账面走势。', 'Showing book net worth.')
+            : market ? t('显示上次估值。', 'Showing previously loaded valuations.')
+            : t('账面走势也不可用。', 'The book-value trend is also unavailable.')}
+        </span>
+        {retryRead ? <Button type="button" size="sm" variant="link" onClick={reread}>{t('重新读取估值', 'Reload valuations')}</Button>
+          : retryPrices && <Button type="button" size="sm" variant="link" onClick={refreshPrices}>{t('重试获取本期行情', 'Retry fetching prices')}</Button>}
+      </div>}
+    </div>
   </div>
 }

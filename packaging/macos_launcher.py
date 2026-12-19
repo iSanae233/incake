@@ -260,6 +260,9 @@ def launch_standalone(resources, binding, args):
     book, code = home / "ledgers/main", resources / "app"
     sys.path[:0] = [str(code / "scripts"), str(code)]
     row = candidate_book(home)
+    if row is not None:
+        from core.composition.desktop_upgrade import prepare
+        prepare(home, check_only=not is_interactive(args))
     report = {"mode": STANDALONE_MODE, "version": binding["version"], "book": str(book),
               "data_home": str(home), "installation": str(resources / "installation.json"), "runtime": str(python),
               "architecture": platform.machine(), "python_version": platform.python_version()}
@@ -287,6 +290,8 @@ def launch_standalone(resources, binding, args):
         return
     import webapp
     webapp.app.config["LEDGER_STANDALONE_FIRST_RUN"] = True
+    from core.composition.desktop_selection import DesktopSelection
+    webapp.app.config["INCAKE_SELECTION"] = DesktopSelection(home)
     if args == ["--diag"]:
         status()
     else:
@@ -313,10 +318,14 @@ def launch_bound(resources, binding):
         return
     code = resources / "app"
     sys.path[:0] = [str(code / "scripts"), str(code)]
+    from core.composition.desktop_upgrade import prepare
+    prepare(home, check_only=not is_interactive(sys.argv[1:]))
     desktop_environment(home, book, code)
     import webview  # A Finder launch requires a native window.
     import webapp
     webapp.app.config["LEDGER_MAIN_ROOT"] = demo_home(home, code)
+    from core.composition.desktop_selection import DesktopSelection
+    webapp.app.config["INCAKE_SELECTION"] = DesktopSelection(home)
     run_desktop(code, sys.argv[1:])
 
 

@@ -1,5 +1,6 @@
 ""
 from dataclasses import dataclass
+from decimal import Decimal
 from functools import lru_cache
 from hashlib import sha256
 import json
@@ -79,10 +80,50 @@ def available():
         return False
 
 
-def read(form, data, *, inspect=False):
+def _differences(selected, alternative):
+    fields = {key for key in ('currency', 'identity_evidence') if selected[key] != alternative[key]}
+    rows = {row['row']: row for row in selected['transactions']}
+    for other in alternative['transactions']:
+        row = rows.pop(other['row'], None)
+        if row is None:
+            fields.add('row')
+            continue
+        fields.update(k for k in ('booking_date', 'description', 'native_id') if row[k] != other[k])
+        a, b = Decimal(row['account_delta']), Decimal(other['account_delta'])
+        if a.compare(0) != b.compare(0):
+            fields.add('direction')
+        if a.copy_abs() != b.copy_abs():
+            fields.add('amount')
+    if rows:
+        fields.add('row')
+    return sorted(fields)
+
+
+def _alternatives(entries, selected, form, data, facts):
+    """Recheck compatible column layouts through the isolated reader, never in the host."""
+    original = selected['template']
+    for entry in entries:
+        rule = entry['template']
+        if (entry is selected or rule['delimiter'] != original['delimiter']
+                or rule['layout']['width'] != original['layout']['width']):
+            continue
+        rule.update(encoding=form['encoding'], decimal=form['decimal'])
+        rule['layout']['has_header'] = entry['has_header']
+        try:
+            other = csv_service.trial(rule, data, product=form['product'],
+                                      currency=facts['currency'] if entry['needs_currency'] else None)
+        except ValueError as exc:
+            if str(exc) in ('service_unavailable', 'invalid_response', 'mapping_size', 'input_size'):
+                raise
+            continue
+        yield dict(format_id=entry['format_id'], name=entry['name'], fields=_differences(facts, other))
+
+
+def read(form, data, *, inspect=False, conflicts=None):
     if form.get('digest') != DIGEST:
         raise ValueError('stale')
-    entry = next((item for item in directory()['formats'] if item['format_id'] == form.get('format_id')), None)
+    entries = directory()['formats']
+    entry = next((item for item in entries if item['format_id'] == form.get('format_id')), None)
     if entry is None:
         raise ValueError('stale')
     if inspect and not importable(entry):
@@ -105,6 +146,11 @@ def read(form, data, *, inspect=False):
     template['layout']['has_header'] = entry['has_header']
     if inspect:
         header, facts = csv_service.inspect_export(template, data, currency=form.get('currency'), product=form['product'])
+    else:
+        facts = csv_service.trial(template, data, currency=form.get('currency'), product=form['product'])
+    if conflicts is not None:
+        conflicts.extend(_alternatives(entries, entry, form, data, facts))
+    if inspect:
         del template['layout']['has_header']
         template['layout']['header'] = header
         template['product'] = form['product']
@@ -112,4 +158,4 @@ def read(form, data, *, inspect=False):
         if len(raw) > 16384:
             raise ValueError('mapping_size')
         return ConfirmedLayout(raw, rule, entry['name'].replace(' · ', ' '), entry['source']), facts, header
-    return csv_service.trial(template, data, currency=form.get('currency'), product=form['product'])
+    return facts

@@ -2,6 +2,7 @@
 from core.domain.accounting_policy import base_of
 from core.application.query_scope import observe_publication
 from core.number_codec import num
+from core.presentation_amounts import currency_amount
 from collections import Counter, defaultdict
 from core.domain.daily_activity import aggregate
 from datetime import date,timedelta
@@ -368,16 +369,17 @@ def _transactions(root,entries,cn,period,aggregate_result,ccys,args,*,cached,que
         txn=refs[id(original)];rates=aggregate_result['rates'][txn.date.strftime('%Y-%m')]
         if actual is not None:
             effect = actual[id(txn)]
+            shown = actual_cash_views.display_totals(effect)
             income, expense = effect['income'], effect['expense']
             if effect.get('counterparty_title'):
                 result['display_title'] = effect['counterparty_title']
             labels = {m['category'] for m in effect['movements']}
             movements = [{**m, 'account_cn': account_labels[m['account']]} if m['account'] in account_labels else m
                          for m in effect['movements']]
-            result.update(period_amt_cny=None if effect['unresolved'] else num(income-expense), cash_movements=movements,
+            result.update(period_amt_cny=None if effect['unresolved'] else num(shown['surplus']), cash_movements=movements,
                           cash_unresolved=effect['unresolved'],
                           **({'cash_unresolved_amounts': effect['pending']} if effect['unresolved'] else {}),
-                          daily_effect=dict(income=num(income),expense=num(expense),included=bool(income or expense)),
+                          daily_effect=dict(income=num(shown['income']),expense=num(shown['expense']),included=bool(income or expense)),
                           kind='inc' if income and not expense else 'exp' if expense and not income else 'mut',
                           chip=next(iter(labels)) if len(labels)==1 else '组合收付' if labels else
                                '待核收付' if effect['unresolved'] else
@@ -419,6 +421,25 @@ def build(root, args, *, queries, today=None):
     if 'transactions' in payload:
         payload['transactions']['source_revision'] = revision
     return payload
+
+
+def _legacy_actual_chart(sources, sinks, presented, base):
+    """Keep the legacy wire's coordinates but show the same cents as the semantic chart."""
+    balance = abs(presented['surplus'])
+    if not balance:
+        sources = [(k, v) for k, v in sources if k != '动用存量资金']
+        sinks = [(k, v) for k, v in sinks if k != '结余留存']
+    chart = chart_geometry.sankey(
+        [(k, v, daily_view.SANKEY_SRC_COLORS.get(k, 'cat-6')) for k, v in sources],
+        [(k, v, daily_view.SANKEY_SINK_COLORS.get(k, 'cat-6')) for k, v in sinks])
+    if chart:
+        chart['hub'].update(label='实际收付',
+            v=currency_amount(max(presented['income'], presented['expense']), base, grouped=True))
+        for side, items in (('left', sources), ('right', sinks)):
+            for node, (label, value) in zip(chart[side], items):
+                shown = balance if label in ('动用存量资金', '结余留存') else value
+                node['v'] = currency_amount(shown, base, grouped=True)
+    return chart
 
 
 def _build(root, args, *, queries, today=None):
@@ -477,10 +498,8 @@ def _build(root, args, *, queries, today=None):
     if basis:
         sources, sinks = actual_cash_views.chart_totals(flow)
         sankey = (chart_semantic.flow(charts, sources, sinks, chart_period, period['to'], '实际收付',
-                                      cash_categories=True, base=base_of(ccys)) if charts else
-                  chart_geometry.sankey([(label, value, daily_view.SANKEY_SRC_COLORS.get(label, 'cat-6')) for label,value in sources],
-                                        [(label, value, daily_view.SANKEY_SINK_COLORS.get(label, 'cat-6')) for label,value in sinks]))
-        if sankey and not charts:sankey['hub']['label']='实际收付'
+                                      cash_categories=True, cash_surplus=presented['surplus'], base=base_of(ccys)) if charts else
+                  _legacy_actual_chart(sources, sinks, presented, base_of(ccys)))
     elif charts:
         sources, sinks = daily_view.cash_flow_totals(flow['model'], cf, signed_categories=True)
         sankey = chart_semantic.flow(charts, sources, sinks, chart_period, period['to'], '所选期间资金', base=base_of(ccys))

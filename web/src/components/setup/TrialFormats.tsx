@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { type ComponentType, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { ChevronRight, FileSpreadsheet, Landmark, Search } from 'lucide-react'
+import { Field } from '../Field'
+import { DisclosureRow } from '../Collapse'
+import { Checkbox } from '../ui/checkbox'
+import { canImport, ColumnMap, FormatConflicts, TrialCurrency, TrialLayout, trialName,
+  type Trial, type FormatConflict } from './TrialLayout'
 import { ApiError } from '../../api/errors'
 import { directoryPath, type FormatTarget } from '../../api/statementFormats'
 import { postForm, requestJson } from '../../api/transport'
@@ -17,26 +23,10 @@ import { MonthInput } from '../MonthInput'
 import { ImportRows, type CsvEntry } from './ImportRows'
 import { Input } from '../ui/input'
 
-type Trial = {
-  format_id: string
-  can_import: boolean
-  name: string
-  source: string
-  locator: string
-  has_header: boolean
-  needs_currency: boolean
-  date_example: string
-  assumptions: string[]
-  template: {
-    delimiter: string
-    layout: { width: number; skip: number; footer: number; reverse: boolean }
-    columns: { description?: number; booking_date: number; currency?: number; identity?: number; identity_check?: number
-      delta?: number; debit?: number; credit?: number }
-  }
-}
 type Source = { repository: string; commit: string; path?: string; license: string; notice: string; changes: string }
 type Directory = { ready: boolean; formats: Trial[]; digest: string; sources: Record<string, Source> }
 type Preview = {
+  format_conflicts?: FormatConflict[]
   currency: string
   count: number
   observed: {start: string; end: string}
@@ -46,6 +36,7 @@ type Preview = {
   review?: Review
 }
 type Review = {
+  format_conflicts?: FormatConflict[]
   account_id: string
   account_name: string
   month: string
@@ -58,7 +49,12 @@ type Review = {
   statement_summary: StatementSummary
   replace_version?: string
 }
+export type CsvAccountComponent = ComponentType<{name:string; onAdded:()=>void}>
+
 type Destination = {
+  createAccount?: CsvAccountComponent
+  onAdded?: () => void
+  picker: boolean
   accounts: FormatTarget[]
   accountId?: string
   month?: string
@@ -75,13 +71,33 @@ export function TrialFormats({ initial, back, ...destination }: Destination & {i
   const [catalog, setCatalog] = useState<Directory>()
   const [failed, fail] = useState(false)
   const [selected, choose] = useState<Trial>()
+  const [file,setFile] = useState<File>()
+  const [attempt,retry] = useState(0)
+  const list = useRef<HTMLUListElement>(null)
+  const origin = useRef<{top:number;index:number} | null>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+  useLayoutEffect(() => {
+    if (selected) {
+      const dialog = heading.current?.closest('[role="dialog"]')
+      if (dialog) dialog.scrollTop = 0
+      heading.current?.focus({preventScroll:true})
+    } else if (list.current && origin.current) {
+      list.current.scrollTop = origin.current.top
+      list.current.querySelectorAll('button')[origin.current.index]?.focus({preventScroll:true})
+    }
+  },[selected])
+  const open = (item: Trial, index:number) => {
+    origin.current = {top:list.current?.scrollTop ?? 0,index}
+    choose(item)
+  }
+  const toList = () => { choose(undefined); setFile(undefined) }
   useEffect(() => {
     const controller = new AbortController()
     requestJson<Directory>(directoryPath + '/trials', {signal: controller.signal}).then(result => {
       if (!controller.signal.aborted) setCatalog(result)
     }).catch(() => { if (!controller.signal.aborted) fail(true) })
     return () => controller.abort()
-  }, [])
+  }, [attempt])
   const words = term.trim().split(/\s+/).map(normalize)
   const matches = catalog?.formats.filter(f => {
     const label = normalize([f.name, f.locator, f.source].join(' '))
@@ -89,43 +105,67 @@ export function TrialFormats({ initial, back, ...destination }: Destination & {i
   })
   return <>
     <DialogHeader className="flex-row items-center justify-between gap-2 pr-10">
-      <DialogTitle className="min-w-0 wrap-anywhere">{selected?.name.replaceAll(' · ', ' ') ?? t('社区 CSV 格式', 'Community CSV formats')}</DialogTitle>
-      <Button type="button" size="sm" variant="link" disabled={disabled} onClick={selected ? () => choose(undefined) : back}>
+      <DialogTitle ref={heading} tabIndex={-1} className="min-w-0 wrap-anywhere outline-none">
+        {selected ? trialName(selected) : t('社区 CSV 格式', 'Community CSV formats')}
+      </DialogTitle>
+      <Button type="button" size="sm" variant="link" disabled={disabled} onClick={selected ? toList : back}>
         {t('返回', 'Back')}</Button>
     </DialogHeader>
-    {failed ? <p role="alert">{t('无法加载账单格式。', 'Could not load statement formats.')}</p>
-      : !catalog || !matches ? <p role="status">{t('正在读取…', 'Loading…')}</p>
-      : selected ? <ReadTrial item={selected} catalog={catalog} {...destination}/>
+    {failed ? <div role="alert">{t('无法加载账单格式。', 'Could not load statement formats.')}
+      <Button type="button" variant="link" onClick={() => {fail(false);retry(n => n+1)}}>{t('重试','Retry')}</Button></div>
+      : !catalog || !matches ? <p role="status" className="m-0">{t('正在读取…', 'Loading…')}</p>
+      : selected ? <ReadTrial key={selected.format_id} item={selected} catalog={catalog} {...destination}
+          file={file} setFile={setFile} toList={toList} onSwitch={id => {
+            const next = catalog.formats.find(row => row.format_id === id)
+            if (next) choose(next)
+            else toList()
+          }}/>
       : <>
-        <Input type="search" value={term} onChange={e => search(e.target.value)} autoComplete="off"
-          aria-label={t('搜索银行、地区或来源', 'Search by bank, region or source')} placeholder={t('银行、地区或来源', 'Bank, region or source')}/>
-        <p role="status" className="m-0 text-sm text-ink-2">
+        <div className="relative">
+          <Search aria-hidden="true" className="pointer-events-none absolute top-3 left-3 size-4 text-ink-3"/>
+          <Input type="search" value={term} onChange={e => {search(e.target.value); if (list.current) list.current.scrollTop=0}}
+            className="border-transparent bg-bg-neutral pl-10" autoComplete="off"
+            aria-label={t('搜索银行、地区或来源', 'Search by bank, region or source')} placeholder={t('搜索银行或机构', 'Search banks or institutions')}/>
+        </div>
+        <p role="status" className="m-0 text-sm text-ink-3">
           {matches.length ? t(matches.length + ' 种格式', matches.length === 1 ? '1 format' : matches.length + ' formats')
             : t('无匹配格式', 'No matching formats')}
         </p>
-        <ul className="m-0 list-none overflow-y-auto p-0 max-h-[50dvh]">
-          {matches.map(f => <li key={f.format_id}>
-            <button type="button" disabled={disabled} className="grid w-full gap-1 rounded-input px-2 py-2 text-left text-table hover:bg-bg-neutral focus-visible:outline-forest"
-              onClick={() => choose(f)}>
-              <strong className="wrap-anywhere">{f.name.replaceAll(' · ', ' ')}</strong>
-              {!f.can_import && <span className="text-min text-warn">{t('仅预览', 'Preview only')}</span>}
-              <span className="text-ink-2">{[f.source, f.date_example,
-                f.has_header ? t('有表头', 'Header') : t('无表头', 'No header')].join('　')}</span>
+        <ul ref={list} className="m-0 grid max-h-[54dvh] min-w-0 list-none overflow-y-auto overscroll-contain p-1">
+          {matches.map((f,i) => <li key={f.format_id} className="flex min-w-0 items-center gap-1 rounded-input hover:bg-bg-neutral">
+            <button type="button" disabled={disabled} onClick={() => open(f,i*2)}
+              className="flex min-h-16 min-w-0 flex-1 items-center gap-2 rounded-input px-1 py-2 text-left text-table focus-visible:outline-forest sm:gap-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-input bg-bg-neutral text-forest"><Landmark aria-hidden="true" className="size-5"/></span>
+              <span className="grid min-w-0 gap-0.5">
+                <strong className="wrap-anywhere">{trialName(f)}</strong>
+                <span className="flex flex-wrap gap-x-2 text-sm text-ink-3">
+                  <span>{f.template.layout.width} {t('列','columns')}</span>
+                  <span>{f.has_header ? t('有表头','Header') : t('无表头','No header')}</span>
+                  {!canImport(f) && <span className="text-warn">{t('仅预览','Preview only')}</span>}
+                </span>
+              </span>
             </button>
+            <Button type="button" size="sm" variant="link" disabled={disabled} className="px-1"
+              aria-label={t('查看示例 ','View example for ') + trialName(f)} onClick={() => open(f,i*2+1)}>
+              {t('查看示例','View example')}<ChevronRight aria-hidden="true"/>
+            </Button>
           </li>)}
         </ul>
       </>}
   </>
 }
 
-function ReadTrial({item, catalog, disabled, accounts, accountId, month: fixedMonth, setWorking, onSaved}:
-  Destination & {item: Trial; catalog: Directory}) {
+function ReadTrial({item, catalog, disabled, accounts, accountId, month: fixedMonth, setWorking, onSaved,
+  file, setFile, toList, onSwitch, onAdded, picker, createAccount: NewAccount}:
+  Destination & {item: Trial; catalog: Directory; file?:File; setFile:(file:File|undefined)=>void
+    toList:()=>void; onSwitch:(id:string)=>void}) {
   const { t } = useI18n()
   const [owner, setOwner] = useState(accountId ?? '')
   const [period, setPeriod] = useState('')
   const [kind, setProduct] = useState('')
   const [unit, setCurrency] = useState('')
-  const choices = item.can_import ? accounts.filter(a => a.can_link && (!a.binding ||
+  const allowed = canImport(item)
+  const choices = allowed ? accounts.filter(a => a.can_link && (!a.binding ||
     a.binding.confirmed_format && a.binding.format_id === item.format_id)) : []
   const labels = choices.map(a => targetLabel(a, t))
   const unique = choices.filter((_, i) => labels.indexOf(labels[i]!) === labels.lastIndexOf(labels[i]!))
@@ -139,17 +179,18 @@ function ReadTrial({item, catalog, disabled, accounts, accountId, month: fixedMo
   const [encoding, setEncoding] = useState('utf-8-sig')
   const [decimal, setDecimal] = useState('.')
   const [confirmed, confirm] = useState(false)
-  const [file, setFile] = useState<File>()
+  const input = useRef<HTMLInputElement>(null)
+  const [accepted, accept] = useState(false)
   const [result, show] = useState<Preview>()
   const [busy, setBusy] = useState(false)
   const [error, warn] = useState('')
-  const { layout, columns: c, delimiter } = item.template
+  const { layout, columns: c } = item.template
   const source = catalog.sources[item.source]
   const conditional = item.assumptions.length > 0
   const ready = file && product && (!(target || item.needs_currency) || /^[A-Z]{3}$/.test(currency))
     && (!conditional || confirmed) && (!target || month >= target.start_month)
   const locked = disabled || busy || !catalog.ready
-  const reset = () => { show(undefined); warn('') }
+  const reset = () => { show(undefined); warn(''); accept(false) }
   const change = (update: (s: string) => void) => (s: string) => { reset(); update(s) }
   const payload = (file: File) => {
     const form = new FormData()
@@ -166,7 +207,7 @@ function ReadTrial({item, catalog, disabled, accounts, accountId, month: fixedMo
     return form
   }
   const preview = async () => {
-    if (locked || !file || !ready) return
+    if (locked || !file || !ready || readContext() !== scope) return
     reset()
     setBusy(true)
     try {
@@ -179,8 +220,9 @@ function ReadTrial({item, catalog, disabled, accounts, accountId, month: fixedMo
       if (!review.can_save || !review.preview_token || review.month !== month || review.account_id !== owner
         || review.product !== product || summary.currency !== currency || summary.format_id !== item.format_id
         || !summary.binding_digest || !summary.file_sha256 || !summary.observed || !summary.inflow || !summary.outflow
+        || (review.identity_hint != null && !/^\*{4}[^\r\n]{4}$/u.test(review.identity_hint))
         || review.entries.length !== summary.transaction_count) throw new Error()
-      show({review, sample: review.entries, count: summary.transaction_count, currency,
+      show({review, format_conflicts:review.format_conflicts, sample: review.entries, count: summary.transaction_count, currency,
         inflow: summary.inflow, outflow: summary.outflow, observed: summary.observed})
     } catch (err) {
       warn(err instanceof ApiError && err.status > 0 && err.status < 500
@@ -190,11 +232,15 @@ function ReadTrial({item, catalog, disabled, accounts, accountId, month: fixedMo
   }
   const review = result?.review
   const outside = review?.statement_summary.outside_month_count
+  const conflicts = result?.format_conflicts ?? []
+  const needsCheck = conflicts.length > 0
   const save = async () => {
-    if (!file || locked || sending.current || !target || !review || review.account_id !== owner
+    if (!file || !ready || locked || sending.current || !target || !review || review.account_id !== owner
+      || review.product !== product || review.statement_summary.currency !== currency || (needsCheck && !accepted)
       || review.month !== month || scope !== readContext()) return
     const form = payload(file)
     form.set('preview_token', review.preview_token)
+    if (needsCheck) form.set('confirm_format_id',item.format_id)
     if (review.replace_version) form.set('replace_version', review.replace_version)
     sending.current = true
     setWorking(true)
@@ -225,80 +271,119 @@ function ReadTrial({item, catalog, disabled, accounts, accountId, month: fixedMo
     for (const path of [directoryPath, '/api/setup', '/api/booking', '/api/months', '/api/uploads']) invalidateReadPaths(path)
     onSaved(month)
   }
-  const column = (n: number) => [t('第 ' + (n+1) + ' 列', 'column ' + (n+1)), review?.header?.[n]].filter(Boolean).join(' ')
-  return <div className="grid min-w-0 gap-3 text-table">
-    {!item.can_import && <span className="text-warn">{t('账号列有歧义，仅预览', 'Preview only. Ambiguous account columns.')}</span>}
-    {item.can_import && !accountId && unique.length > 0 && <FilterSelect label={t('目标账户','Target account')}
-      className="w-full" placeholder={t('选择账户','Choose account')} value={owner} disabled={locked}
-      items={unique.map(a => ({value:a.account_id, label:targetLabel(a,t)}))} wrapLabels
-      onChange={change(id => { setOwner(id); setPeriod(''); setCurrency(''); setProduct('') })}/>}
-    {item.can_import && !accountId && unique.length < choices.length && <span>{t('同名账户请从详情页导入。','Open the account to import for identical names.')}</span>}
-    {item.can_import && (accountId ? !target : !choices.length) && <span>{t('暂无可关联账户，仅预览', 'Preview only. No eligible account.')}</span>}
-    {target && <div className="flex flex-wrap items-center gap-2">
-      {accountId && <strong className="wrap-anywhere">{targetLabel(target,t)}</strong>}
-      {fixedMonth ? <time>{fixedMonth}</time> : <MonthInput label={t('账单月份','Statement month')} value={month} min={target.start_month}
-        disabled={locked} onChange={change(setPeriod)} size="compact"/>}
-      {month < target.start_month && <span role="alert">{t('可从 ' + target.start_month + ' 起导入', 'Imports start in ' + target.start_month)}</span>}
-      {target.currencies.length > 1 && !target.binding && <FilterSelect label={t('结算币种','Settlement currency')}
-        value={unit} disabled={locked} placeholder={t('选择币种','Choose currency')}
-        items={target.currencies.map(code => ({value:code,label:code}))} onChange={change(setCurrency)}/>}
-    </div>}
+  const noTarget = accountId ? !target : !unique.length
+  const chooseFile = (next?: File) => {
+    if (!next) return
+    reset()
+    confirm(false)
+    setFile(undefined)
+    if (next.size > 4*1024*1024) warn(t('文件不能超过 4 MB。','The maximum file size is 4 MB.'))
+    else if (!next.size || !next.name.toLowerCase().endsWith('.csv')) warn(t('请选择非空 CSV 文件。','Choose a non-empty CSV file.'))
+    else setFile(next)
+  }
+  return <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 text-table">
+    {!file && <TrialLayout item={item}/>}
+    {!allowed && <span className="text-warn">{t('账号列有歧义，仅预览', 'Preview only. Ambiguous account columns.')}</span>}
     {!catalog.ready && <p role="alert" className="m-0 text-warn">
       {t('账单预览暂不可用。', 'Statement preview unavailable.')}</p>}
-    <div className="grid gap-1 wrap-anywhere text-ink-2">
-      <span>{layout.width} {t('列', 'columns')}　{delimiter === '\t' ? 'Tab' : delimiter === ';' ? t('分号','Semicolon') : t('逗号','Comma')}
-        {'　'}{item.has_header ? t('表头第 ' + (layout.skip + 1) + ' 行', 'Header on row ' + (layout.skip + 1)) : t('无表头','No header')}
-        {layout.footer > 0 && t('，跳过末尾 ' + layout.footer + ' 行', ', skip ' + layout.footer + ' trailing rows')}</span>
-      <span>{t('日期 ', 'Date ')}{column(c.booking_date)}{!result && '　' + item.date_example}</span>
-      {c.description !== undefined && <span>{t('摘要 ', 'Description ')}{column(c.description)}</span>}
-      {c.identity !== undefined && c.identity_check === undefined && <span>{t('账号 ', 'Account ')}{column(c.identity)} {review?.identity_hint}</span>}
-      <span>{c.delta !== undefined ? t('金额 ', 'Amount ') + column(c.delta) +
-        (layout.reverse ? (card ? t('，正数为消费', ', purchases are positive') : t('，正数为流出', ', positive means outflow'))
-          : card ? t('，负数为消费', ', purchases are negative') : t('，正数为流入', ', positive means inflow'))
-        : t('流出 ', 'Outflow ') + column(c.debit!) + t('，流入 ', ', inflow ') + column(c.credit!)}</span>
-      {c.currency !== undefined && <span>{t('币种 ', 'Currency ')}{column(c.currency)}</span>}
-      {c.identity_check !== undefined && <span>{t('账户标识 ', 'Account identifiers ')}{column(c.identity!)}、{column(c.identity_check)}</span>}
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+      <input type="file" ref={input} hidden aria-label={t('CSV 账单','CSV statement')} accept=".csv,text/csv"
+        disabled={locked} onChange={e => { chooseFile(e.target.files?.[0]); e.target.value='' }}/>
+      {file && <bdi className="min-w-0 font-bold wrap-anywhere">{file.name}</bdi>}
+      {file && fixedMonth && <time className="text-sm text-ink-3">{fixedMonth}</time>}
+      <Button type="button" variant={file?'outline':'default'} size={file?'sm':'default'}
+        disabled={locked} onClick={() => input.current?.click()}>
+        <FileSpreadsheet aria-hidden="true"/>{file ? t('更换文件','Change file'):t('选择文件','Choose file')}
+      </Button>
+      {!file && <span className="text-sm text-ink-3">{t('CSV，单账户、单币种，最大 4 MB','CSV from one account in one currency, up to 4 MB')}</span>}
     </div>
-    <div className="flex flex-wrap gap-2">
-      {!target && <FilterSelect label={t('账户类型','Product')} placeholder={t('账户类型','Product')} value={product} disabled={locked}
-        onChange={change(setProduct)} items={[{value:'deposit', label:t('存款账户','Deposit account')},{value:'credit_card', label:t('信用卡','Credit card')}]}/>}
-      {!target && item.needs_currency && <Input className="w-36" size="compact" value={currency} autoComplete="off" maxLength={3}
-        aria-label={t('币种代码','Currency code')} placeholder={t('三位币种代码','Currency code')} disabled={locked}
-        onChange={e => change(setCurrency)(e.target.value.toUpperCase())}/>}
-      <FilterSelect label={t('编码','Encoding')} placeholder="" value={encoding} disabled={locked} onChange={change(setEncoding)}
-        items={[{value:'utf-8-sig',label:'UTF-8'},{value:'cp1252',label:'Windows-1252'}]}/>
-      <FilterSelect label={t('小数点','Decimal mark')} placeholder="" value={decimal} disabled={locked} onChange={change(setDecimal)}
-        items={[{value:'.',label:t('小数点 1.25','Decimal 1.25')},{value:',',label:t('小数点 1,25','Decimal 1,25')}]}/>
-    </div>
-    {conditional && <label className="flex items-start gap-2">
-      <input type="checkbox" checked={confirmed} disabled={locked} onChange={e => { reset(); confirm(e.target.checked) }}/>
-      <span>{[
-        c.identity_check !== undefined && t('两列均为本方账号','Both identifiers belong to my account'),
-        item.assumptions.includes('currency_name_unverified') && t('币种为三位大写字母','Currency codes use three uppercase letters')
-      ].filter(Boolean).join(t('，', '. '))}</span>
-    </label>}
-    <label className="grid gap-1">{!file && t('CSV 文件，单账户、单币种，最大 4 MB','CSV from one account in one currency, up to 4 MB')}
-      <Input type="file" aria-label={t('CSV 账单', 'CSV statement')} accept=".csv,text/csv" disabled={locked} onChange={e => { reset(); setFile(e.target.files?.[0]) }}/>
-    </label>
-    {!result && <div><Button type="button" disabled={locked || !ready} onClick={preview}>
-      {busy ? t('读取中…','Reading…') : t('预览','Preview')}</Button></div>}
+    {file && <>
+      <ColumnMap item={item} header={review?.header}/>
+      {layout.reverse && <span>{t('此格式会将金额正负号反转。','This format reverses the sign of amounts.')}</span>}
+      {allowed && !accountId && unique.length < choices.length && <span>{t('同名账户请从详情页导入。','Open the account to import for identical names.')}</span>}
+      {allowed && noTarget && <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <span>{picker ? t('先预览账单，添加账户后再导入。','Preview now and import after adding the account.')
+          : t('暂无可关联账户，仅预览', 'Preview only. No eligible account.')}</span>
+        {NewAccount && onAdded && !accountId && !locked && <NewAccount name={trialName(item)} onAdded={() => {reset();onAdded()}}/>}
+      </div>}
+      <div className="flex flex-wrap items-end gap-3">
+        {allowed && !accountId && unique.length > 0 && <div className="min-w-0 max-w-sm flex-1 basis-64">
+          <Field label={t('导入到账户','Import into')}>
+            <FilterSelect label={t('目标账户','Target account')}
+              className="w-full min-h-8 py-1 whitespace-normal data-[size=compact]:h-auto *:data-[slot=select-value]:line-clamp-none *:data-[slot=select-value]:whitespace-normal *:data-[slot=select-value]:wrap-anywhere"
+              placeholder={t('选择账户','Choose account')} value={owner} disabled={locked}
+              items={unique.map(a => ({value:a.account_id, label:targetLabel(a,t)}))} wrapLabels
+              onChange={change(id => { setOwner(id); setPeriod(''); setCurrency(''); setProduct(''); confirm(false) })}/>
+          </Field>
+        </div>}
+        {target && <>
+          {accountId && <strong className="wrap-anywhere">{targetLabel(target,t)}</strong>}
+          {!fixedMonth && <MonthInput label={t('账单月份','Statement month')} value={month} min={target.start_month}
+            disabled={locked} onChange={change(setPeriod)} size="compact"/>}
+          {month < target.start_month && <span role="alert">{t('可从 ' + target.start_month + ' 起导入', 'Imports start in ' + target.start_month)}</span>}
+          {target.currencies.length > 1 && !target.binding && <Field label={t('结算币种','Settlement currency')}>
+            <FilterSelect label={t('结算币种','Settlement currency')} value={unit} disabled={locked}
+              placeholder={t('选择币种','Choose currency')}
+              items={target.currencies.map(code => ({value:code,label:code}))} onChange={change(setCurrency)}/>
+          </Field>}
+        </>}
+        {!target && noTarget && <>
+          <Field label={t('账户类型','Account type')}>
+            <FilterSelect label={t('账户类型','Product')} placeholder={t('选择账户类型','Choose account type')} value={product} disabled={locked}
+              onChange={change(setProduct)} items={[{value:'deposit', label:t('存款账户','Deposit account')},{value:'credit_card', label:t('信用卡','Credit card')}]}/>
+          </Field>
+          {item.needs_currency && <div className="min-w-0 flex-1 basis-32"><Field label={t('币种','Currency')}>
+            <TrialCurrency value={currency} disabled={locked} onChange={change(setCurrency)}/>
+          </Field></div>}
+        </>}
+      </div>
+      <DisclosureRow compact title={t('读取选项','Reading options')}>
+        <div className="mt-2 flex flex-wrap gap-3">
+          <Field label={t('编码','Encoding')}><FilterSelect label={t('编码','Encoding')} placeholder="" value={encoding} disabled={locked} onChange={change(setEncoding)}
+            items={[{value:'utf-8-sig',label:'UTF-8'},{value:'cp1252',label:'Windows-1252'}]}/></Field>
+          <Field label={t('金额格式','Number format')}><FilterSelect label={t('小数点','Decimal mark')} placeholder="" value={decimal} disabled={locked} onChange={change(setDecimal)}
+            items={[{value:'.',label:'1.25'},{value:',',label:'1,25'}]}/></Field>
+        </div>
+      </DisclosureRow>
+      {conditional && <label className="flex items-start gap-2">
+        <Checkbox className="mt-0.5" checked={confirmed} disabled={locked} onCheckedChange={value => { reset(); confirm(value) }}/>
+        <span>{[
+          c.identity_check !== undefined && t('两列均为本方账号','Both identifiers belong to my account'),
+          item.assumptions.includes('currency_name_unverified') && t('币种为三位大写字母','Currency codes use three uppercase letters')
+        ].filter(Boolean).join(t('，', '. '))}</span>
+      </label>}
+      {!result && <div className="flex flex-wrap gap-2">
+        <Button type="button" disabled={locked || !ready} loading={busy} onClick={preview}>{t('预览','Preview')}</Button>
+        <Button type="button" variant="link" disabled={disabled || busy} onClick={toList}>{t('换个格式','Change format')}</Button>
+      </div>}
+    </>}
     {error && <p className="m-0 text-neg" role="alert">{error}</p>}
-    {result && <section role="status" className="grid gap-2">
-      <strong>{result.observed.start}{result.observed.end !== result.observed.start && ' — ' + result.observed.end}　{result.count} {t('笔',result.count === 1 ? 'entry' : 'entries')}</strong>
-      <span className="wrap-anywhere">{result.currency}　{card ? t('还款及退款 ', 'Repayments and refunds ') : t('流入 ', 'Inflow ')}{formatSourceAmount(result.inflow,result.currency)}　{card ? t('消费及费用 ', 'Purchases and fees ') : t('流出 ', 'Outflow ')}{formatSourceAmount(result.outflow,result.currency)}</span>
+    {result && <section className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
+      <div role="status" className="flex flex-wrap gap-x-3 gap-y-1 font-bold">
+        <span>{result.observed.start}{result.observed.end !== result.observed.start && ' — ' + result.observed.end}</span>
+        <span>{result.count} {t('笔',result.count === 1 ? 'entry' : 'entries')}</span>
+        {review?.identity_hint && <span className="wrap-anywhere">{review.identity_hint}</span>}
+      </div>
       {!!outside && <span>{t('已排除其他月份 ' + outside + ' 笔', 'Outside this month: ' + outside)}</span>}
       <ImportRows rows={result.sample} count={result.count} currency={result.currency}/>
-      {review && target && <div className="flex flex-wrap items-center justify-end gap-2">
+      <div className="flex flex-wrap gap-x-6 gap-y-1 wrap-anywhere">
+        <span>{card ? t('还款及退款 ', 'Repayments and refunds ') : t('收入 ', 'Inflow ')}{formatSourceAmount(result.inflow,result.currency)}</span>
+        <span>{card ? t('消费及费用 ', 'Purchases and fees ') : t('支出 ', 'Outflow ')}{formatSourceAmount(result.outflow,result.currency)}</span>
+      </div>
+      {needsCheck && <FormatConflicts item={item} conflicts={conflicts} accepted={accepted} disabled={locked}
+        onSwitch={onSwitch} onAccept={review && target ? accept : undefined}/>}
+      {review && target && <div className="flex flex-wrap items-center gap-2">
         {review.replace_version && <span className="text-warn">{t('将替换本月原件', 'Replaces this month’s statement')}</span>}
-        <Button type="button" variant={review.replace_version ? 'danger' : 'default'} disabled={locked}
+        <Button type="button" variant={review.replace_version ? 'danger' : 'default'} disabled={locked || (needsCheck && !accepted)}
           onClick={() => void save()}>{review.replace_version ? t('确认替换','Confirm replacement') : t('确认导入','Confirm import')}</Button>
+        <Button type="button" variant="link" disabled={disabled} onClick={toList}>{t('换个格式','Change format')}</Button>
       </div>}
     </section>}
-    {source && <details className="wrap-anywhere text-sm text-ink-2">
-      <summary>{item.source}　{source.license}</summary>
+    {source && <DisclosureRow compact title={t('格式来源与许可','Source and license')} className="wrap-anywhere text-sm text-ink-2">
+      <p>{item.source}　{source.license}</p>
       <p>{source.repository}　{source.commit}　{source.path}　{item.locator}</p>
       <p>{source.changes}</p>
       <p className="whitespace-pre-wrap">{source.notice}</p>
-    </details>}
+    </DisclosureRow>}
   </div>
 }

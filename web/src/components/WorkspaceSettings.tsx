@@ -11,7 +11,7 @@ import { workspaceApi, type LedgerManagementList } from '../api/workspaces'
 import { ApiError, publicErrorMessage } from '../api/errors'
 import type { WorkspaceList } from '../api/types'
 import { enterSubmits, formErrorAttrs } from '../lib/form'
-import { toastUnexpectedFailure } from '../lib/toast'
+
 import { Badge } from './ui/badge'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
@@ -131,6 +131,8 @@ export function WorkspaceSettings() {
       {notice(switchError || listError)}
         {listError && <Button type="button" size="sm" variant="outline" onClick={() => { void readList() }}>{uiText("重试读取", "Retry")}</Button>}
         {switching && <p role="status" className="m-0 text-min text-ink-3">{uiText("正在切换账本…", "Switching ledgers…")}</p>}
+      {data.workspaces.filter(w => !w.exists && w.role !== 'sample').map(w =>
+        <p className="m-0 text-sm text-ink-2" key={w.id}>{w.name}　{uiText("暂时无法打开", "Unavailable")}</p>)}
       {items.map((w) => (
         <LedgerRow key={w.id} w={w} current={data.current}
                    onSwitch={id => { if (!switching && !busy) switchTo(id) }}
@@ -213,7 +215,7 @@ function LedgerRow({ w, current, onSwitch, onChanged }: {
       setBusy(true); setErr(null)
       workspaceApi.renameLedger(w.id, text.trim())
         .then(() => { setMode(null); onChanged() })
-        .catch((e: ApiError) => { setErr(e.detail); toastUnexpectedFailure(e, '没改名') })
+        .catch((e: ApiError) => { setErr(e.detail) })
         .finally(() => setBusy(false))
     }
     return (
@@ -254,7 +256,7 @@ function LedgerRow({ w, current, onSwitch, onChanged }: {
                     setBusy(true); setErr(null)
                     workspaceApi.deleteLedger(w.id, true)
                       .then(() => { setMode(null); onChanged() })
-                      .catch((e: ApiError) => { setErr(e.detail); toastUnexpectedFailure(e, '没删掉') })
+                      .catch((e: ApiError) => { setErr(e.detail) })
                       .finally(() => setBusy(false))
                   }}>
             {text.trim() === w.name ? uiText("确认删除", "Confirm deletion") : uiText("名字要一致", "Enter the exact name")}

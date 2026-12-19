@@ -417,7 +417,20 @@ def _validated_accounts(root, decls):
 def _validated_opening(root, rows):
     root = Path(root)
     known = {r["account"] for r in list_accounts(root)}
-    clean = [validate_opening(r, known) for r in rows]
+    if not isinstance(rows, list):
+        raise BookingError("请逐行填写期初余额。", "rows")
+    clean, seen = [], set()
+    for i, row in enumerate(rows):
+        try:
+            item = validate_opening(row, known)
+            key = _opening_key(item)
+            if key in seen:
+                raise BookingError("同一科目、币种和核对日期只能填写一次。", "balance_date")
+            seen.add(key)
+            clean.append(item)
+        except BookingError as exc:
+            exc.row = i
+            raise
     if not clean:
         raise BookingError("没有要写的期初余额", "rows")
     return clean
@@ -450,6 +463,15 @@ def validate_opening(row, known=None):
 
 
 
+    if not isinstance(row, dict):
+        raise BookingError("请填写期初余额。", "rows")
+    for field in ("account", "pad_date", "balance_date", "currency", "note"):
+        if not isinstance(row.get(field, ""), str):
+            raise BookingError("请核对期初余额。", field)
+    note = row.get("note", "").strip()
+    if (not note.isprintable() or MARK_OPENING_IN.split("（")[0] in note
+            or MARK_OPENING_OUT in note):
+        raise BookingError("备注须为单行文字，不能包含自动块标记。", "note")
     acc = (row.get("account") or "").strip()
     if not ACCOUNT_RE.fullmatch(acc):
         raise BookingError(f"科目名不合法：{acc or '（空）'}", "account")
@@ -459,13 +481,15 @@ def validate_opening(row, known=None):
             + ("（本工作区还没有任何科目）" if not known else ""), "account")
     pad = (row.get("pad_date") or "").strip()
     bal = (row.get("balance_date") or "").strip()
-    for name, d, field in (("pad 日", pad, "pad_date"), ("断言日", bal, "balance_date")):
+    for name, d, field in (("补差日期", pad, "pad_date"), ("核对日期", bal, "balance_date")):
         if not DATE_RE.fullmatch(d):
             raise BookingError(f"{name}应为 YYYY-MM-DD：{d or '（空）'}", field)
+        try:
+            calendar_date.fromisoformat(d)
+        except ValueError:
+            raise BookingError(f"{name}无效。", field) from None
     if bal <= pad:
-        raise BookingError(
-            f"断言日（{bal}）必须晚于 pad 日（{pad}）——"
-            "pad 要有一段区间去反推期初数", "balance_date")
+        raise BookingError("核对日期必须晚于补差日期。", "balance_date")
     amt = str(row.get("amount") or "").strip()
     if not AMOUNT_RE.fullmatch(amt):
         raise BookingError(f"金额不合法：{amt or '（空）'}", "amount")
@@ -474,7 +498,7 @@ def validate_opening(row, known=None):
         raise BookingError(f"币种代码不合法：{ccy or '（空）'}", "currency")
     return {"account": acc, "pad_date": pad, "balance_date": bal,
             "amount": amt, "currency": ccy,
-            "note": (row.get("note") or "").strip()}
+            "note": note}
 
 
 def render_opening_block(rows, *, pol):
@@ -489,7 +513,7 @@ def render_opening_block(rows, *, pol):
         if r["note"]:
             body.append(f"; {r['note']}")
         key = (r["account"], r["pad_date"])
-        if key not in padded:
+        if r["pad_date"] and key not in padded:
             body.append(f"{r['pad_date']} pad {r['account']:<36} {eq}")
             padded.add(key)
         body.append(
@@ -499,12 +523,86 @@ def render_opening_block(rows, *, pol):
     return body
 
 
-def write_opening(root, rows, *, write_block, policy_files):
-    root = Path(root)
-    clean = _validated_opening(root, rows)
+class OpeningConflict(BookingError):
+    """The submitted revision no longer describes this book."""
+
+
+def _opening_key(row):
+    return row["account"], row["currency"], row["balance_date"]
+
+
+def _opening_rows(text, pol):
+    """Read the two generated layouts (initialization and advanced booking).
+
+    Reject any block we cannot reproduce, including extra directives, orphan
+    pads, changed equity accounts and duplicate keys. A zero assertion from
+    initialization may legitimately have no pad.
+    """
+    start = MARK_OPENING_IN.split("（")[0]
+    if start not in text and MARK_OPENING_OUT not in text:
+        return None if text.strip() else []
+    if text.count(start) != 1 or text.count(MARK_OPENING_OUT) != 1:
+        raise ValueError
+    block = re.search(r"^" + re.escape(start) + r"(?:（[^\n]*）)?\n(.*?)^" +
+                      re.escape(MARK_OPENING_OUT) + r"$", text, re.M | re.S)
+    if not block:
+        raise ValueError
+    rows, pads, note = {}, {}, ""
+    lines = [line for line in block[1].splitlines() if line.strip()]
+    for line in lines:
+        parts = line.split()
+        if line.startswith("; "):
+            note = line[2:]
+        elif len(parts) == 4 and parts[1] == "pad":
+            pads[parts[2]] = parts[0]
+        elif len(parts) == 5 and parts[1] == "balance":
+            day, _, account, amount, unit = parts
+            pad = pads.get(account, "")
+            if (not ACCOUNT_RE.fullmatch(account) or not CCY_RE.fullmatch(unit)
+                    or not AMOUNT_RE.fullmatch(amount) or not DATE_RE.fullmatch(day)
+                    or pad and (not DATE_RE.fullmatch(pad) or pad >= day)
+                    or not pad and amount.strip("-0.")):
+                raise ValueError
+            calendar_date.fromisoformat(day)
+            if pad:
+                calendar_date.fromisoformat(pad)
+            if (account, unit, day) in rows:
+                raise ValueError
+            row = dict(account=account, currency=unit, balance_date=day,
+                       pad_date=pad, amount=amount, note=note)
+            rows[_opening_key(row)] = row
+            note = ""
+        else:
+            raise ValueError
+    rendered = render_opening_block(rows.values(), pol=pol)
+    def tokens(items):
+        return [s if s.startswith(";") else s.split() for s in items if s.strip()]
+    if tokens(rendered) != tokens(lines):
+        raise ValueError
+    return list(rows.values())
+
+
+def opening_state(root, pol):
+    root = Path(root).resolve()
+    path = root / "opening.bean"
+    raw = path.read_bytes() if path.exists() else b""
+    accounts = root / "accounts.bean"
+    book = root.stat()
+    identity = [str(root), book.st_dev, book.st_ino, equity_account(pol),
+                hashlib.sha256(accounts.read_bytes()).hexdigest() if accounts.exists() else None,
+                hashlib.sha256(raw).hexdigest()]
+    revision = hashlib.sha256(json.dumps(identity).encode()).hexdigest()
+    try:
+        rows = _opening_rows(raw.decode("utf-8").replace("\r\n", "\n"), pol)
+    except ValueError:
+        return dict(opening_revision=revision, opening_rows=[], opening_blocked=True)
+    return dict(opening_revision=revision, opening_rows=rows)
+
+
+def _write_opening(root, body, *, write_block):
     return write_block(
         root / "opening.bean", MARK_OPENING_IN, MARK_OPENING_OUT,
-        render_opening_block(clean, pol=policy_files.optional_projection(root)),
+        body,
         header="; 期初余额与已知余额断言\n"
                "; pad 把断言差额自动配平到期初权益",
         what="生成期初余额")
@@ -1353,12 +1451,37 @@ def drop_account(root, account, *, write_block):
                 "reason": str(e)}
 
 
-def save_opening(root, rows, *, write_block, policy_files):
+def write_opening(root, rows, *, write_block, policy_files):
+    result = save_opening(root, rows, write_block=write_block, policy_files=policy_files)
+    if result["mode"] == "snippet":
+        raise ManualFileError(Path(root) / "opening.bean", MARK_OPENING_IN, MARK_OPENING_OUT, "生成期初余额")
+    return result["status"]
+
+
+def save_opening(root, rows, *, write_block, policy_files, expected_revision=None):
     root = Path(root)
     clean = _validated_opening(root, rows)
-    body = render_opening_block(clean, pol=policy_files.optional_projection(root))
-    return _save(root, "opening", clean, body,
-                 lambda: write_opening(root, rows, write_block=write_block, policy_files=policy_files))
+    pol = policy_files.optional_projection(root)
+    state = opening_state(root, pol)
+    if expected_revision is not None and expected_revision != state["opening_revision"]:
+        raise OpeningConflict("期初余额或科目已变化，请刷新后核对。", "opening_revision")
+    if state.get("opening_blocked"):
+        raise BookingError("无法完整识别期初余额自动区块，请检查 opening.bean。", "rows")
+    existing = state["opening_rows"]
+    if existing is None:
+        return dict(mode="snippet", count=len(clean), path="opening.bean",
+                    snippet=_snippet("opening", render_opening_block(clean, pol=pol)))
+    merged = {_opening_key(r): r for r in existing}
+    merged.update((_opening_key(r), r) for r in clean)
+    body = render_opening_block(merged.values(), pol=pol)
+    try:
+        roundtrip = _opening_rows(_snippet("opening", body), pol)
+    except ValueError:
+        roundtrip = None
+    if roundtrip != list(merged.values()):
+        raise BookingError("同一科目的补差日期有歧义，请分开核对。", "pad_date")
+    status = _write_opening(root, body, write_block=write_block)
+    return dict(mode="written", status=status, path="opening.bean", count=len(clean))
 
 
 def _body_of(pol):

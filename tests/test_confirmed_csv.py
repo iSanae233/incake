@@ -28,6 +28,8 @@ def request_csv(client, owner, data=SAMPLE, token=None, *, key=SAVINGS, month=MO
 def admit(client, owner, data=SAMPLE, **options):
     preview = request_csv(client, owner, data, **options)
     assert preview.status_code == 200, preview.json
+    if preview.json.get('format_conflicts'):
+        options['confirm_format_id'] = options.get('key', SAVINGS)
     result = request_csv(client, owner, data, preview.json['preview_token'], **options)
     assert result.status_code == 201, result.json
     assert result.json['statement_summary'] == preview.json['statement_summary']
@@ -106,3 +108,47 @@ def test_header_change_and_failed_first_write(tmp_path, monkeypatch):
     swapped = data.replace(b'Detail;Amount', b'Amount;Detail')
     assert request_csv(c, owner, swapped, key=key).status_code == 409
     assert request_csv(c, owner, data.replace(b'-7.00', b'-9.00'), key=key).status_code >= 400
+
+
+def test_opposite_directions_require_current_layout_confirmation(tmp_path, monkeypatch):
+    from core.adapters import csv_service
+    client = client_for(tmp_path)
+    owner = add(client)['account_id']
+    data = b'Date,Details,Debit,Credit,Reference\n17/08/2026,Shop,7.00,,A\n18/08/2026,Refund,,3.25,B\n'
+    key = 'trial-bank2ynab-a27400f956f2'
+    opposite = 'trial-firefly-6548d102b402'
+    view = request_csv(client, owner, data, key=key).json
+    trial = client.post(URL + '/trial-preview', data=dict(format_id=key, digest=csv_trials.DIGEST,
+        currency='CNY', encoding='utf-8-sig', decimal='.', product='deposit',
+        file=(BytesIO(data), 'statement.csv'))).json
+    assert trial['format_conflicts'] == view['format_conflicts']
+    assert trial['sample'][0]['account_delta'] == '-7.00'
+    assert {r['format_id']:r['fields'] for r in view['format_conflicts']} == {
+        opposite: ['direction'], 'trial-firefly-9ddb94b134db': []}
+    token = view['preview_token']
+    for options in ({}, dict(confirm_format_id=opposite)):
+        reply = request_csv(client, owner, data, token, key=key, **options)
+        assert reply.status_code == 409 and reply.json['field'] == 'confirm_format_id'
+    # A re-selection must use its own preview even if the user has checked it.
+    assert request_csv(client, owner, data, token, key=opposite, confirm_format_id=opposite).status_code == 409
+    with monkeypatch.context() as patch:
+        def offline(*args, **kwargs):
+            raise ValueError('service_unavailable')
+        patch.setattr(csv_service, 'trial', offline)
+        assert request_csv(client, owner, data, token, key=key, confirm_format_id=key).status_code >= 400
+    assert not csv.stored(tmp_path) and not list((tmp_path/'imports').rglob('*.csv'))
+    reply = request_csv(client, owner, data, token, key=key, confirm_format_id=key)
+    assert reply.status_code == 201 and reply.json['statement_summary']['outflow'] == '7.00'
+
+
+def test_preview_only_cannot_be_confirmed_even_with_explicit_id(tmp_path):
+    client = client_for(tmp_path)
+    owner = add(client)['account_id']
+    assert len(csv_trials.PREVIEW_ONLY) == 2
+    for key in csv_trials.PREVIEW_ONLY:
+        reply = request_csv(client, owner, token='0'*64, key=key, confirm_format_id=key)
+        assert reply.status_code == 400 and '仅供预览' in reply.json['detail']
+    view = request_csv(client, owner).json
+    assert not view.get('format_conflicts')
+    assert request_csv(client, owner, token=view['preview_token'], confirm_format_id=SAVINGS).status_code == 409
+    assert not csv.stored(tmp_path)

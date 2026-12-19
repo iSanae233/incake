@@ -69,9 +69,9 @@ function PostingAmountDetails({ row, sides, children, pinned = false }: {
     if (!value) return
     try {
       await navigator.clipboard.writeText(value)
-      setCopyStatus('已复制' + side.label)
+      setCopyStatus(uiText('已复制' + side.label, side.key === 'dr' ? 'Debit amount copied' : 'Credit amount copied'))
     } catch {
-      setCopyStatus('无法自动复制，可选择上方金额')
+      setCopyStatus(uiText('无法自动复制，可选择上方金额', 'Could not copy. Select the amount above.'))
     }
   }
   return <Popover onOpenChange={open => { if (open) setCopyStatus('') }}>
@@ -84,12 +84,12 @@ function PostingAmountDetails({ row, sides, children, pinned = false }: {
         {sides.filter(side => postingValue(row, side).available).map(side => {
           const { raw, value, unit, quantity } = postingValue(row, side)
           return <div key={side.key}>
-            <div className="text-min text-ink-3">{side.label}</div>
+            <div className="text-min text-ink-3">{uiText(side.label, side.key === 'dr' ? 'Debit amount' : 'Credit amount')}</div>
             <div className="journal-amount-detail mt-1 select-text">
               <span data-copy-value={side.key}><Amount value={value} raw={raw} unit={unit} quantity={quantity} align="none"/></span>{' '}
               <span data-journal-detail-unit className="text-min text-ink-3">{row.ccy}</span>
             </div>
-            <Button size="sm" variant="outline" className="mt-2" onClick={() => { void copy(side) }}>{uiText("复制", "Copy")}{side.label}</Button>
+            <Button size="sm" variant="outline" className="mt-2" onClick={() => { void copy(side) }}>{uiText('复制' + side.label, side.key === 'dr' ? 'Copy debit amount' : 'Copy credit amount')}</Button>
           </div>
         })}
         <span role="status" className="text-min text-ink-3">{copyStatus}</span>

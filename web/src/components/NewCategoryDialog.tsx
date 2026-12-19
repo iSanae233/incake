@@ -190,7 +190,7 @@ export function NewCategoryDialog({
             ) : (
               <>
                 <Button type="button" variant="outline" disabled={busy}
-                        onClick={() => onOpenChange(false)}>{counterAccount && field === 'note' ? uiText('返回选择', 'Back to selection') : uiText('再想想', 'Cancel')}</Button>
+                        onClick={() => onOpenChange(false)}>{counterAccount && field === 'note' ? uiText('返回选择', 'Back to selection') : uiText('取消', 'Cancel')}</Button>
                 <Button type="submit" disabled={!ready || busy} loading={busy}>
                   {counterAccount ? uiText('新建', 'Create') : uiText('建这个类别', 'Create category')}
                 </Button>

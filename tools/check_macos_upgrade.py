@@ -10,8 +10,6 @@ import subprocess
 import sys
 import tempfile
 
-PREVIOUS = "0.1.0-beta.4"
-CANDIDATE = "0.1.0-beta.4.1"
 DATA = Path("Library/Application Support/incake")
 PYTHON = Path("runtime/bin/python3.12")
 IDENTIFIER = "io.github.leslieeeth.incake"
@@ -22,12 +20,16 @@ def require(value, reason):
         raise RuntimeError(reason)
 
 
-def snapshot(root):
+def app_version(app):
+    return json.loads((app / "Contents/Resources/installation.json").read_bytes())["version"]
+
+
+def snapshot(root, *, skip_device=False):
     require(root.is_dir() and root == root.resolve(), "unexpected test directory")
     records = {}
     for path in sorted(root.rglob("*")):
         require(not path.is_symlink(), "link in synthetic ledger")
-        if path.is_dir():
+        if path.is_dir() or (skip_device and path == root / "desktop-selection.json"):
             continue
         require(path.is_file() and path.stat().st_nlink == 1, "unexpected file in synthetic ledger")
         records[path.relative_to(root).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -69,11 +71,11 @@ def status(app, home, version, flag="--check", state="ready"):
         require(Path(report[name]) == path == path.resolve(), "wrong launcher path for " + name)
 
 
-def seed(app, home):
+def seed(app, home, previous_version):
     data = home / DATA
     require(not data.exists(), "temporary ledger already exists")
-    status(app, home, PREVIOUS, state="uninitialized")
-    status(app, home, PREVIOUS, "--initialize")
+    status(app, home, previous_version, state="uninitialized")
+    status(app, home, previous_version, "--initialize")
     book = data / "ledgers/main"
     snapshot(book)
     demo = app / "Contents/Resources/app/demo"
@@ -122,38 +124,40 @@ def replay(resources):
                           files=snapshot(root)), default=str, sort_keys=True))
 
 
-def check_installed(app, home, version, baseline):
+def check_installed(app, home, version, baseline, *, skip_device=False):
     resources = verify_app(app, version)
     data = home / DATA
     for flag in ("--check", "--initialize"):
         status(app, home, version, flag)
-        require(snapshot(data) == baseline, "startup changed the registry or ledger")
+        require(snapshot(data, skip_device=skip_device) == baseline, "startup changed the registry or ledger")
     env = dict(HOME=str(home), LEDGER_ROOT=str(data / "ledgers/main"), LEDGER_DATA_HOME=str(data),
                LEDGER_CORRECTION_OFFLINE="1", TMPDIR=str(home.parent / "tmp"), PATH="/usr/bin:/bin:/usr/sbin:/sbin")
     result = subprocess.run([str(resources / PYTHON), "-IB", str(Path(__file__).resolve()), "--replay", str(resources)],
                             env=env, cwd=home, check=True, timeout=180, stdout=subprocess.PIPE)
-    require(snapshot(data) == baseline, "replay changed the registry or ledger")
+    require(snapshot(data, skip_device=skip_device) == baseline, "replay changed the registry or ledger")
     verify_app(app, version)
     return json.loads(result.stdout)
 
 
 def exercise(previous, candidate):
     require(sys.platform == "darwin" and platform.machine() == "arm64", "native Apple Silicon required")
-    verify_app(previous, PREVIOUS)
-    verify_app(candidate, CANDIDATE)
+    previous_version, candidate_version = app_version(previous), app_version(candidate)
+    require(previous_version != candidate_version, "identical builds")
+    verify_app(previous, previous_version)
+    verify_app(candidate, candidate_version)
     with tempfile.TemporaryDirectory(prefix="incake-upgrade-") as tmp:
         work = Path(tmp).resolve()
         home, app = work / "home", work / "incake.app"
         home.mkdir(mode=0o700)
         (work / "tmp").mkdir(mode=0o700)
-        steps = ((previous, PREVIOUS), (candidate, CANDIDATE), (previous, PREVIOUS))
+        steps = ((previous, previous_version), (candidate, candidate_version), (previous, previous_version))
         for index, (package, version) in enumerate(steps):
             if index:
                 app.rename(work / ("retired-" + str(index)))
             subprocess.run(["/usr/bin/ditto", str(package), str(app)], check=True, timeout=180)
             verify_app(app, version)
             if not index:
-                baseline = seed(app, home)
+                baseline = seed(app, home, previous_version)
             current = check_installed(app, home, version, baseline)
             if not index:
                 original = current

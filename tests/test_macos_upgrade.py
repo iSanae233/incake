@@ -14,14 +14,14 @@ def test_launcher_rejects_unexpected_target(tmp_path, monkeypatch, change):
     resources = app / "Contents/Resources"
     data = home / upgrade.DATA
     report = dict(book=str(data / "ledgers/main"), data_home=str(data), runtime=str(resources / upgrade.PYTHON),
-                  installation=str(resources / "installation.json"), version=upgrade.CANDIDATE,
+                  installation=str(resources / "installation.json"), version="1.0.0-beta.7",
                   state="ready", architecture="arm64", mode="standalone-first-run")
     monkeypatch.setattr(upgrade.subprocess, "run",
                         lambda *a, **kw: SimpleNamespace(stdout=json.dumps(report)))
-    upgrade.status(app, home, upgrade.CANDIDATE)
+    upgrade.status(app, home, "1.0.0-beta.7")
     report[change] = "unexpected"
     with pytest.raises(RuntimeError):
-        upgrade.status(app, home, upgrade.CANDIDATE)
+        upgrade.status(app, home, "1.0.0-beta.7")
 
 
 @pytest.mark.parametrize("change", ["registry.yaml", "ledgers/main/main.bean", "ledgers/main/archives/statement"])

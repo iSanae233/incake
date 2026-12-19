@@ -19,6 +19,11 @@ const plotValue = (reading: ChartReading | null) => {
   return Number.isFinite(value) ? value : null
 }
 
+function chartAmount({ amount }: ChartReading, axisUnit?: string) {
+  const suffix = axisUnit && amount.unit === axisUnit ? ' ' + axisUnit : ''
+  return suffix && amount.display.endsWith(suffix) ? amount.display.slice(0, -suffix.length) : amount.display
+}
+
 function LineChart({ points, series, label, mode, axisUnit }: {
   points: Point[]; series: Series[]; label: string; mode: 'trend' | 'returns'; axisUnit?: string
 }) {
@@ -70,7 +75,7 @@ function LineChart({ points, series, label, mode, axisUnit }: {
   const readouts = (point: Point) => series.map((s, i) => {
     const value = point.values[i]
     const amount = value?.amount.display ?? '—'
-    return mode === 'trend' && series.length === 1 ? amount : `${s.label} ${amount}`
+    return series.length === 1 ? amount : `${s.label} ${amount}`
   }).join(t('，', ', '))
   const selected = points[current]
   const maximum = readings.reduce((largest, item) => item.value > largest.value ? item : largest, readings[0]!)
@@ -78,16 +83,11 @@ function LineChart({ points, series, label, mode, axisUnit }: {
   const ticks = mode === 'trend' && maximum && minimum
     ? maximum.value === minimum.value ? [maximum] : [maximum, minimum]
     : []
-  const axisValue = (reading: ChartReading) => {
-    const { display, unit } = reading.amount
-    const suffix = unit && unit === axisUnit ? ' ' + unit : ''
-    return suffix && display.endsWith(suffix) ? display.slice(0, -suffix.length) : display
-  }
   if (mode === 'trend' && ticks.length === 0) {
     return <p className="m-0 text-sm text-ink-3">{t('该期间暂无可用净资产数据。', 'No net worth data for this period.')}</p>
   }
   return (
-    <div ref={container} className={mode === 'trend' ? 'relative w-full max-w-[30rem] min-w-0' : 'min-w-0'} onBlur={event => {
+    <div ref={container} className={mode === 'trend' ? 'relative w-full max-w-[30rem] min-w-0' : 'relative min-w-0'} onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setReading(null)
     }}>
       <div className={ticks.length ? 'flex w-full max-w-[30rem] min-w-0 gap-1.5' : undefined}>
@@ -96,7 +96,7 @@ function LineChart({ points, series, label, mode, axisUnit }: {
           {ticks.map((tick, index) => <div key={index} data-trend-axis-value
             className="relative left-0 flex h-0 items-center justify-end [overflow-wrap:anywhere]"
             style={{ top: `${y(tick.value) / h * 100}%` }}>
-            {axisValue(tick.reading)}
+            {chartAmount(tick.reading, axisUnit)}
           </div>)}
         </div>}
         <div className="min-w-0 flex-1">
@@ -154,10 +154,11 @@ function LineChart({ points, series, label, mode, axisUnit }: {
           </ChartBox>
         </div>
       </div>
+      {mode === 'returns' && <div aria-hidden="true" className={series.length > 1 && width < 420 ? 'h-11' : 'h-6'}/>}
       {reading && selected && <div data-trend-readout={mode === 'trend' || undefined} data-chart-readout
           role="status" tabIndex={0} onKeyDown={event => {
             if (event.key === 'Escape') { focus(current); setReading(null) }
-          }} className={`${mode === 'trend' ? 'pointer-events-none absolute top-0 right-0' : 'mt-1'} w-fit max-w-full [overflow-wrap:anywhere] rounded-input bg-chart-readout px-2 py-1 text-min text-popover-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-bright`}>
+          }} className={`pointer-events-none absolute ${mode === 'trend' ? 'top-0 right-0 rounded-input bg-chart-readout px-2 py-1' : 'left-0 bottom-0 py-0.5'} w-fit max-w-full [overflow-wrap:anywhere] text-min text-popover-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-bright`}>
           <span className="mr-2">{selected.label}</span><span className="tnum">{readouts(selected)}</span>
         </div>}
     </div>
@@ -169,13 +170,17 @@ const standardFlowLabels: Record<string, string> = {
   '动用存量资金': 'Use of existing funds', '投资净回收': 'Net investment proceeds', '新增借款': 'New borrowings',
   '退回支出': 'Expense refunds', '生活费用': 'Living expenses', '文教娱乐': 'Education and entertainment',
   '其他支出': 'Other expenses', '偿还借款': 'Debt repayments', '投资净投入': 'Net investment contributions',
-  '结余留存': 'Retained cash', '收入退回': 'Income refunds', '权益资金': 'Equity funding',
+  '结余留存': 'Surplus', '收入退回': 'Income refunds', '权益资金': 'Equity funding',
+  '固定资产': 'Fixed assets', '个人往来': 'Personal transfers', '手续费': 'Fees', '退款': 'Refunds',
+  '投资收益': 'Investment income', '还款利息': 'Interest payments', '社交往来': 'Social spending',
 }
 
-function FlowChart({ data, label }: { data: ChartData['flow']; label: string }) {
+function FlowChart({ data, label, axisUnit }: { data: ChartData['flow']; label: string; axisUnit?: string }) {
   const { locale, t } = useI18n()
   const flowPercent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 })
-  const caption = (name: string) => t(name, standardFlowLabels[name] ?? name)
+  const caption = (name: string) => t(name === '结余留存' ? '结余' : name === '动用存量资金' ? '动用原有资金' : name,
+    standardFlowLabels[name] ?? name)
+  const value = (reading: ChartReading) => chartAmount(reading, axisUnit)
   const left = data.nodes.filter(node => node.side === 'left')
   const right = data.nodes.filter(node => node.side === 'right')
   const center = data.nodes.find(node => node.side === 'center')
@@ -186,9 +191,10 @@ function FlowChart({ data, label }: { data: ChartData['flow']; label: string }) 
   }
   const readout = (reading: ChartReading, share = shareLabel(reading)) =>
     share === null ? reading.amount.display : t(`${reading.amount.display}，占 ${share}`, `${reading.amount.display}, ${share} share`)
-  const gutter = Math.max(223, ...data.nodes.map(node => 60 + 13 *
-    Math.max(caption(node.label).length, readout(node).length)))
-  const w = Math.max(RESERVE.sankey.w, 2 * gutter + 410)
+  const gutter = Math.max(170, ...data.nodes.map(node => 28 + Math.max(
+    caption(node.label).length * 13,
+    value(node).length * 9 + (shareLabel(node)?.length ?? 0) * 9 + 24)))
+  const w = Math.max(680, 2 * gutter + 320)
   const bar = 12, gap = 8, labelHeight = 34, top = 42
   const count = Math.max(left.length, right.length)
   const band = Math.min(210, Math.max(100, count * 28))
@@ -233,7 +239,7 @@ function FlowChart({ data, label }: { data: ChartData['flow']; label: string }) 
         className="text-min" fill="var(--color-ink)">{caption(node.label)}</text>
       <text x={x + (left ? -14 : 14)} y={mid + 13} textAnchor={left ? 'end' : 'start'}
         className="text-min tnum" fill="var(--color-ink-2)">
-        <tspan>{node.amount.display}</tspan>
+        <tspan>{value(node)}</tspan>
         {share !== null && <tspan dx="8">{t(`占 ${share}`, share)}</tspan>}
       </text>
     </ChartPoint>
@@ -255,7 +261,7 @@ function FlowChart({ data, label }: { data: ChartData['flow']; label: string }) 
         <rect x={w / 2 - bar / 2} y={positions.get(center.id)!.y} width={bar} height={band} fill={color[center.token]}/>
         <text x={w / 2} y="25" textAnchor="middle" className="text-min" fill="var(--color-ink)">
           <tspan>{t(center.label, center.label === '实际收付' ? 'Cash activity' : 'Funds')}</tspan>
-          <tspan dx="8" className="tnum">{center.amount.display}</tspan>
+          <tspan dx="8" className="tnum">{value(center)}</tspan>
         </text>
       </ChartPoint>}
     </svg>
@@ -298,12 +304,11 @@ export function ReportChart({ chart, label, axisUnit }: { chart: SemanticChart; 
     points={chart.data.points.map(p => ({ id: p.id, label: p.label, values: p.values.map(value => value.reading) }))}/>
   if (chart.kind === 'returns') {
     const benchmark = chart.data.points.find(point => point.benchmark)?.benchmark
-    const portfolio = chart.data.points.find(point => point.portfolio)?.portfolio
-    const series = [{ id: 'portfolio', label: t(portfolio?.label ?? '组合收益率', portfolio?.label === '可比范围收益率' ? 'Comparable holdings return' : 'Portfolio return') }]
+    const series = [{ id: 'portfolio', label: t('月度收益率', 'Monthly return') }]
     if (benchmark) series.push({ id: 'benchmark', label: locale === 'en' ? `Benchmark ${benchmark.label.replace(/^基准（(.*)）$/, '$1')}` : benchmark.label })
     return <LineChart mode="returns" label={label} series={series}
       points={chart.data.points.map(p => ({ id: p.id, label: p.label, values: benchmark ? [p.portfolio, p.benchmark] : [p.portfolio] }))}/>
   }
-  if (chart.kind === 'flow') return <FlowChart data={chart.data} label={label}/>
+  if (chart.kind === 'flow') return <FlowChart data={chart.data} label={label} axisUnit={axisUnit}/>
   return <ExposureChart items={chart.data.items} label={label}/>
 }

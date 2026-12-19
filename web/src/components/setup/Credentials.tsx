@@ -12,7 +12,8 @@ import { Banner } from '../layout/Banner'
 import type { CredStatus, CredentialVerification, SetupState } from '../../api/types'
 
 import { Section, SectionBody, SectionHead } from '../layout/Section'
-import { CollapseChevron } from '../Collapse'
+import { DisclosureRow } from '../Collapse'
+import { ChannelLogo } from '../ChannelIcon'
 import { SecretInput } from '../SecretInput'
 import { Badge } from '../ui/badge'
 import { Button } from '../ui/button'
@@ -36,6 +37,7 @@ export function Credentials({ st, onSaved, anchorReady }: {
     <SectionBody className="space-y-2">{credentials.map(credential => <CredBlock
       key={`${readContext()}:${credential.channel}`}
       cred={credential}
+      scope={st.assets.filter(a => a.channel === credential.channel).map(a => a.display_name || a.label).filter(Boolean)}
       onSaved={onSaved}
       anchorReady={anchorReady}
       expanded={active === credential.channel}
@@ -50,7 +52,9 @@ export function CredBlock({
   anchorReady = true,
   expanded = true,
   onExpandedChange,
+  scope = [],
 }: {
+  scope?: string[]
   cred: CredStatus
   onSaved: () => unknown
 
@@ -158,11 +162,11 @@ export function CredBlock({
       const errors = Object.fromEntries(
         stored.fields
           .filter((f) => !f.optional && !vals[f.key]?.trim())
-          .map((f) => [f.key, `请填写${f.label}`])
+          .map((f) => [f.key, uiText(`请填写${f.label}`, `Enter ${f.label}`)])
       )
       if (Object.keys(errors).length) {
         setFieldErrors(errors)
-        setFailure('请补齐必填项。')
+        setFailure(uiText('请补齐必填项。', 'Complete the required fields.'))
         return
       }
     }
@@ -175,7 +179,7 @@ export function CredBlock({
       void Promise.resolve()
         .then(onSaved)
         .catch(() => {
-          if (current()) setFailure((old) => old ?? '刷新失败，请重新打开账户页。')
+          if (current()) setFailure((old) => old ?? uiText('刷新失败，请重新打开账户页。', 'Refresh failed. Reopen Accounts.'))
         })
     }
     setBusy(kind)
@@ -200,7 +204,7 @@ export function CredBlock({
         kind === 'save' &&
         (!result.configured || !['verified', 'limited'].includes(result.verification?.state))
       ) {
-        setFailure('请刷新核对验证和保存结果。')
+        setFailure(uiText('请刷新核对验证和保存结果。', 'Refresh to verify the saved settings.'))
         refresh()
         return
       }
@@ -217,14 +221,14 @@ export function CredBlock({
         verification?: CredentialVerification
         field?: string
       } | null
-      const message = body?.verification?.message || apiError?.detail || '请求未完成，请稍后重试。'
+      const message = body?.verification?.message || apiError?.detail || uiText('请求未完成，请稍后重试。', 'Request incomplete. Try again.')
       const key = body?.field?.split('.').at(-1)
       if (key && stored.fields.some((f) => f.key === key)) setFieldErrors({ [key]: message })
       setFailure(
         kind === 'save' && apiError?.status === 422
           ? uiText(`验证失败，未保存。${message}`, `Verification failed. Changes not saved. ${message}`)
           : kind === 'save' && (!apiError || apiError.status === 0 || apiError.status >= 500)
-            ? '正在核实验证和保存结果…'
+            ? uiText('正在核实验证和保存结果…', 'Checking verification and save status…')
             : message
       )
       if (
@@ -242,25 +246,7 @@ export function CredBlock({
       }
     }
   }
-  return (
-    <div
-      id={connectionAnchor}
-      ref={connectionRegion}
-      tabIndex={-1}
-      role="region"
-      aria-label={uiText(`连接 ${stored.name}`, `Connect ${stored.name}`)}
-      data-credential-anchor={cred.channel}
-      className="outline-none focus-visible:ring-3 focus-visible:ring-bright"
-    >
-      <Section>
-        {onExpandedChange ? <button type="button" aria-expanded={expanded} aria-controls={connectionAnchor + '-body'}
-          className="flex min-h-14 w-full min-w-0 items-center gap-3 rounded-input text-left focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-bright"
-          onClick={() => onExpandedChange(!expanded)}>
-          <CollapseChevron open={expanded} className="size-4 text-ink-3"/>
-          <span className="min-w-0 font-bold [overflow-wrap:anywhere]">{stored.name}</span>
-          <Badge variant={tone} className="ml-auto shrink-0">{caption}</Badge>
-        </button> : <SectionHead title={uiText(`连接 ${stored.name}`, `Connect ${stored.name}`)} />}
-        <div id={connectionAnchor + '-body'} hidden={!expanded}>
+  const body = (
         <SectionBody>
           <div
             ref={errorBody}
@@ -303,8 +289,7 @@ export function CredBlock({
               </p>
             )}
             {stored.howto && open && (
-              <details>
-                <summary className="cursor-pointer text-sm">{uiText("获取连接信息", "Get connection details")}</summary>
+              <DisclosureRow compact title={uiText("获取连接信息", "Get connection details")}>
                 <ol className="mb-0 mt-2 list-decimal space-y-1 pl-5">
                 {stored.howto.steps.map((s) => (
                   <li key={s} className="text-min leading-notes text-ink-2">
@@ -315,7 +300,7 @@ export function CredBlock({
                   <li className="text-min leading-notes text-warn">{stored.howto.warn}</li>
                 )}
                 </ol>
-              </details>
+              </DisclosureRow>
             )}
             {open ? (
               <form
@@ -337,7 +322,7 @@ export function CredBlock({
                           <SecretInput
                             value={vals[f.key] ?? ''}
                             placeholder={f.placeholder}
-                            disabled={Boolean(busy)}
+                            disabled={Boolean(busy) || !expanded}
                             onChange={(value) => edit(f.key, value)}
                           />
                         ) : (
@@ -410,8 +395,32 @@ export function CredBlock({
             )}
           </div>
         </SectionBody>
+  )
+  return (
+    <div
+      id={connectionAnchor}
+      ref={connectionRegion}
+      tabIndex={-1}
+      role="region"
+      aria-label={uiText(`连接 ${stored.name}`, `Connect ${stored.name}`)}
+      data-credential-anchor={cred.channel}
+      className="outline-none focus-visible:ring-3 focus-visible:ring-bright"
+    >
+      {onExpandedChange ? <DisclosureRow title={stored.name} keepMounted open={expanded} onOpenChange={onExpandedChange}
+        icon={<ChannelLogo id={cred.channel} label={stored.name} size={38}/>}
+        meta={<span className={state === 'failed' ? 'text-neg' : state === 'limited' ? 'text-warn' : undefined}>
+          {caption}{Object.values(vals).some(Boolean) && uiText('　未保存', '　Unsaved changes')}
+        </span>} id={connectionAnchor + '-body'}>
+        <div className="px-2 pb-4 sm:pl-14">
+          {scope.length > 1 && <p className="m-0 text-sm text-ink-2 [overflow-wrap:anywhere]">
+            {uiText('共用此连接的账户', 'Accounts using this connection')} {scope.join(uiText('、', ', '))}
+          </p>}
+          {body}
         </div>
-      </Section>
+      </DisclosureRow> : <Section>
+        <SectionHead title={uiText(`连接 ${stored.name}`, `Connect ${stored.name}`)} />
+        {body}
+      </Section>}
     </div>
   )
 }

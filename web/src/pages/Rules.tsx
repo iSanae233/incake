@@ -39,10 +39,13 @@ export function RulesPage() {
   const confirming = selection && selection.revision === d?.rev ? selection.index : null
   const canRemove = !busy && !rules.busy && !rules.error
   useLayoutEffect(() => {
-    if (confirming !== null || returnIndex.current === null) return
-    list.current?.querySelector<HTMLButtonElement>(`[data-rule-delete="${returnIndex.current}"]`)?.focus()
+    if (confirming !== null || returnIndex.current === null || busy || rules.busy) return
+    const buttons = list.current?.querySelectorAll<HTMLButtonElement>('[data-rule-delete]')
+    const next = list.current?.querySelector<HTMLButtonElement>(`[data-rule-delete="${returnIndex.current}"]`)
+    const target = next ?? (buttons?.length ? buttons[buttons.length - 1] : document.getElementById('rules-title'))
+    target?.focus()
     returnIndex.current = null
-  }, [confirming])
+  }, [confirming, busy, rules.busy, d])
 
   const names = new Map(accounts.data?.groups.flatMap(group =>
     group.rows.map(row => [row.account, row.cn_l2] as const)))
@@ -59,6 +62,7 @@ export function RulesPage() {
     setStale(false)
     try {
       await queueApi.deleteRule(index, d.rev)
+      if (context === readContext()) returnIndex.current = index
     } catch (error) {
       if (context !== readContext()) return
       const fresh = error instanceof ApiError && error.status === 409 ? conflictList(error.body) : null
@@ -78,7 +82,7 @@ export function RulesPage() {
   return (
     <div className={SECTION_GAP}>
       <Section id="rules-list">
-        <h1 className="sr-only">{t('分类规则', 'Categorization rules')}</h1>
+        <h1 id="rules-title" tabIndex={-1} className="sr-only">{t('分类规则', 'Categorization rules')}</h1>
         <div>
           <ReadNotice error={rules.error} retained={Boolean(d)} retry={rules.retry} />
           {commandError && <Banner tone="bad">{commandError}</Banner>}

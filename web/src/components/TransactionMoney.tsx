@@ -3,11 +3,33 @@ import { useI18n } from "../i18n"
 import type { ReactNode } from 'react'
 
 import { isPostingQuantity, signed } from '../lib/presentation/amount'
-import type { TransactionMoneyFields } from '../api/types'
+import type { FeedRow, TransactionMoneyFields } from '../api/types'
 import { Amount } from './Amount'
 
 export function hasTransactionMoney(value?: TransactionMoneyFields) {
   return Boolean(value?.is_noncash || value?.cash_components?.length || value?.merchant_money)
+}
+
+export function CashMovements({ movements, details, compact }: {
+  movements: NonNullable<FeedRow['cash_movements']>; details?: boolean; compact?: boolean
+}) {
+  const base = useFunctionalCurrency()
+  const showUnits = details || movements.some(row => row.currency !== base)
+  return <span data-cash-movements className={`flex min-w-0 max-w-full flex-col gap-1 ${details ? 'items-start' : 'items-end'}`}>
+    {movements.map((movement, index) => (
+      <span key={index} className="min-w-0 max-w-full">
+        {details && <span className="flex flex-wrap gap-x-2 text-min text-ink-2 [overflow-wrap:anywhere]">
+          {movement.counterparty_name ? <span>{movement.counterparty_name}</span> : movement.category && <span>{movement.category}</span>}
+          {movement.account_cn && <span>{movement.account_cn}</span>}
+        </span>}
+        <Amount raw={movement.amount} format={signed} unit={movement.currency} ccy={showUnits ? movement.currency : undefined}
+          size="table" tone="cash" align={details ? 'left' : 'right'}
+          overflow={compact || (details && movement.amount.length > 20) ? 'scroll' : undefined}
+          subValue={movement.currency === base ? undefined : movement.amount_cny}
+          subCcy={base} subApprox subFormat={signed} subTone="cash" />
+      </span>
+    ))}
+  </span>
 }
 
 export function TransactionMoney({ value, fallback, details = false, cny, align = 'right', className = '', nature = 'cash' }: {

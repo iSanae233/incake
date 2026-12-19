@@ -53,7 +53,7 @@ export function DoneList({ done, cnOf, onOpen, onUndo, disabled }: {
             <div key={g.id}>
               <div className={`${ROW} ${hasTransactionMoney(g.rows[0]) ? 'h-auto! min-h-14 py-2' : ''}`} data-done-row={g.id}>
                 <button type="button" data-done-open={g.id}
-                        aria-label={`查看交易详情：${line.top || g.id}`}
+                        aria-label={uiText('查看交易详情：', 'View transaction details: ') + (line.top || g.id)}
                         onClick={() => onOpen(g.id)}
                         className="min-w-0 flex-1 cursor-pointer border-0 bg-transparent p-0 text-left">
                   <span className="block text-sm text-ink [overflow-wrap:anywhere]">{line.top}</span>
@@ -83,7 +83,7 @@ export function DoneList({ done, cnOf, onOpen, onUndo, disabled }: {
                     {uiText("确认撤销", "Confirm reversal")}
                   </Button>
                   <Button size="sm" variant="outline" onClick={() => setAsking(null)}>
-                    {uiText("再想想", "Cancel")}
+                    {uiText("取消", "Cancel")}
                   </Button>
                 </div>
               )}

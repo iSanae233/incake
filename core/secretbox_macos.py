@@ -5,7 +5,7 @@ from core.contracts.errors import SecretboxError
 
 SERVICE = "io.github.leslieeeth.incake.secretbox.v1"
 DEFAULT_KEY_ID = SERVICE
-_KEY_ID = re.compile(re.escape(SERVICE) + r"(?:\.[a-z0-9-]{1,80})?")
+READ_SERVICES = (SERVICE,)
 
 
 def _security():
@@ -17,18 +17,22 @@ def _security():
 
 
 def _query(security, key_id):
-    if not isinstance(key_id, str) or not _KEY_ID.fullmatch(key_id):
+    service = next((name for name in READ_SERVICES if isinstance(key_id, str)
+                    and re.fullmatch(re.escape(name) + r"(?:\.[a-z0-9-]{1,80})?", key_id)), None)
+    if not service:
         raise SecretboxError("凭据的钥匙串标记无效，请重新填写。")
     return {
         security.kSecClass: security.kSecClassGenericPassword,
-        security.kSecAttrService: SERVICE,
+        security.kSecAttrService: service,
         security.kSecAttrAccount: key_id,
         security.kSecAttrSynchronizable: False,
     }
 
 
-def _private_key(security, key_id, *, create):
+def _key_bytes(security, key_id, *, create):
     query = _query(security, key_id)
+    if create and query[security.kSecAttrService] != SERVICE:
+        raise SecretboxError("旧密钥仅用于读取。")
     options = {
         **query,
         security.kSecReturnData: True,
@@ -56,8 +60,17 @@ def _private_key(security, key_id, *, create):
         if status not in (security.errSecSuccess, security.errSecDuplicateItem):
             raise SecretboxError(f"钥匙串未能保存凭据密钥（状态 {status}），原凭据已保留。")
         status, raw = security.SecItemCopyMatching(options, None)
+    if status == security.errSecItemNotFound:
+        raise SecretboxError("未找到原密钥，请重新连接。原凭据已保留。")
+    if status == security.errSecInteractionNotAllowed:
+        raise SecretboxError("请解锁钥匙串并允许访问后重试。原凭据已保留。")
     if status != security.errSecSuccess:
-        raise SecretboxError(f"无法读取钥匙串中的凭据密钥（状态 {status}），请解锁钥匙串或重新填写。")
+        raise SecretboxError("钥匙串未允许访问，请检查授权。原凭据已保留。")
+    return raw
+
+
+def _private_key(security, key_id, *, create):
+    raw = _key_bytes(security, key_id, create=create)
     key, failure = security.SecKeyCreateWithData(raw, {
         security.kSecAttrKeyType: security.kSecAttrKeyTypeECSECPrimeRandom,
         security.kSecAttrKeyClass: security.kSecAttrKeyClassPrivate,

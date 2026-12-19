@@ -14,10 +14,11 @@ import { FilterSelect } from '../layout/FilterSelect'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../ui/dialog'
-import { TrialFormats } from './TrialFormats'
+import { TrialFormats, type CsvAccountComponent } from './TrialFormats'
 import { FormatTrial, StopFormat, exportLabel, formatLabel, productLabel, targetLabel } from './FormatTrial'
 
 type Props = {
+  createAccount?: CsvAccountComponent
   mode: 'manage' | 'account' | 'picker'
   hidden?: boolean
   label?: string
@@ -82,14 +83,14 @@ function FormatDialog(props: Props & { scope: number }) {
       {props.mode === 'account' && <Icon aria-hidden="true"/>}
       <span className="min-w-0 wrap-anywhere">{props.label || (props.mode === 'manage' ? t('账单格式', 'Statement formats') : t('查找账单格式', 'Find a statement format'))}</span>
     </DialogTrigger>}
-    {open && <DialogContent scrollable aria-describedby={undefined} showCloseButton={!working} className="sm:max-w-xl">
+    {open && <DialogContent scrollable aria-describedby={undefined} showCloseButton={!working} className="grid-cols-[minmax(0,1fr)] sm:max-w-xl lg:max-w-3xl">
       <FormatPanel {...props} working={working} setWorking={setWorking}
         changed={binding => { changed.current = true; linked.current ||= !!binding }} close={close}/>
     </DialogContent>}
   </Dialog>
 }
 
-function FormatPanel({ mode, product, accountId, onSelect, scope, disabled, initial, returnMonth,
+function FormatPanel({ mode, createAccount, product, accountId, onSelect, scope, disabled, initial, returnMonth,
   working, setWorking, changed, close, query = '' }: Props & {
     scope: number; working: boolean; setWorking: (busy: boolean) => void; changed: (binding?: boolean) => void; close: () => void
 }) {
@@ -165,6 +166,8 @@ function FormatPanel({ mode, product, accountId, onSelect, scope, disabled, init
   if (stage === 'trials') return <TrialFormats initial={search} back={initial === 'csv' ? close : browse}
     disabled={!!disabled || working || reading} accounts={mode === 'picker' || error ? [] : data?.accounts ?? []}
     accountId={accountId} month={returnMonth} setWorking={setWorking}
+    onAdded={mode === 'manage' && !error ? () => { changed(); retry() } : undefined}
+    picker={mode === 'picker'} createAccount={createAccount}
     onSaved={month => {
       if (!current()) return
       changed(true)

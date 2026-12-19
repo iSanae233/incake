@@ -67,7 +67,7 @@ export function ReportPeriodControls({ state, children, currency, asOf, sources,
       <Button type="button" size="compact" variant="outline" onClick={archives.retry}>
         {uiText('重新读取版本', 'Reload versions')}
       </Button>
-    </> : archives.busy ? <span role="status" className="text-min text-ink-3">
+    </> : archives.busy ? <span role="status" className="sr-only">
       {versions.length > 0 ? uiText('更新中，显示上次版本列表。', 'Refreshing. Showing the previous list.')
         : uiText('正在读取版本…', 'Loading versions…')}
     </span> : null)}

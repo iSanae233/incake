@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { mkdtemp, rm } from 'node:fs/promises'
+import { readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
@@ -17,7 +18,11 @@ import { AppearanceProvider } from '/src/i18n.tsx'
 import { Dialog, DialogContent, DialogTitle } from '/src/components/ui/dialog.tsx'
 import { AccountLifecycle } from '/src/components/AccountLifecycle.tsx'
 import { ManagedSources } from '/src/components/upload/ManagedSources.tsx'
+import { CsvAccount } from '/src/components/setup/CsvAccount.tsx'
 import { StatementFormats } from '/src/components/setup/StatementFormats.tsx'
+import { TrialLayout } from '/src/components/setup/TrialLayout.tsx'
+const bundled=${JSON.stringify(JSON.parse(readFileSync(new URL('../core/adapters/csv_trials.json',import.meta.url),'utf8')).formats)}
+for(const row of bundled) row.can_import=row.template.columns.identity_check==null
 import { StatementSourceBinding } from '/src/components/setup/StatementSourceBinding.tsx'
 import { invalidateReads } from '/src/api/readCache.ts'
 import '/src/styles/theme.css'
@@ -136,13 +141,14 @@ window.runCases=async()=>{
     await type(field('搜索银行、地区或来源'),'papier de')
     await click(dialog().querySelector('li button'))
     check(!has('社区 CSV 格式') && dialog().innerText.split('DE Papier').length===2, 'Duplicate preview heading or format name')
+    check(dialog().querySelectorAll('[data-csv-example] th').length===6&&!field('账户类型'),'Missing sample or premature fields')
+    await file()
     await select('账户类型','存款账户')
     await type(field('币种代码'),'eur')
-    await file()
     check(find('预览').disabled,'Conditional mapping accepted without review')
-    await click(dialog().querySelector('input[type=checkbox]'))
+    await click(dialog().querySelector('[role=checkbox]'))
     await click(find('预览'))
-    await until(()=>has('流出 14.00'))
+    await until(()=>has('支出 14.00'))
     check(!find('确认导入')&&!field('目标账户')&&has('仅预览'), 'Ambiguous layout offered import')
     check(has('前 1 笔') && has('账户变动') && !has('仅供试读'), 'Preview summary')
     const body=operations('/trial-preview')[0].body
@@ -173,9 +179,10 @@ window.runCases=async()=>{
     await click(find('社区 CSV 格式'))
     await until(()=>has('Paper CSV'))
     await click(dialog().querySelector('li button'))
-    check(!find('确认导入')&&has('选择账户'),'Account was inferred')
-    await select('目标账户','备用金 存款账户 GBP')
+    check(!find('确认导入')&&has('账单示例')&&!field('目标账户'),'Missing structure or early setup')
     await file()
+    check(has('选择账户'),'Account was inferred')
+    await select('目标账户','备用金 存款账户 GBP')
     await click(find('预览'))
     await until(()=>find('确认导入'))
     check(has('Total')&&has('Paper')&&has('7.00')&&!operations('/import-confirm').length,'No review')
@@ -187,6 +194,94 @@ window.runCases=async()=>{
     await until(()=>saved)
     const requests=operations('/import-confirm')
     check(requests.length===1&&requests[0].body.preview_token==='ticket'&&requests[0].body.account_id===account.account_id,'Invalid import')
+  })
+  await scenario('every shipped layout has a synthetic example and returning keeps scroll and search',async()=>{
+    await render(<>{bundled.map(f=><TrialLayout key={f.format_id} item={f}/>)}</>)
+    const examples=[...document.querySelectorAll('[data-csv-example]')]
+    check(examples.length===180&&examples.every((el,i)=>el.querySelectorAll('th').length===bundled[i].template.layout.width),'Misaligned columns')
+    await render(null)
+    intercept=op=>op==='/trials'?Response.json({ready:true,digest:'catalog',formats:bundled,sources:{}}):null
+    await open()
+    await click(find('社区 CSV 格式'))
+    await until(()=>has('180 种格式'))
+    const rows=()=>dialog().querySelectorAll('li')
+    check(rows().length===180&&[...rows()].filter(el=>el.innerText.includes('仅预览')).length===2,'Importability boundary')
+    const show=()=>field('查看示例 Crypto.com')
+    show().scrollIntoView({block:'center'})
+    const last=dialog().querySelector('ul').scrollTop
+    await click(show())
+    check(has('第 8 列')&&has('第 2 列')&&!has('UTF-8')&&!has('账户类型')&&!has('Timestamp'),'Synthetic example inaccurate')
+    check(dialog().scrollWidth<=dialog().clientWidth+1,'Wide sample must scroll locally')
+    await click(find('返回'))
+    check(last>0&&dialog().querySelector('ul').scrollTop===last&&document.activeElement===show(),'Scroll or focus lost')
+    await type(field('搜索银行、地区或来源'),'hsbc')
+    await click(rows()[0].querySelector('button'))
+    await click(find('返回'))
+    check(field('搜索银行、地区或来源').value==='hsbc'&&!operations('/import-preview').length,'View example submitted or lost query')
+  })
+  await scenario('conflicting formats require a fresh explicit choice, including identical results',async()=>{
+    const first=bundled.find(f=>f.name==='IE Bank of Ireland'), second=bundled.find(f=>f.locator==='au/ing/default.json')
+    const entry={row:2,booking_date:'2027-02-17',account_delta:'-7.00',description:'Bookshop'}
+    const summary={transaction_count:1,currency:'GBP',inflow:'0',outflow:'7.00',file_sha256:'file',binding_digest:'linked',
+      mapping_sha256:'map',mapping_revision:1,observed:{start:entry.booking_date,end:entry.booking_date}}
+    intercept=(op,b)=>op==='/trials'?Response.json({ready:true,digest:'digest',formats:[first,second],sources:{}})
+      :op==='/import-preview'?Response.json({account_id:b.account_id,month:b.month,product:'deposit',can_save:true,
+        entries:[entry],statement_summary:{...summary,format_id:b.format_id},preview_token:'fresh',replace_version:'old',
+        format_conflicts:b.format_id===first.format_id?[{...second,fields:['direction']}]:[{...first,fields:[]}]})
+      :op==='/import-confirm'?Response.json({account_id:b.account_id,version:'saved',statement_summary:{...summary,format_id:b.format_id}}):null
+    await open(<StatementFormats mode="manage" returnMonth="2027-02"/>)
+    await click(find('社区 CSV 格式'))
+    await until(()=>has(first.name))
+    await click(field('查看示例 '+first.name))
+    await file()
+    await select('目标账户','备用金 存款账户 GBP')
+    const preview=async()=>{await click(find('预览'));await until(()=>find('确认替换'));check(find('确认替换').disabled,'Unconfirmed replacement enabled')}
+    const ack=()=>dialog().querySelector('[data-format-conflicts] [role=checkbox]')
+    await preview()
+    check(has('收支方向')&&!operations('/import-confirm').length,'Direction warning missing')
+    await click(ack())
+    check(!find('确认替换').disabled,'Explicit review did not unblock')
+    await file()
+    await preview()
+    await click(ack())
+    await click(find('改用 AU ing default'))
+    check(!ack()&&!find('确认替换')&&has('synthetic.csv'),'Changing format retained approval or lost file')
+    await select('目标账户','备用金 存款账户 GBP')
+    await preview()
+    check(has('读取结果一致'),'Equivalent matches ignored')
+    await click(ack())
+    await click(find('确认替换'))
+    const actions=operations('/import-confirm')
+    check(actions.length===1&&actions[0].body.confirm_format_id===second.format_id&&actions[0].body.replace_version==='old'
+      &&actions[0].body.preview_token==='fresh'&&!operations('/import-preview').some(x=>x.body.confirm_format_id),'Wrong confirmation payload')
+  })
+  await scenario('missing accounts allow trial and nested manual account creation without losing the file',async()=>{
+    const row=bundled.find(f=>f.name==='Crypto.com')
+    state.accounts=[]
+    intercept=op=>op==='/trials'?Response.json({ready:true,digest:'digest',formats:[row],sources:{}})
+      :op==='/api/setup?view=accounts'?Response.json({assets:[],managed_accounts:{rev:'initial',products:['deposit'],currencies:['EUR'],accounts:[]}})
+      :op==='/trial-preview'?Response.json({currency:'EUR',count:1,inflow:'0',outflow:'14.00',observed:{start:'2026-02-17',end:'2026-02-17'},
+        sample:[{row:2,booking_date:'2026-02-17',account_delta:'-14.00'}],format_conflicts:[{...row,fields:['description']}]})
+      :null
+    await open(<StatementFormats mode="manage" createAccount={CsvAccount}/>)
+    await click(find('社区 CSV 格式'))
+    await until(()=>has(row.name))
+    await click(field('查看示例 '+row.name))
+    await file()
+    await until(()=>find('添加账户'))
+    const parent=dialog()
+    await click(find('添加账户'))
+    const child=()=>[...document.querySelectorAll('[role=dialog][data-open]')].find(n=>n!==parent)
+    await until(()=>child()?.querySelector('input[data-init-name]'))
+    check(child().querySelector('input[data-init-name]').value===row.name,'Missing account context')
+    await click(find('取消','button',child()))
+    await until(()=>getComputedStyle(parent).visibility==='visible')
+    check(has('synthetic.csv'),'Lost draft file on cancel')
+    await select('账户类型','存款账户')
+    await type(field('币种代码'),'eur')
+    await click(find('预览'))
+    await until(()=>has('支出 14.00'))
+    check(has('差异在摘要')&&!find('确认导入')&&!operations('/import-confirm').length,'No target allowed write or lost conflicts')
   })
   await scenario('offline import restores local search without linking',async()=>{
     state.status='unconfigured'

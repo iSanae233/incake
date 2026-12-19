@@ -25,11 +25,12 @@ import { Input } from '../ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table'
 import { REVIEW_ROW as ROW, ReviewNote as Note } from './ReviewQueueRows'
 
-export function ReviewBalances({ onWriteGuard, onWriteIssue, month, doc, onSave, readBlocked, pendingSave = false, staging = false, stagedValues, period, allowStatementWrites, reloadAfterStatement }: {
+export function ReviewBalances({ onWriteGuard, onWriteIssue, month, doc, onSave, readBlocked, reading = false, pendingSave = false, staging = false, stagedValues, period, allowStatementWrites, reloadAfterStatement }: {
   month: string
   doc: NonNullable<ReturnType<typeof useQueue>['doc']>
   readBlocked: boolean
   pendingSave?: boolean
+  reading?: boolean
   staging?: boolean
   stagedValues?: Record<string, string | string[]> | null
   period?: PeriodEligibility | null
@@ -123,7 +124,7 @@ export function ReviewBalances({ onWriteGuard, onWriteIssue, month, doc, onSave,
       balanceIssueCallback.current?.()
     }
   }
-  const confirmationBlocked = readBlocked || pendingSave || confirming !== null || unsavedRows.length > 0
+  const confirmationBlocked = readBlocked || reading || pendingSave || confirming !== null || unsavedRows.length > 0
   const statement = doc.balances?.n26_statement
   const confirmIban = async () => {
     if (!statement || statement.iban_confirmed || !allowStatementWrites || confirmationBlocked

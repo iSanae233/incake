@@ -11,7 +11,7 @@ import type {
 } from '../api/types'
 import { pickSavePath } from '../lib/desktop'
 import { enterSubmits, formErrorAttrs, useScrollToFirstError } from '../lib/form'
-import { toastUnexpectedFailure } from '../lib/toast'
+
 import { Button } from './ui/button'
 import { Checkbox } from './ui/checkbox'
 import {
@@ -86,7 +86,8 @@ function ExportDialog({ open, onOpenChange, mode, month, from, to, view, initial
   const { t: uiText, locale } = useI18n()
 
   const [tables, setTables] = useState<ExportTable[]>(initialTables ?? TABLE_ORDER)
-  const [busy, setBusy] = useState(false)
+  const [pending, setPending] = useState<'save' | 'download' | null>(null)
+  const busy = pending !== null
   const [err, setErr] = useState<Err | null>(null)
 
   const [manual, setManual] = useState(false)
@@ -110,8 +111,8 @@ function ExportDialog({ open, onOpenChange, mode, month, from, to, view, initial
       : TABLE_ORDER.filter((x) => x === t || old.includes(x))))
   }
 
-  const run = (fn: () => Promise<unknown>) => {
-    setBusy(true)
+  const run = (mode: 'save' | 'download', fn: () => Promise<unknown>) => {
+    setPending(mode)
     setErr(null)
     setSaved(null)
     setGot(null)
@@ -120,23 +121,23 @@ function ExportDialog({ open, onOpenChange, mode, month, from, to, view, initial
         if (e instanceof ApiError) {
           setErr(errOf(e))
 
-          toastUnexpectedFailure(e, uiText('没导出成', 'Export failed'))
+          
         } else {
           setErr({ status: 0, detail: uiText('导出失败，请重试。', 'Export failed. Try again.') })
         }
       })
-      .finally(() => setBusy(false))
+      .finally(() => setPending(null))
   }
 
-  const saveTo = (target: string) => run(() =>
+  const saveTo = (target: string) => run('save', () =>
     reportsApi.exportReports({ ...period, save_to: target })
       .then((r) => { setSaved(r); setGot(null) }))
 
   const pickAndSave = async () => {
-    setBusy(true)
+    setPending('save')
     const r = await pickSavePath(suggested)
     if (r.ok) { saveTo(r.path); return }
-    setBusy(false)
+    setPending(null)
     if (r.reason === 'cancelled') return
     setSaved(null)
     setGot(null)
@@ -144,7 +145,7 @@ function ExportDialog({ open, onOpenChange, mode, month, from, to, view, initial
     setErr({ status: 0, detail: uiText('无法打开保存窗口，请重试。', 'Could not open the save dialog. Retry.') })
   }
 
-  const download = () => run(() =>
+  const download = () => run('download', () =>
     exportReportsDownload(period).then((r) => { setGot(r); setSaved(null) }))
 
   const fieldErr = (f: string) =>
@@ -158,7 +159,7 @@ function ExportDialog({ open, onOpenChange, mode, month, from, to, view, initial
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!busy) onOpenChange(v) }}>
-      <DialogContent aria-describedby={undefined} className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-lg">
+      <DialogContent showCloseButton={!busy} aria-describedby={undefined} className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{uiText("导出报表", "Export reports")}</DialogTitle>
         </DialogHeader>
@@ -251,12 +252,12 @@ function ExportDialog({ open, onOpenChange, mode, month, from, to, view, initial
 
           {manual ? (
             <>
-              <Button type="button" variant="outline" disabled={tables.length === 0}
-                      loading={busy} onClick={download}>
+              <Button type="button" variant="outline" disabled={busy || tables.length === 0}
+                      loading={pending === 'download'} onClick={download}>
                 {uiText("直接下载", "Download")}
               </Button>
-              <Button type="submit" disabled={!path.trim() || tables.length === 0}
-                      loading={busy}>
+              <Button type="submit" disabled={busy || !path.trim() || tables.length === 0}
+                      loading={pending === 'save'}>
                 {uiText("保存到这个位置", "Save here")}
               </Button>
             </>

@@ -38,9 +38,9 @@ export function useMonthNavigation(month: string, workflow: MonthWorkflow | null
       const old = new URL(route.current)
       for (const key of ['correction', 'operation', 'group', 'issues'])
         if (!url.searchParams.has(key) && old.searchParams.has(key)) url.searchParams.set(key, old.searchParams.get(key)!)
-      if (parseView(url.searchParams.get(STEP_PARAM)) === 1 &&
-          (currentView.current === 2 || old.searchParams.get('return_step') === '2')) {
-        url.searchParams.set('return_step', '2')
+      if (parseView(url.searchParams.get(STEP_PARAM)) === 1) {
+        const origin = currentView.current === 1 ? parseView(old.searchParams.get('return_step')) : currentView.current
+        if (origin === 2 || origin === 3) url.searchParams.set('return_step', String(origin))
       }
     }
     const target = url.pathname + url.search + url.hash
@@ -110,8 +110,10 @@ export function useMonthNavigation(month: string, workflow: MonthWorkflow | null
     setLeave(null)
     leave?.proceed()
   }
-  const returnToReview = view === 1 && returnStep === '2' && workflow?.steps.some(step => step.step === 2 && step.viewable)
-  return { view, visited, navToken, sourceId, reviewIssue, returnToReview, leaving: Boolean(leave),
+  const returnView = parseView(returnStep)
+  const backTo = view === 1 && returnView && returnView !== 1 && workflow?.steps.some(step => step.step === returnView && step.viewable)
+    ? returnView : null
+  return { view, visited, navToken, sourceId, reviewIssue, backTo, leaving: Boolean(leave),
     leaveIssue: leave?.issue ?? null, go, locateReview,
     registerReview, registerFacts, publishReview, reviewIssueNow, showReviewIssue, captureIntent, advanceIfUnmoved,
     cancelLeave: () => setLeave(null), discardAndLeave }

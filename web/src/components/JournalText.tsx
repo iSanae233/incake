@@ -30,11 +30,11 @@ export function JournalText({ label, preview, previewContent, children, unavaila
   return <Popover onOpenChange={open => { if (open) setCopyStatus('') }}>
     {copyText !== undefined ? <>
       {content}
-      {expanded && <PopoverTrigger aria-label={label + '：查看全文'}
+      {expanded && <PopoverTrigger aria-label={label + uiText('：查看全文', ': Show full text')}
         className="rounded-input text-min text-forest underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-bright">
         {uiText("查看全文", "Show full text")}
       </PopoverTrigger>}
-    </> : <PopoverTrigger disabled={!expanded} aria-label={label + '：查看全文'}
+    </> : <PopoverTrigger disabled={!expanded} aria-label={label + uiText('：查看全文', ': Show full text')}
       className="block w-full rounded-input text-left text-table text-ink outline-none disabled:cursor-text focus-visible:ring-3 focus-visible:ring-bright">
       {content}
     </PopoverTrigger>}
@@ -46,9 +46,9 @@ export function JournalText({ label, preview, previewContent, children, unavaila
         <Button size="sm" variant="outline" onClick={async () => {
           try {
             await navigator.clipboard.writeText(copyText)
-            setCopyStatus('已复制')
+            setCopyStatus(uiText('已复制', 'Copied'))
           } catch {
-            setCopyStatus('无法自动复制，可选择上方文字')
+            setCopyStatus(uiText('无法自动复制，可选择上方文字', 'Could not copy. Select the text above.'))
           }
         }}>{uiText("复制文字", "Copy text")}</Button>
         <span role="status" className="text-min text-ink-3">{copyStatus}</span>

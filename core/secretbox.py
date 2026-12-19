@@ -118,6 +118,13 @@ def write_secret_file(path, plain_text):
     p = Path(path)
     if sys.platform == "darwin":
         from core import secretbox_macos
+        if p.exists():
+            # Never silently replace an inaccessible envelope during an upgrade.
+            existing = p.read_text(encoding="utf-8")
+            if _wrapped_doc(existing) is not None:
+                read_secret_file(p)
+            elif existing.startswith("# ledger-secret"):
+                raise SecretboxError("原凭据已损坏，文件已保留。")
         key_id, ciphertext = secretbox_macos.encrypt(plain_text.encode("utf-8"))
         content = "# ledger-secret v2（macOS 钥匙串保护）\n" + yaml.safe_dump({
             "macos_keychain": {"version": 1, "key_id": key_id,

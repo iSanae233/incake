@@ -79,12 +79,12 @@ export const accountsApi = {
   setup: () => requestJson<SetupState>('/api/setup'),
   accountSetup: () => requestJson<AccountSetupState>('/api/setup?view=accounts'),
 
-  putSetup: (assets: unknown[], mode: SetupSaveMode) =>
+  putSetup: (assets: unknown[], mode: SetupSaveMode, revision?: string) =>
     writeJson<SetupSaved>('/api/setup', {
       method: 'PUT',
       body: JSON.stringify(mode.createAccounts
         ? { assets, create_accounts: true, opened_on: mode.openedOn }
-        : { assets, create_accounts: false }),
+        : { assets, create_accounts: false, revision }),
     }, 'all'),
 
   putCredentials: (channel: string, values: Record<string, string>) =>

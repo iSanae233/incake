@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { cls, formatSourceAmount, money } from '../lib/presentation/amount'
+import { displayValue, formatSourceAmount, money, preservesPrecision, signed } from '../lib/presentation/amount'
 
 const SIZE = {
   hero: 'text-hero',
@@ -24,10 +24,20 @@ function toneClass(tone: AmountTone, v: number | null | undefined): string {
     : v < 0 ? 'text-neg' : v === 0 ? 'text-ink-2' : 'text-ink'
   if (v === null || v === undefined) return ''
   if (tone === 'signed') {
-    const c = cls(v)
-    return c ? `text-${c}` : ''
+    return v < 0 ? 'text-neg' : v > 0 ? 'text-pos' : ''
   }
   return v < 0 ? 'text-neg' : ''
+}
+
+function sourceLabel(value: string, showDirection: boolean, unit?: string, quantity?: boolean) {
+  const match = /^([+-]?)(\d+)(?:\.(\d+))?$/.exec(value)
+  if (!match) return value
+  const [, prefix, digits, fraction = ''] = match
+  const grouped = digits!.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+  if (!showDirection) return prefix + grouped + (fraction ? '.' + fraction : '')
+  const places = preservesPrecision(unit, quantity) ? fraction : fraction.padEnd(2, '0')
+  const sign = !/[1-9]/.test(value) ? '' : prefix === '-' ? '−' : '+'
+  return sign + grouped + (places ? '.' + places : '')
 }
 
 function Ccy({ ccy }: { ccy: string }) {
@@ -106,11 +116,11 @@ export function Amount({
 }: AmountProps) {
   const fmtSub = subFormat ?? format
   const sourceAmount = raw == null ? raw : formatSourceAmount(raw, unit, quantity)
-  const toneValue = sourceAmount === undefined ? value : sourceAmount === null ? null
+  const toneValue = sourceAmount === undefined ? (value == null ? value : displayValue(value, unit, quantity)) : sourceAmount === null ? null
     : /^[-+]?0+(?:\.0+)?$/.test(sourceAmount) ? 0 : sourceAmount.startsWith('-') ? -1 : 1
   const sourceText = children != null ? undefined : sourceAmount === undefined
     ? format(value === 0 ? 0 : value, unit, quantity) : sourceAmount === null ? '—'
-      : sourceAmount.replace(/^[+-]?\d+(?=(?:\.\d+)?$)/, integer => integer.replace(/\B(?=(\d{3})+(?!\d))/g, ','))
+      : sourceLabel(sourceAmount, format === signed, unit, quantity)
   const main = (
     <>
       {approx && '≈ '}
@@ -139,7 +149,7 @@ export function Amount({
       <span className={`block ${numCls} ${toneClass(tone, toneValue)}`.trim()}>
         {main}
       </span>
-      <span className={`block font-num tnum ${SIZE[subSize]} ${toneClass(subTone, subValue)}`}>
+      <span className={`block font-num tnum ${SIZE[subSize]} ${toneClass(subTone, subValue == null ? subValue : displayValue(subValue, subCcy))}`}>
         {subValue !== undefined
           ? (
             <>

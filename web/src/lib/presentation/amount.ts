@@ -19,7 +19,7 @@ export function isPostingQuantity(unit: string): boolean {
   return !/^[A-Z]{3}$/.test(code) || CURRENCY_NAMES.of(code) === undefined
 }
 
-function preservesPrecision(unit?: string, quantity?: boolean): boolean {
+export function preservesPrecision(unit?: string, quantity?: boolean): boolean {
   return quantity === true || (unit !== undefined && CRYPTO_UNITS.has(unit.trim().toUpperCase()))
 }
 
@@ -63,20 +63,32 @@ function amountFormatter(unit?: string, quantity?: boolean): Intl.NumberFormat {
   return preservesPrecision(unit, quantity) ? EXACT_NF : NF
 }
 
+ 
+export function displayValue(v: number, unit?: string, quantity?: boolean) {
+  return v === 0 || (!preservesPrecision(unit, quantity) && Math.abs(v) < TOLERANCE_BALANCE) ? 0 : v
+}
+
 export const money = (v: number | null | undefined, unit?: string, quantity?: boolean) => {
   if (v == null) return '—'
+  v = displayValue(v, unit, quantity)
   const formatter = amountFormatter(unit, quantity)
   return v < 0 ? `(${formatter.format(-v)})` : formatter.format(v)
 }
 
-export const signed = (v: number | null | undefined, unit?: string, quantity?: boolean) =>
-  v === null || v === undefined ? '—'
-    : `${v > 0 ? '+' : v < 0 ? '−' : ''}${amountFormatter(unit, quantity).format(Math.abs(v))}`
+export function signed(v: number | null | undefined, unit?: string, quantity?: boolean) {
+  if (v == null) return '—'
+  v = displayValue(v, unit, quantity)
+  return `${v > 0 ? '+' : v < 0 ? '−' : ''}${amountFormatter(unit, quantity).format(Math.abs(v))}`
+}
 
-export const cls = (v: number) => (v < 0 ? 'neg' : v > 0 ? 'pos' : '')
+export function cls(v: number, unit?: string, quantity?: boolean) {
+  v = displayValue(v, unit, quantity)
+  return v < 0 ? 'neg' : v > 0 ? 'pos' : ''
+}
 
 export function wiseAmount(v: number, kind: FeedRow['kind'], unit?: string, quantity?: boolean):
   { text: string; tone: string } {
+  v = displayValue(v, unit, quantity)
   const n = amountFormatter(unit, quantity).format(Math.abs(v))
 
   if (v === 0) return { text: n, tone: 'text-ink-2' }
@@ -95,7 +107,7 @@ export function wiseAmount(v: number, kind: FeedRow['kind'], unit?: string, quan
 export const tri = (v: number | null | undefined, unit?: string, quantity?: boolean) => {
   if (v === null || v === undefined) return '—'
   const formatter = amountFormatter(unit, quantity)
-  if (v === 0 || formatter === NF && Math.abs(v) < TOLERANCE_BALANCE) return '—'
+  if (displayValue(v, unit, quantity) === 0) return formatter.format(0)
   return `${v > 0 ? '▲ ' : '▼ '}${formatter.format(Math.abs(v))}`
 }
 

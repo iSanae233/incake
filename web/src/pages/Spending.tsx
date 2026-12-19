@@ -1,6 +1,6 @@
 import { useFunctionalCurrency } from '../hooks/useFunctionalCurrency'
 
-import { cashPeriodLabel, feedKindLabel, sourceLabel, transactionKindLabel } from '../lib/ledgerLanguage'
+import { feedKindLabel, sourceLabel, transactionKindLabel } from '../lib/ledgerLanguage'
 import { ManualCsv } from '../components/ManualCsv'
 import { useI18n } from "../i18n"
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -9,7 +9,7 @@ import { reportsApi, dailyViewPath } from '../api/reports'
 import { signed, wiseAmount } from '../lib/presentation/amount'
 import { ApprovedPurposeDetails, ApprovedPurposeLine, ApprovedDecisionHistory, isApprovedPurpose } from '../components/ApprovedPurpose'
 import { Amount } from '../components/Amount'
-import { hasTransactionMoney, TransactionMoney } from '../components/TransactionMoney'
+import { CashMovements, hasTransactionMoney, TransactionMoney } from '../components/TransactionMoney'
 import { isSecurityTrade, transactionTitle } from '../lib/transactionDisplay'
 import { GroupAssignmentNote } from '../components/PaymentGroupEvidence'
 import type {
@@ -23,7 +23,7 @@ import { DailyPeriodControls } from '../components/DailyPeriodControls'
 import { ReadNotice } from '../components/ReadNotice'
 import { ActualCashNotice } from '../components/ActualCashNotice'
 import { DailyCashTotals } from '../components/DailyCashTotals'
-import { ChannelLogo, NeutralMark } from '../components/ChannelLogo'
+import { ChannelLogo, NeutralMark } from '../components/ChannelIcon'
 import { Collapse, CollapseChevron } from '../components/Collapse'
 import { EmptyNext, EMPTY_BOX } from '../components/EmptyNext'
 import { Banner } from '../components/layout/Banner'
@@ -107,7 +107,6 @@ export function SpendingPage() {
   const s = stats.data ?? (previous.current?.ledger === readContext() && previous.current.period === periodKey ? previous.current.value : null)
   const u = s?.flow, d = stats.data?.transactions ?? null
   const busy = stats.busy
-  const searching = searchPending || Boolean(appliedQ && busy)
   const [facets, setFacets] = useViewState<Transactions['facets'] | null>('spending.facets', null)
   useEffect(() => { if (d) setFacets(d.facets) }, [d])
   const options = facets?.account_options ?? (facets?.accounts ?? []).map(value => ({ value, label: value }))
@@ -128,10 +127,7 @@ export function SpendingPage() {
       <DailyPeriodControls state={period} period={s?.period} showPeriodLabel={false} onChange={() => setPage(1)} />
 
       <Section id="sp-pulse">
-        <SectionHead title={uiText("日常收付", "Cash activity")} meta={s && <span className="flex flex-wrap gap-x-3">
-          <span>{cashPeriodLabel(s.period, uiText)}</span><span>{s.currency}</span>
-        </span>}>
-          {busy && s && <span role="status" aria-live="polite" className="text-min text-ink-3">{uiText("正在更新…", "Updating…")}</span>}
+        <SectionHead title={uiText("日常收支", "Income and spending")} meta={s?.currency}>
           <ManualCsv month={pastMonth} />
           <NewEntryButton onDone={wrote} />
         </SectionHead>
@@ -147,7 +143,7 @@ export function SpendingPage() {
         <div className="grid gap-10 [grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))]"
              aria-busy={busy}>
           <Section id="sp-spend-cats">
-            <SectionHead title={uiText("付款去向", "Where money went")} />
+            <SectionHead title={uiText("支出去向", "Spending by category")} />
             <SectionBody className="@container">
               {u.spend_cats.length ? u.spend_cats.map((c, i) => {
                 const color = CAT_COLORS[i % CAT_COLORS.length]!
@@ -161,12 +157,12 @@ export function SpendingPage() {
                     ))}
                   </div>
                 )
-              }) : <EmptyNext fallback={uiText('本期暂无付款', 'No payments for this period.')} />}
+              }) : <EmptyNext fallback={uiText('本期暂无支出', 'No payments for this period.')} />}
             </SectionBody>
           </Section>
 
           <Section id="sp-income-cats">
-            <SectionHead title={uiText("收款来源", "Where money came from")} />
+            <SectionHead title={uiText("收入来源", "Income sources")} />
             <SectionBody className="@container">
               {u.income_cats.length ? u.income_cats.map((c, i) => {
                 const color = c.v < 0 ? 'var(--color-neg)' : CAT_COLORS[i % CAT_COLORS.length]!
@@ -175,17 +171,15 @@ export function SpendingPage() {
                   {c.children?.map(ch => <CatRow key={ch.account ?? ch.name} name={ch.name}
                     v={ch.v} max={imax} color={color} sub/>)}
                 </div>
-              }) : <EmptyNext fallback={uiText('本期暂无收款', 'No receipts for this period.')} />}
+              }) : <EmptyNext fallback={uiText('本期暂无收入', 'No receipts for this period.')} />}
             </SectionBody>
           </Section>
         </div>
       )}
 
       <Section id="sp-feed">
-        <SectionHead title={uiText("收付流水", "Cash transactions")}
-                     meta={!busy && !searchPending && d && d.total > 0 ? uiText(`共 ${d.total} 笔`, `${d.total} ${d.total === 1 ? 'transaction' : 'transactions'}`) : undefined}>
-          {searching && <span className="text-min text-ink-3" role="status">{uiText("正在搜索…", "Searching…")}</span>}
-        </SectionHead>
+        <SectionHead title={uiText("收支流水", "Transactions")}
+                     meta={d && d.total > 0 ? uiText(`共 ${d.total} 笔`, `${d.total} ${d.total === 1 ? 'transaction' : 'transactions'}`) : undefined}/>
 
         <SectionBody>
 
@@ -194,8 +188,8 @@ export function SpendingPage() {
             <FilterSelect value={f.kind} onChange={(v) => set('kind', v)}
                           label={uiText("流水类型", "Transaction type")} className="w-full" placeholder={uiText("全部类型", "All types")}
                           items={[
-                            { value: 'inc', label: uiText('收款', 'Money in') },
-                            { value: 'exp', label: uiText('付款', 'Money out') },
+                            { value: 'inc', label: uiText('收入', 'Income') },
+                            { value: 'exp', label: uiText('支出', 'Spending') },
                             { value: 'mut', label: uiText('内部划转', 'Internal transfer') },
                           ]} /></div>
             <div className="min-w-0"><span className="mb-1 block text-min text-ink-3">{uiText("账户", "Accounts")}</span>
@@ -207,12 +201,12 @@ export function SpendingPage() {
                    onChange={(e) => set('q', e.target.value)} /></label>
           </div>
 
-          <div className={busyFade(busy || searchPending)} aria-busy={busy || searchPending}
+          <div className={busyFade(!d && (busy || searchPending))} aria-busy={busy || searchPending}
                inert={busy || searchPending}>
             {!d && stats.error ? null : !d && s && !busy ? <Banner>{uiText("本期流水暂不可用。", "Transactions unavailable for this period.")}<Button variant="outline" size="sm" onClick={stats.retry}>{uiText("重新读取", "Reload")}</Button></Banner>
               : <Feed d={d} hasFilters={hasFilters} pending={busy || searchPending} onWrote={wrote} />}
           </div>
-          {d && !busy && !searchPending && (
+          {d && (
             <Pager page={d.page} pages={d.pages} total={d.total} size={size}
                    sizes={SERVER_PAGE_SIZES} unit="transaction" showTotal={false}
                    className="mt-4 pt-3.5"
@@ -230,27 +224,6 @@ function markOf(r: FeedRow) {
   return r.channel_id
     ? <ChannelLogo id={r.channel_id} size={30} />
     : <NeutralMark text={r.channel || r.who || r.chip} size={30} />
-}
-
-function CashMovements({ movements, details }: {
-  movements: NonNullable<FeedRow['cash_movements']>; details?: boolean
-}) {
-  const base = useFunctionalCurrency()
-  return <span data-cash-movements className={`flex min-w-0 max-w-full flex-col gap-1 ${details ? 'items-start' : 'items-end'}`}>
-    {movements.map((movement, index) => (
-      <span key={index} className="min-w-0 max-w-full">
-        {details && <span className="flex flex-wrap gap-x-2 text-min text-ink-2 [overflow-wrap:anywhere]">
-          {movement.counterparty_name ? <span>{movement.counterparty_name}</span> : movement.category && <span>{movement.category}</span>}
-          {movement.account_cn && <span>{movement.account_cn}</span>}
-        </span>}
-        <Amount raw={movement.amount} value={movement.amount_cny} ccy={movement.currency}
-          size="table" tone="cash" align={details ? 'left' : 'right'}
-          overflow={details && movement.amount.length > 20 ? 'scroll' : undefined}
-          subValue={movement.currency === base ? undefined : movement.amount_cny}
-          subCcy={base} subApprox subFormat={signed} subTone="cash" />
-      </span>
-    ))}
-  </span>
 }
 
 function Feed({ d, hasFilters, pending, onWrote }: {
@@ -349,7 +322,7 @@ function FeedLine({ r, open, onToggle }: {
     return () => { current = false; observer.disconnect() }
   }, [r, cashSplit])
 
-  const { text } = wiseAmount(r.amt, r.kind)
+  const { text } = wiseAmount(r.amt, r.kind, r.ccy)
   const security = isSecurityTrade(r)
   const base = useFunctionalCurrency()
   const cny = r.period_amt_cny === undefined ? r.amt_cny : r.period_amt_cny
@@ -367,7 +340,7 @@ function FeedLine({ r, open, onToggle }: {
                 subValue={showConverted && !r.cash_movements ? cny : undefined} subCcy={base} subApprox
                 subFormat={(v) => (v === null || v === undefined
                   ? '—' : security ? signed(v) : wiseAmount(v, r.kind).text)}>
-          {security ? signed(r.amt) : text}
+          {security ? signed(r.amt, r.ccy) : text}
         </Amount>
       </>} />
   return <>
@@ -456,7 +429,7 @@ function RowDetail({ r, open, onWrote }: { r: FeedRow; open: boolean; onWrote: (
         </Cell>
         {showConverted && !hasTransactionMoney(r) && (
           <Cell k={uiText(`折算 ${base}`, `${base} equivalent`)}>
-            <Amount value={cny} ccy={base} tone="cash" align="none" />
+            <Amount value={cny} unit={base} format={signed} tone="cash" align="none" />
           </Cell>
         )}
         <Cell k={uiText("来源", "Source")}>{sourceLabel(r.source, uiText)}</Cell>

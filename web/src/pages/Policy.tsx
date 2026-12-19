@@ -171,11 +171,11 @@ function LedgerPolicy() {
         <MonthInput value={month || active.value_month} onChange={value => { if (!writeGuard.current) setMonth(value) }} label={uiText("查看月份", "View month")}/>
         {month && <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setMonth('')}>{uiText("最新政策", "Latest policy")}</Button>}
       </div>
-      {!read.busy && (catalog?.last_issued_month || earliestAvailable) && <p className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-ink-3">
+      {(catalog?.last_issued_month || earliestAvailable) && <p className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-ink-3">
         {catalog?.last_issued_month && <span>{uiText("报表已出到", "Reports issued through")} {catalog.last_issued_month}</span>}
         {earliestAvailable && <span>{uiText("一般变更最早生效月", "Changes effective from")} <time dateTime={earliestAvailable}>{earliestAvailable}</time></span>}
       </p>}
-      {read.busy && <p role="status" className="m-0 text-sm text-ink-3">{uiText("正在读取所选月份…", "Loading selected month…")}</p>}
+      {read.busy && <p role="status" className="sr-only">{uiText("正在读取所选月份…", "Loading selected month…")}</p>}
       {read.error && <ReadNotice error={read.error} retained={Boolean(catalog)} retry={read.retry}/>}
       {saved && <Banner tone="ok">{saved}</Banner>}
     </div>
@@ -209,7 +209,7 @@ function LedgerPolicy() {
           {baselineNeeded ? uiText("请先确认建账政策。", "Confirm opening policies first.") : uiText("暂无可调整的政策。", "No policies available to change.")}
         </p>
         {baselineNeeded && <Button type="button" variant="outline" size="sm"
-          onClick={() => navigate(BASE + '/booking')}>{uiText("建账登记", "Go to opening balances")}</Button>}
+          onClick={() => navigate(BASE + '/booking?tab=policy&from=policy')}>{uiText("确认建账政策", "Confirm opening policies")}</Button>}
       </div>}
       {sections(editable.filter(item => item.tier !== 'technical'))}
       {advanced.length > 0 && <details className="max-w-3xl" data-policy-advanced>

@@ -247,9 +247,19 @@ def _session_demo_root():
 SCOPE_HEADER = "X-Incake-Workspace"
 
 
+def _desktop_selection():
+    return None if _public_demo() else current_app.config.get("INCAKE_SELECTION")
+
+
 def _selection():
     """One physical book per request, including after the write lock is taken."""
-    requested = request.cookies.get(WS_COOKIE) or "main"
+    requested = request.cookies.get(WS_COOKIE)
+    desktop = _desktop_selection()
+    if desktop and requested != "demo":
+        requested = desktop.restore(_workspace_routes().directory, requested, request.cookies.get("incake_book"))
+        if not requested:
+            return None
+    requested = requested or "main"
     if requested == "main":
         root = _main_root()
         if root != _app_root() and not (root / "main.bean").is_file():
@@ -308,6 +318,8 @@ def _pin_workspace():
     if required and not expected:
         return _scope_error()
     selected = _selection()
+    if not selected and _desktop_selection() and request.path not in ("/api/workspaces", "/api/ledgers"):
+        return _scope_error()
     if (writing or expected is not None) and (not selected or
             expected is not None and expected != selected[2]):
         return _scope_error()
@@ -1705,6 +1717,8 @@ def _put_setup(root):
     分两组交代。
     """
     body = request.get_json(silent=True) or {}
+    if "revision" in body and body["revision"] != _workspace_routes().revision(root):
+        return jsonify(error="Conflict", detail="账户资料已更改，请刷新后核对。", field="revision"), 409
     raw = body.get("assets") or []
     try:
         prepared = setup_mod.prepare(root, raw, read_setup=_workspace_routes().read_setup,
@@ -1866,8 +1880,11 @@ def _booking_write(fn):
     """
     try:
         return jsonify(fn())
+    except booking.OpeningConflict as e:
+        return jsonify(error="Conflict", detail=str(e), field=e.field), 409
     except booking.BookingError as e:
-        return jsonify(error="Bad Request", detail=str(e), field=e.field), 400
+        return jsonify(error="Bad Request", detail=str(e), field=e.field,
+                       **({"row": e.row} if hasattr(e, "row") else {})), 400
 
 
 def _assets_with_identity(root, reg):
@@ -2002,6 +2019,7 @@ def get_booking():
     reg = accounts_registry.accounts(root)
     policy_files = _workspace_routes().queries.report_files.policy_files
     policy = policy_files.optional_projection(root)
+    opening = booking.opening_state(root, policy)
     return jsonify(
         account_products=booking.account_products(policy_files.currencies(root)),
         functional_currency=functional_currency(policy or {}),
@@ -2009,7 +2027,9 @@ def get_booking():
         deleted=_deleted_with_identity(root, reg),
         registry=_registry_out(root, reg),
         genesis=booking.genesis_state(root,policy_files=_workspace_routes().queries.report_files.policy_files),
-        writable={k: booking.can_write(root, k) for k in booking.TARGETS},
+        writable=dict(accounts=booking.can_write(root, "accounts"),
+                      opening=opening["opening_rows"] is not None and not opening.get("opening_blocked", False)),
+        **opening,
         # 必须传 root——不传就读模块全局政策，与 genesis_state 当初那个
         # 「收了 root 却读全局」是同一族错（坑 31）
         equity_account=booking.equity_account(policy),
@@ -2034,8 +2054,12 @@ def post_booking_accounts():
 @bp.post("/booking/opening")
 def post_booking_opening():
     body = request.get_json(silent=True) or {}
+    if not isinstance(body, dict) or body.keys() - {"rows", "opening_revision"}:
+        abort(400, "请核对期初余额。")
+    _accounts_write_guard()
     return _booking_write(
-        lambda: booking.save_opening(_root(), body.get("rows") or [], write_block=_workspace_routes().write_account_block,
+        lambda: booking.save_opening(_root(), body.get("rows") or [], expected_revision=body.get("opening_revision") or "",
+                                     write_block=_workspace_routes().write_account_block,
                                      policy_files=_workspace_routes().queries.report_files.policy_files))
 
 
@@ -2430,8 +2454,10 @@ def get_workspaces():
         for row in _workspace_routes().directory.ledgers():
             if row["id"] in ("main", "demo"):
                 continue
+            directory = _workspace_routes().directory
+            desktop = _desktop_selection()
             rows.append({"id": row["id"], "name": row["name"],
-                         "exists": _workspace_routes().directory.exists(row["root"])})
+                         "exists": desktop.available(row["id"], directory) if desktop else directory.exists(row["root"])})
     # 前端据此判断登录门是不是该出现——本地（False）完全跳过 Login，
     # 公网演示站（True）现行为不变。按请求读，不在导入/建账时固化（坑 23）。
     for row in rows:
@@ -2463,6 +2489,13 @@ def post_workspace():
         # 进程全局，不按会话隔离，切进去等于访客互相串账。
         abort(400, f"未知工作区：{wid or '（空）'}")
     resp = jsonify(current=wid)
+    desktop = _desktop_selection()
+    if desktop and wid != "demo":
+        try:
+            token = desktop.select(wid, _workspace_routes().directory)
+        except (OSError, ValueError, TimeoutError, RuntimeError):
+            return jsonify(error="Conflict", detail="无法确认目标账本，请检查账本与本机存储。"), 409
+        resp.set_cookie("incake_book", token, samesite="Lax", httponly=True)
     if wid == "demo":
 
 
@@ -2576,7 +2609,14 @@ def delete_ledger(lid):
     delete_dir = (request.args.get("delete_dir") or "").lower() in (
         "1", "true", "yes")
     try:
-        return jsonify(_workspace_routes().directory.unregister(lid, delete_dir=delete_dir))
+        receipt = _workspace_routes().directory.unregister(lid, delete_dir=delete_dir)
+        if desktop := _desktop_selection():
+            try:
+                desktop.forget(lid)
+            except (OSError, ValueError, TimeoutError):
+                # The confirmed removal stands. A stale pointer cannot open a replacement.
+                pass
+        return jsonify(receipt)
     except _workspace_routes().directory.WorkspaceError as e:
         return jsonify(error="Bad Request", detail=str(e),
                        field=getattr(e, "field", None)), 400

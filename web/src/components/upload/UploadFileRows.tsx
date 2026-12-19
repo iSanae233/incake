@@ -11,7 +11,7 @@ import { uploadGuide, uploadReadState } from './uploadLanguage'
 import type { IdentifyFile, UnknownFile, UploadChannelRow, UploadOriginal } from '../../api/types'
 import { ConfirmReplacement, RemoveOriginal, type Replacement } from './OriginalActions'
 
-import { ChannelLogo } from '../ChannelLogo'
+import { ChannelLogo } from '../ChannelIcon'
 
 import { Collapse, CollapseChevron } from '../Collapse'
 
@@ -144,10 +144,10 @@ export function ChannelRow({ month, ch, ident, pickers, onChanged }: {
             </div>
           </div>
           <div data-upload-actions className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
-            {busy && <span className="text-min text-ink-3" role="status">{t('处理中…', 'Working…')}</span>}
+            {busy && <span className="sr-only" role="status">{t('处理中…', 'Working…')}</span>}
             {ident && <span className={`text-min ${unreadable(ident) ? 'text-neg' : 'text-forest'}`}>{uploadReadState(ident.reason.code, t)}</span>}
             {!ch.uploaded && !selection && <Button type="button" size="sm" variant="outline" data-upload-new
-              disabled={busy} onClick={() => input.current?.click()}>{original ? t('替换', 'Replace') : t('选择文件', 'Choose file')}</Button>}
+              loading={busy} onClick={() => input.current?.click()}>{original ? t('替换', 'Replace') : t('选择文件', 'Choose file')}</Button>}
             {!selection && (original || (!ch.community_csv && ch.source) || ch.upload?.hint) && <UploadDetailsButton open={detail} files={Boolean(original)} toggle={() => setDetail(open => !open)} />}
           </div>
         </div>

@@ -79,6 +79,7 @@ export function MonthWorkflowIssues({
     const action = workflow.actions.find((item) => item.id === id)
     const destination = href ?? action?.href
     if (!id && !destination) return null
+    if (step === 1 && id === 'upload' && destination === action?.href) return null
     const identity = `${id ?? ''}:${destination ?? ''}`
     if (shownActions.has(identity)) return null
     shownActions.add(identity)

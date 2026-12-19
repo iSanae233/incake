@@ -10,6 +10,11 @@ def is_crypto_unit(unit: str) -> bool:
     return unit in _CRYPTO_UNITS
 
 
+def cash_amount(value: Decimal) -> Decimal:
+    ""
+    return value.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+
 def currency_amount(value: Decimal, unit: str, *, grouped=False) -> str:
     if is_crypto_unit(unit):
         return format(value.copy_abs() if not value else value, ',f' if grouped else 'f')

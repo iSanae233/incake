@@ -171,7 +171,7 @@ export function VoucherAdjustmentDialog({ reference, entryId, month, source, pro
     <DialogHeader><DialogTitle>{uiText("调整该笔凭证", "Edit journal entry")}</DialogTitle></DialogHeader>
     <div className="min-h-0 space-y-4 overflow-auto scrollbar-thin" data-voucher-body>
       {!data && !read.error && <p role="status">{uiText("正在读取这笔凭证…", "Loading entry…")}</p>}
-      {data && read.busy && <p role="status" className="m-0 text-min text-ink-3">{uiText("正在读取…", "Loading…")}</p>}
+      {data && read.busy && <p role="status" className="sr-only">{uiText("正在读取…", "Loading…")}</p>}
       {read.error && <Banner tone="warn">{read.error}<Button variant="outline" size="sm" onClick={() => { if (currentAfterReadError) setCurrent(currentAfterReadError); else read.retry() }}>{currentAfterReadError ? uiText("查看当前记录", "View current entry") : uiText("重试读取", "Retry")}</Button></Banner>}
       {discarding && <Banner tone="warn">{uiText("还有未保存的更改。", "You have unsaved changes.")}</Banner>}
       {data && <>

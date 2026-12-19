@@ -30,7 +30,8 @@ import { localDate } from '../../lib/datePeriod'
 
 import {payloadOf,instanceNeeds,validFunding,fieldLabel} from './instanceModel'
 
-export function AddAccount({ cat, st, onAdded }: {
+export function AddAccount({ cat, st, onAdded, csvName }: {
+  csvName?: string
   cat: CatalogChannel[]; st: Pick<SetupState, 'assets' | 'revision' | 'funding_accounts' | 'managed_accounts'>; onAdded: () => void
 }) {
   const { t: uiText } = useI18n()
@@ -146,7 +147,10 @@ export function AddAccount({ cat, st, onAdded }: {
     <>
       <Dialog open={open} onOpenChange={(value, event) => {
         if (!value && saving) { event.cancel(); return }
-        if (value) setOpen(true)
+        if (value) {
+          if (csvName && !manual && canRegister) other.choose(csvName)
+          setOpen(true)
+        }
         else close()
       }}>
         <DialogTrigger render={<Button size="sm" variant="secondary" />}>{uiText("添加账户", "Add account")}</DialogTrigger>
@@ -159,7 +163,7 @@ export function AddAccount({ cat, st, onAdded }: {
           <form {...enterSubmits(submit, blocked)} className="contents">
           <div className="min-h-0 min-w-0 overflow-y-auto overscroll-contain px-1 py-1 scrollbar-thin" data-add-account-body>
           {manual && capability ? <div className="grid gap-3">
-            <ManagedAccountFields value={manual} options={other.picked ? { ...capability, institutions: [other.picked] } : capability} opening
+            <ManagedAccountFields hideFormat={!!csvName} value={manual} options={other.picked ? { ...capability, institutions: [other.picked] } : capability} opening
               disabled={saving || registration.uncertain}
               onChange={value => { setManual(value); registration.clearError() }}/>
             {registration.error && <Alert tone="bad">{registration.error}</Alert>}
@@ -215,7 +219,7 @@ export function AddAccount({ cat, st, onAdded }: {
           </>}
           </div>
           <DialogFooter className="flex-row flex-wrap justify-end">
-            {manual && !registration.uncertain && <Button type="button" variant="link" disabled={saving}
+            {manual && !csvName && !registration.uncertain && <Button type="button" variant="link" disabled={saving}
               onClick={() => { other.back(); registration.clearError() }}>{uiText('返回', 'Back')}</Button>}
             <Button type="button" variant="outline" disabled={saving} onClick={close}>
               {registration.uncertain ? uiText("关闭", "Close") : uiText("取消", "Cancel")}

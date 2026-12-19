@@ -6,7 +6,7 @@ import { useI18n, type Message } from '../../i18n'
 import type { EnrichmentRow, UploadOriginal } from '../../api/types'
 import { ConfirmReplacement, RemoveOriginal, type Replacement } from './OriginalActions'
 
-import { ChannelLogo } from '../ChannelLogo'
+import { ChannelLogo } from '../ChannelIcon'
 
 import { Collapse, CollapseChevron } from '../Collapse'
 import { Button } from '../ui/button'

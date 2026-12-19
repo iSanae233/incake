@@ -1,11 +1,9 @@
 import { reportAssetGroupLabel } from '../lib/reportLanguage'
-import { cashPeriodLabel } from '../lib/ledgerLanguage'
-import { useI18n, type Translate } from "../i18n"
+import { useI18n } from "../i18n"
 import { reportsApi, dailyViewPath } from '../api/reports'
 import { chartColor } from '../lib/presentation/chartColor'
 import { cls, signed, tri } from '../lib/presentation/amount'
 import { CHART_SCHEMA } from '../api/contracts/chart'
-import type { DailyPeriod } from '../api/dailyTypes'
 import type { FeedRow } from '../api/types'
 import { OverviewNetWorthTrend } from '../components/OverviewNetWorthTrend'
 import { ReportChart } from '../components/charts/SemanticChart'
@@ -14,17 +12,16 @@ import { readPath } from '../api/readCache'
 import { ReadNotice } from '../components/ReadNotice'
 import { ActualCashNotice } from '../components/ActualCashNotice'
 import { DailyCashTotals } from '../components/DailyCashTotals'
-import { ChartBox, RESERVE } from '../components/ChartBox'
 import { Amount } from '../components/Amount'
-import { TransactionMoney } from '../components/TransactionMoney'
+import { ChannelLogo, NeutralMark } from '../components/ChannelIcon'
+import { TransactionMoney, CashMovements } from '../components/TransactionMoney'
 import { Banner } from '../components/layout/Banner'
 import { DailyPeriodControls } from '../components/DailyPeriodControls'
 import { useDailySelection } from '../hooks/useDailySelection'
 import { NegativeBalanceDetails } from '../components/NegativeBalanceDetails'
-import { busyFade, Section, SectionBody, SectionHead, SECTION_GAP } from '../components/layout/Section'
+import { Section, SectionBody, SectionHead, SECTION_GAP } from '../components/layout/Section'
 import { Badge } from '../components/ui/badge'
 import { Skeleton } from '../components/ui/skeleton'
-import { monthDates } from '../lib/datePeriod'
 import { transactionTitle } from '../lib/transactionDisplay'
 import { BASE, navigate } from '../router'
 
@@ -38,44 +35,33 @@ function toneOf(value: number) {
   return tone ? `text-${tone}` : 'text-ink'
 }
 
-function cashHeading(period: DailyPeriod, t: Translate) {
-  if (period.mode !== 'all' && period.from && period.to) {
-    const month = period.from.slice(0, 7)
-    const dates = monthDates(month)
-    if (period.from === dates.from && period.to === dates.to) {
-      const name = new Intl.DateTimeFormat('en', { month: 'long', timeZone: 'UTC' }).format(new Date(month + '-01T00:00:00Z'))
-      return { title: t(`${Number(month.slice(5))}月日常收付`, `${name} cash activity`), meta: undefined }
-    }
-  }
-  return { title: t('日常收付', 'Cash activity'), meta: cashPeriodLabel(period, t) }
-}
-
 function OverviewSkeleton() {
-  return <div className={SECTION_GAP}>
-    <div className="overview-lead">
+  return <div className="overview-lead" aria-busy>
       <div>
         <Skeleton className="h-4 w-44 max-w-full" />
         <Skeleton className="mt-2 h-14 w-72 max-w-full" />
         <Skeleton className="mt-2 h-4 w-36 max-w-full" />
       </div>
-      <ChartBox {...RESERVE.trend} maxWidth={480}>
-        <Skeleton className="h-full w-full" />
-      </ChartBox>
-    </div>
-    <DailyCashTotals />
+      <div className="space-y-1 @container">
+        <Skeleton className="h-8 w-36" />
+        <Skeleton className="overview-plot" />
+      </div>
   </div>
 }
 
 function RecentTransactions({ rows }: { rows: FeedRow[] | undefined }) {
   const { t: uiText } = useI18n()
   const spendingHref = BASE + '/spending'
-  return <Section id="ov-recent">
+  return <Section id="ov-recent" className="max-w-[46rem]">
     <SectionHead title={uiText("最近流水", "Recent transactions")}
       more={{ label: uiText('查看全部', 'View all'), href: spendingHref, onClick: () => navigate(spendingHref) }} />
     <SectionBody>
       {rows?.length ? <ul className="m-0 list-none p-0">
         {rows.map((row, index) => <li key={row.id ?? `${row.date}:${row.version}:${index}`}
-          className="grid min-h-14 grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] items-center gap-3 py-2">
+          className="grid min-h-14 grid-cols-[auto_minmax(0,1fr)_minmax(0,0.85fr)] items-center gap-3 py-2">
+          <span aria-hidden="true">{row.channel_id
+            ? <ChannelLogo id={row.channel_id} size={30}/>
+            : <NeutralMark text="" size={30}/>}</span>
           <div className="min-w-0">
             <div className="text-body font-bold [overflow-wrap:anywhere]">
               {transactionTitle(row, row.payee || row.who || '—')}
@@ -86,10 +72,12 @@ function RecentTransactions({ rows }: { rows: FeedRow[] | undefined }) {
             </div>
           </div>
           <div className="min-w-0 text-right [overflow-wrap:anywhere]">
-            <TransactionMoney value={row} fallback={
+            {row.cash_movements?.length ? <CashMovements movements={row.cash_movements} compact/>
+              : row.cash_unresolved ? <span className="text-min text-warn">{uiText('收付待核实', 'Verify cash activity')}</span>
+              : <TransactionMoney value={row} fallback={
               <Amount value={row.amt} ccy={row.ccy} format={signed} tone="cash" weight="normal"
                 overflow="scroll" scrollLabel={uiText("原币金额", "Original amount")} />
-            } />
+            } />}
           </div>
         </li>)}
       </ul> : <p className="m-0 text-sm text-ink-3">{rows ? uiText("本期暂无流水。", "No transactions for this period.") : uiText("暂时无法读取流水。", "Transactions unavailable.")}</p>}
@@ -105,48 +93,53 @@ export function OverviewPage() {
   const key = readPath(dailyViewPath(query))
   const result = useRead(key, () => reportsApi.dailyView(query))
   const s = result.data, error = result.error, busy = result.busy
-  const controls = <DailyPeriodControls state={period} period={s?.period} showPeriodLabel={false} />
+  const controls = <DailyPeriodControls state={period} period={s?.period} showPeriodLabel={false} showThrough={false}>
+    {s && <span className="text-min text-ink-3">{s.currency}</span>}
+  </DailyPeriodControls>
+  const title = uiText('日常收支', 'Income and spending')
   if (!s) return <div className={`overview-page ${SECTION_GAP}`}>
-    {error ? <ReadNotice error={result.failure ?? error} retry={result.retry} /> : <OverviewSkeleton />}
     {controls}
+    {error ? <ReadNotice error={result.failure ?? error} retry={result.retry} /> : <>
+      <OverviewSkeleton />
+      <Section><SectionHead title={title}/><SectionBody><DailyCashTotals /></SectionBody></Section>
+    </>}
   </div>
 
   const flow = s.flow, stock = s.stock
   const { nonnegative: recon, bal_errs: balanceErrors } = s.diagnostics
-  const cash = cashHeading(s.period, uiText)
   return <div className={`overview-page ${SECTION_GAP}`} data-daily-ready={!busy && !error}
     data-daily-mode={s.period.mode} data-daily-revision={s.source.revision}
     data-daily-from={s.period.from ?? undefined} data-daily-to={s.period.to ?? undefined}>
-    <div className={`${SECTION_GAP} ${busyFade(busy)}`} aria-busy={busy}>
+    {controls}
+    <div className={SECTION_GAP} aria-busy={busy}>
       <Section id="ov-hero" className="overview-lead">
         <div className="min-w-0 self-center">
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <h1 tabIndex={-1} className="m-0 text-body font-bold">{uiText("账面净资产", "Book net worth")} <span className="ml-1 text-min font-normal text-ink-3">{s.currency}</span></h1>
+            <h1 tabIndex={-1} className="m-0 text-body font-bold">{uiText("账面净资产", "Book net worth")}</h1>
             {stock.as_of && <span className="text-min text-ink-3">{uiText("截至", "As of")} <time dateTime={stock.as_of}>{stock.as_of}</time></span>}
           </div>
           <div className="mt-2" data-overview-balance>
             <Amount value={stock.net} size="hero" align="none" tone="none" overflow="scroll" scrollLabel={uiText("账面净资产", "Book net worth")} />
           </div>
           <div className="mt-2 flex min-w-0 flex-wrap items-baseline gap-x-1 text-sm text-ink-3">
-            <span>{uiText("本期账面变动", "Change in book value")}</span>
+            <span>{uiText("账面变动", "Change in book value")}</span>
             <span className="min-w-0 max-w-full"><Amount value={stock.change} format={signed} tone="signed" align="none"
-              overflow="scroll" scrollLabel={uiText("本期账面变动", "Change in book value")} /></span>
+              overflow="scroll" scrollLabel={uiText("账面变动", "Change in book value")} /></span>
           </div>
         </div>
         <OverviewNetWorthTrend key={key} book={s.trend} from={s.period.from} to={s.period.to} currency={s.currency} />
       </Section>
-      {controls}
       <ReadNotice error={result.failure ?? error} retained retry={result.retry} />
-      <Section id="ov-pulse" className="overview-cash">
-        <SectionHead title={cash.title} meta={<>{cash.meta && <span className="mr-2">{cash.meta}</span>}{s.currency}</>} />
-        <DailyCashTotals totals={flow} />
+      <Section id="ov-pulse">
+        <SectionHead title={title} />
+        <SectionBody><DailyCashTotals totals={flow} /></SectionBody>
         <ActualCashNotice flow={flow} />
       </Section>
       <RecentTransactions rows={s.transactions?.rows} />
       <Section id="ov-pools">
         <SectionHead title={uiText("资产分布", "Asset allocation")} meta={stock.debt !== null ? uiText(`资产负债率 ${NF.format(stock.debt)}%`, `Debt-to-assets ratio ${NF.format(stock.debt)}%`) : undefined} />
         <SectionBody>{stock.status === 'unavailable' ? <p className="text-sm text-ink-3">{uiText("当日余额尚未核实。", "Balance unverified for this date.")}</p>
-          : stock.pools === null ? <p className="text-sm text-ink-3">{uiText("当日资产估值不可用。", "Asset values unavailable for this date.")}</p>
+          : stock.pools === null ? <p className="text-sm text-ink-3">{uiText("暂时无法显示资产分布。", "Asset allocation unavailable.")}</p>
           : stock.pools.length === 0 ? <p className="m-0 text-sm text-ink-3">{uiText("暂无资产。", "No assets.")}</p> : <>
             {stock.pools.every(pool => pool.share !== null && pool.share >= 0 && pool.share <= 100) &&
             <div aria-hidden="true" className="flex h-2 w-full overflow-hidden rounded-pill bg-bg-neutral">
@@ -170,7 +163,7 @@ export function OverviewPage() {
           <details className="mt-3 text-min text-ink-3" id="ov-remeasurement">
             <summary className="cursor-pointer">{uiText("未入账的估值变动", "Unposted valuation changes")}</summary>
             <p className="m-0 mt-2">
-              <Amount value={stock.check} ccy={s.currency} size="min" tone="none" align="none" />
+              <Amount value={stock.check} unit={s.currency} size="min" tone="none" align="none" />
             </p>
           </details>
         )}
@@ -191,8 +184,8 @@ export function OverviewPage() {
         </Section>
       )}
       <Section id="ov-sankey">
-        <SectionHead title={uiText("资金流", "Flow of funds")} meta={cashPeriodLabel(s.period, uiText)} />
-        <SectionBody><ReportChart key={key} chart={flow.sankey} label={uiText("资金流", "Flow of funds")} /></SectionBody>
+        <SectionHead title={uiText("资金流", "Flow of funds")} />
+        <SectionBody><ReportChart key={key} chart={flow.sankey} axisUnit={s.currency} label={uiText("资金流", "Flow of funds")} /></SectionBody>
       </Section>
     </div>
   </div>

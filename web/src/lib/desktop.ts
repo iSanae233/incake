@@ -1,4 +1,6 @@
 type DeviceAppearanceBridge = (value?: { locale: 'zh-CN' | 'en'; theme: 'light' | 'dark' }) => Promise<unknown>
+export type UpdateAction = 'status' | 'auto' | 'enable' | 'disable' | 'check' | 'open'
+export type UpdateState = { version: string; latest?: string | null; automatic: boolean; failed: boolean }
 
 type PickSaveResult =
   | { ok: true; path: string }
@@ -7,6 +9,8 @@ type PickSaveResult =
 interface PywebviewBridge {
   api?: {
     appearance_preferences?: DeviceAppearanceBridge
+    channel_icons?: (action: 'read' | 'install' | 'remove', value?: unknown) => Promise<Record<string, string> | null>
+    app_updates?: (action: UpdateAction) => Promise<UpdateState | null>
     save_manual_template?: (lang: 'zh' | 'en') => Promise<'saved' | 'cancelled' | 'exists' | 'unavailable' | 'error'>
     pick_save_path?: (suggested?: string, directory?: string)
       => Promise<PickSaveResult> | PickSaveResult

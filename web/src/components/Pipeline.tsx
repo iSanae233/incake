@@ -8,20 +8,18 @@ export { monthStepHref, monthViewForStage, parseView, STEP_PARAM, type MonthView
 export function Pipeline({
   steps,
   view,
-  onPick,
-  compact = false
+  onPick
 }: {
   steps: MonthWorkflow['steps']
   view: MonthView
   onPick: (step: MonthView, href: string) => void
-  compact?: boolean
 }) {
   const { t: uiText } = useI18n()
   return (
     <nav aria-label={uiText("月度处理任务", "Month-end tasks")} className="grid w-full min-w-0 grid-cols-3 gap-2">
       {steps.map((step) => {
         const shown = step.step === view
-        const style = `flex min-w-0 items-center justify-center rounded-input px-2 text-center text-sm leading-notes ${compact ? 'min-h-9' : 'min-h-10'} ${
+        const style = `flex min-w-0 items-center justify-center rounded-input px-2 text-center text-sm leading-notes min-h-10 ${
           shown ? 'bg-bg-neutral font-bold text-forest' : 'text-ink-2 hover:bg-bg-neutral'}`
         return step.viewable ? (
           <a
@@ -40,7 +38,7 @@ export function Pipeline({
               )
                 return
               event.preventDefault()
-              onPick(step.step, step.href)
+              if (!shown) onPick(step.step, step.href)
             }}
           >
             {monthStepLabel(step.step, step.label, uiText)}

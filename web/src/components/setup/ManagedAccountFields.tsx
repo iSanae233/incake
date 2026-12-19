@@ -4,7 +4,7 @@ import { StatementFormats } from './StatementFormats'
 import type { ManagedInstitution } from '../../api/accountRegistration'
 import { registerAccount } from '../../api/accountRegistration'
 import { ApiError } from '../../api/errors'
-import { readContext } from '../../api/readCache'
+import { readContext, savedView, saveView } from '../../api/readCache'
 import { useI18n } from '../../i18n'
 import { localDate } from '../../lib/datePeriod'
 import { DateInput } from '../DateInput'
@@ -47,7 +47,8 @@ export function managedReady(value: ManagedValues, options: Capabilities | undef
     options.currencies.includes(value.currency) && value.name.trim() && value.start_date)
 }
 
-export function ManagedAccountFields({ value, options, disabled, onChange, opening = false, error, minDate }: {
+export function ManagedAccountFields({ value, options, disabled, onChange, opening = false, error, minDate, hideFormat }: {
+  hideFormat?: boolean
   value: ManagedValues
   options: Capabilities
   disabled: boolean
@@ -102,7 +103,7 @@ export function ManagedAccountFields({ value, options, disabled, onChange, openi
           onChange={start_date => update({ start_date })}/>
       </Field>
     </div>
-    {value.product && <div className="flex min-w-0 flex-wrap items-center gap-2" data-registration-format>
+    {value.product && !hideFormat && <div className="flex min-w-0 flex-wrap items-center gap-2" data-registration-format>
       <div className="min-w-0 flex-1 basis-36">
         <span className="block text-min text-ink-3">{t('账单格式', 'Statement format')}</span>
         <span className="block wrap-anywhere text-sm">{method
@@ -126,7 +127,7 @@ export function ManagedAccountFields({ value, options, disabled, onChange, openi
 }
 
 type Request = AccountRegistration | OpeningRegistration
-export function useRegistration(onSaved: () => void) {
+export function useRegistration(onSaved: () => void, recoveryKey?: string) {
   const { t } = useI18n()
   const context = useRef(readContext()).current
   const active = useRef(false)
@@ -135,10 +136,14 @@ export function useRegistration(onSaved: () => void) {
     return () => { active.current = false }
   }, [])
   const current = () => active.current && context === readContext()
-  const pending = useRef<Request | null>(null)
+  const pending = useRef<Request | null>(recoveryKey ? savedView<Request | null>(recoveryKey, null) : null)
+  const remember = (request: Request | null) => {
+    pending.current = request
+    if (recoveryKey) saveView(recoveryKey, request)
+  }
   const running = useRef(false)
   const [busy, setBusy] = useState(false)
-  const [uncertain, setUncertain] = useState(false)
+  const [uncertain, setUncertain] = useState(Boolean(pending.current))
   const [error, setError] = useState('')
   const submit = async (input: Omit<AccountRegistration, 'request_id'> | Omit<OpeningRegistration, 'request_id'>) => {
     if (running.current || !current()) return
@@ -146,18 +151,18 @@ export function useRegistration(onSaved: () => void) {
     setBusy(true)
     setError('')
     const request = pending.current ?? { ...input, request_id: crypto.randomUUID() }
-    pending.current = request
+    remember(request)
     try {
       const saved = await registerAccount(request)
       if (!current()) return
-      pending.current = null
+      remember(null)
       setUncertain(false)
       onSaved()
       return saved
     } catch (reason) {
       if (!current()) return
       if (reason instanceof ApiError && reason.status >= 400 && reason.status < 500) {
-        pending.current = null
+        remember(null)
         setUncertain(false)
         setError(reason.detail)
       } else {

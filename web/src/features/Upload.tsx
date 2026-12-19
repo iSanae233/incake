@@ -3,6 +3,7 @@ import {useUploadData} from '../hooks/upload/useUploadData'
 import {ChannelRow,UnknownFileRow} from '../components/upload/UploadFileRows'
 import { ManagedSources } from '../components/upload/ManagedSources'
 import { CommunityImport } from '../components/upload/CommunityImport'
+import { CsvAccount } from '../components/setup/CsvAccount'
 import { StatementFormats } from '../components/setup/StatementFormats'
 import {IdentifyRow,EnrichHead} from '../components/upload/UploadIdentifyRows'
 import {EnrichRow} from '../components/upload/UploadEnrichment'
@@ -12,7 +13,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import type { IdentifyFile } from '../api/types'
 import { PaymentReconciliationIssues, paymentDisplayedDetails } from '../components/PaymentReconciliationIssues'
 import { useI18n } from '../i18n'
-import { ChannelLogo } from '../components/ChannelLogo'
+import { ChannelLogo } from '../components/ChannelIcon'
 import { uploadGuide, uploadName } from '../components/upload/uploadLanguage'
 import type { ExtractionSource, SourceDirectory } from '../api/sourceTypes'
 import { MonthSourceStatus, recognitionStatus, type MonthSourceControls } from '../components/MonthSources'
@@ -214,7 +215,7 @@ export function UploadPage({
     <div ref={uploadRoot} className={SECTION_GAP}>
       <Section id="up-files">
         <SectionHead title={billStatus} meta={embedded ? recognition.join(t('，', ', ')) : month}>
-          {st.managed_sources && !closed && <StatementFormats key={month} mode="manage" initial="csv"
+          {st.managed_sources && !closed && <StatementFormats key={month} mode="manage" createAccount={CsvAccount} initial="csv"
             label={t('导入 CSV', 'Import CSV')} returnMonth={month} disabled={methodsLocked} onChanged={touched}/>}
           {configureSourceAccount && <Button type="button" size="sm" variant="outline" onClick={configureSourceAccount}>
             {t('管理账户', 'Manage accounts')}

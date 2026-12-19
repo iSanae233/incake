@@ -266,8 +266,8 @@ function NewEntryDialog({ open, onOpenChange, onDone, onPosted }: {
       .then((r) => {
         if (ledger !== readContext()) return
         clearAttempt()
-        toast.add({ type: 'success', timeout: TOAST_SHORT, title: '记好了',
-                    description: `${p.date} 已入账，金额 ${formatSourceAmount(p.amount, p.currency)} ${p.currency}。` })
+        toast.add({ type: 'success', timeout: TOAST_SHORT, title: uiText('记好了', 'Entry saved'),
+                    description: `${p.date}　${formatSourceAmount(p.amount, p.currency)} ${p.currency}` })
         const c = closedMonths(r)
         if (c) setDone(c)
         else {
@@ -307,7 +307,7 @@ function NewEntryDialog({ open, onOpenChange, onDone, onPosted }: {
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!busy) onOpenChange(v) }}>
-      <DialogContent className={isDouble ? 'sm:max-w-2xl' : 'sm:max-w-lg'}>
+      <DialogContent showCloseButton={!busy} className={isDouble ? 'sm:max-w-2xl' : 'sm:max-w-lg'}>
         <DialogHeader>
           <DialogTitle>{uiText("记一笔", "Add transaction")}</DialogTitle>
           {intoClosed && <DialogDescription>{uiText("本月已结账。", "This month is closed.")}</DialogDescription>}
@@ -361,7 +361,7 @@ function NewEntryDialog({ open, onOpenChange, onDone, onPosted }: {
         {!done && (
           <DialogFooter>
             <Button variant="outline" disabled={busy}
-                    onClick={() => onOpenChange(false)}>{pending ? uiText('稍后核对', 'Check later') : uiText("再想想", "Cancel")}</Button>
+                    onClick={() => onOpenChange(false)}>{pending ? uiText('稍后核对', 'Check later') : uiText("取消", "Cancel")}</Button>
             {changedReceipt ? <Button type="button" onClick={() => {
               rememberAttempt(null); setPending(null); onOpenChange(false); onDone()
             }}>{uiText('返回流水核对', 'Review transactions')}</Button> :

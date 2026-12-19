@@ -17,7 +17,8 @@ import { Input } from '../ui/input'
 import { enterSubmits, formErrorAttrs, useScrollToFirstError } from '../../lib/form'
 import { focusNavigationAnchor } from '../../lib/scroll'
 import { SetupAlert } from './SetupFeedback'
-import { toastUnexpectedFailure } from '../../lib/toast'
+import { DisclosureRow } from '../Collapse'
+import { readContext } from '../../api/readCache'
 
 import {payloadOf,instanceNeeds,validFunding,fieldLabel} from './instanceModel'
 const ALL_ROWS = '*'
@@ -29,8 +30,11 @@ function hashChannel(): string | null {
   catch { return null }
 }
 
-export function InstanceFields({ cat, st, accountNames, onSaved, anchorReady = true }: {
-  cat: CatalogChannel[]; st: Pick<SetupState, 'accounts' | 'assets' | 'funding_accounts' | 'wallet_funding'>
+export function InstanceFields({ cat, st, accountNames, onSaved, anchorReady = true, accountId, embedded, disabled }: {
+  accountId?: string
+  embedded: Set<string>
+  disabled?: boolean
+  cat: CatalogChannel[]; st: Pick<SetupState, 'revision' | 'accounts' | 'assets' | 'funding_accounts' | 'wallet_funding'>
   accountNames: Record<string, string>
   onSaved: () => void
   anchorReady?: boolean
@@ -45,16 +49,25 @@ export function InstanceFields({ cat, st, accountNames, onSaved, anchorReady = t
   const [error, setError] = useState<{ row: string; detail: string } | null>(null)
   const errorBody = useScrollToFirstError(error)
   const targetRow = useRef<HTMLDivElement>(null)
-  const targetForm = useRef<HTMLFormElement>(null)
 
   const keyOf = (a: SelectedAsset) =>
     a.account_id || [a.channel, a.slot ?? '', a.tail ?? ''].join('|')
 
-  const rows = st.assets
+  const eligible = st.assets
     .map((a) => { const c = cat.find(x => x.id === a.channel); return { a, c: c ? { ...c, needs: instanceNeeds(c).filter(f => !st.wallet_funding || f.key !== 'funding_account_id') } : undefined } })
     .filter((r) => (r.c?.needs ?? []).length > 0)
 
+  const rows = eligible.filter(({ a }) => accountId ? a.account_id === accountId : !a.account_id || !embedded.has(a.account_id))
+  const [initial, setInitial] = useState<Record<string, string>>({})
+  const snapshot = (a: SelectedAsset) => JSON.stringify(payloadOf(a))
+  const changed = (a: SelectedAsset) => {
+    const key = keyOf(a)
+    return key in edit && key in initial && initial[key] !== snapshot(a)
+  }
   const setField = (k: string, field: string, v: string) => {
+    const row = rows.find(({ a }) => keyOf(a) === k)
+    if (!row) return
+    if (!(k in edit)) setInitial(prev => ({ ...prev, [k]: snapshot(row.a) }))
     setError(current => current?.row === k || current?.row === ALL_ROWS ? null : current)
     setEdit((d) => ({ ...d, [k]: { ...(d[k] ?? {}), [field]: v, ...(field === 'funding_account_id' ? { funding_sub_account: '' } : {}) } }))
   }
@@ -72,17 +85,18 @@ export function InstanceFields({ cat, st, accountNames, onSaved, anchorReady = t
     }
   }, [])
 
-  const targets = target ? rows.filter(row => row.a.account_id === target || row.a.channel === target) : []
-  const first = targets.length === 1 ? targets[0] : undefined
+  const targets = target ? eligible.filter(row => row.a.account_id === target || row.a.channel === target) : []
+  const first = targets.length === 1 && targets[0] && rows.includes(targets[0]) ? targets[0] : undefined
   useEffect(() => {
     if (!requested.current || !target || !anchorReady) return
-    const secret = first?.c?.needs.find(need => need.secret)
-    if (first && secret && !(secret.key in (edit[keyOf(first.a)] ?? {}))) {
+    if (!first || targetRow.current?.closest('[hidden], [inert]')) return
+    const secret = first.c?.needs.find(need => need.secret)
+    if (secret && !(secret.key in (edit[keyOf(first.a)] ?? {}))) {
       setField(keyOf(first.a), secret.key, '')
       return
     }
     requested.current = false
-    focusNavigationAnchor(first ? targetRow.current : targetForm.current)
+    focusNavigationAnchor(targetRow.current)
   })
 
   if (!rows.length) return null
@@ -91,10 +105,11 @@ export function InstanceFields({ cat, st, accountNames, onSaved, anchorReady = t
     if (!patch || !('funding_account_id' in patch || 'funding_sub_account' in patch)) return true
     return validFunding(st.funding_accounts, patch.funding_account_id ?? a.funding_account_id ?? '', patch.funding_sub_account ?? a.funding_sub_account ?? '')
   }
-  const invalidFunding = st.assets.some(asset => !fundingReady(asset))
+  const invalidFunding = rows.some(({ a }) => !fundingReady(a) || changed(a))
 
   const save = (only?: string) => {
-    if (saving.current) return
+    if (saving.current || disabled || !st.revision) return
+    const context = readContext()
     saving.current = true
     const mark = only ?? ALL_ROWS
     setError(null)
@@ -105,8 +120,9 @@ export function InstanceFields({ cat, st, accountNames, onSaved, anchorReady = t
       const patch = only === undefined || only === k ? edit[k] ?? {} : {}
       return { ...payloadOf(a), ...patch }
     })
-    accountsApi.putSetup(assets, { createAccounts: false })
+    accountsApi.putSetup(assets, { createAccounts: false }, st.revision)
       .then(() => {
+        if (context !== readContext()) return
         setSaved(mark)
         setEdit((d) => {
           if (only === undefined) return {}
@@ -117,7 +133,10 @@ export function InstanceFields({ cat, st, accountNames, onSaved, anchorReady = t
         setDestination({ target: null })
         onSaved()
       })
-      .catch(error => { setError({ row: mark, detail: publicErrorMessage(error, '没保存上，请重试。') }); toastUnexpectedFailure(error, '没保存上') })
+      .catch(error => {
+        if (context === readContext()) setError({ row: mark, detail: publicErrorMessage(error,
+          uiText('请刷新后核对保存结果。', 'Refresh to verify your changes.')) })
+      })
       .finally(() => { saving.current = false; setBusy(null) })
   }
 
@@ -127,13 +146,13 @@ export function InstanceFields({ cat, st, accountNames, onSaved, anchorReady = t
       || ((c.needs ?? []).find((n) => n.key === f)?.optional === true
           && String(a[f] ?? '').trim() !== ''))
 
-  const allReady = rows.some(({a, c}) => rowReady(keyOf(a), a, c!))
+  const allReady = !disabled && !!st.revision && rows.some(({a, c}) => rowReady(keyOf(a), a, c!))
   return (
-    <Section id="setup-fields">
-      <SectionHead title={uiText("账单账户信息", "Statement account details")} />
-      <SectionBody>
+    <Section>
+      {!accountId && <SectionHead title={uiText("账单资料", "Statement settings")} />}
+      <SectionBody className={accountId ? 'mt-0' : undefined}>
       <div ref={errorBody}>
-      <form ref={targetForm} tabIndex={-1} {...enterSubmits(() => save(), busy !== null || !allReady || invalidFunding)}
+      <form {...enterSubmits(() => save(accountId), busy !== null || !allReady || invalidFunding)}
             className="flex flex-col gap-4 outline-none focus-visible:ring-3 focus-visible:ring-bright">
         {rows.map(({ a, c }) => {
           const k = keyOf(a)
@@ -141,13 +160,13 @@ export function InstanceFields({ cat, st, accountNames, onSaved, anchorReady = t
           const open = k in edit
           const fieldNotes = (c!.needs ?? []).filter(field => field.hint)
           return (
-            <div key={k} data-field-row data-channel={a.channel}
+            <div key={k} data-field-row data-channel={a.channel} data-account-dirty={rowReady(k, a, c!) || undefined}
                  ref={anchor ? targetRow : undefined}
                  tabIndex={anchor ? -1 : undefined}
                  id={anchor ? `field-${target}` : undefined}
                  className="flex min-w-0 flex-col gap-3 rounded-input outline-none focus-visible:ring-3 focus-visible:ring-bright">
-              <h3 className="m-0 text-sm font-bold [overflow-wrap:anywhere]">{a.display_name || a.label}</h3>
-              <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+              <h3 className="m-0 text-sm font-bold [overflow-wrap:anywhere]">{accountId ? uiText('账单资料', 'Statement settings') : a.display_name || a.label}</h3>
+              <div className="grid min-w-0 max-w-xl grid-cols-1 gap-3 sm:grid-cols-2">
               {(c!.needs ?? []).map((n) => {
 
                 const configured = Boolean(a.secrets?.[n.key])
@@ -158,7 +177,7 @@ export function InstanceFields({ cat, st, accountNames, onSaved, anchorReady = t
                 return (
                   <label key={`${k}-${n.key}`} className="flex flex-col gap-1.5">
                     <span className="text-min text-ink-3">
-                      {n.key === 'tail' ? uiText(fieldLabel(n), 'Last four card digits')
+                      {n.key.endsWith('tail') ? uiText(fieldLabel(n), 'Last four digits' + (n.optional ? ' (optional)' : ''))
                           : n.key === 'pdf_password' ? uiText(fieldLabel(n), 'PDF opening password') : fieldLabel(n)}
                     </span>
                     {locked ? (
@@ -166,7 +185,7 @@ export function InstanceFields({ cat, st, accountNames, onSaved, anchorReady = t
                         <span className="text-sm text-ink-2">
                           {uiText("已保存账单密码", "Statement password saved")}
                         </span>
-                        <Button size="sm" variant="secondary"
+                        <Button type="button" size="sm" variant="secondary"
                                 onClick={() => setField(k, n.key, '')}>
                           {uiText("添加另一个密码", "Add another password")}
                         </Button>
@@ -184,7 +203,7 @@ export function InstanceFields({ cat, st, accountNames, onSaved, anchorReady = t
                           <SecretInput disabled={busy !== null} value={cur} placeholder={n.placeholder ?? ''}
                                        onChange={(v) => setField(k, n.key, v)} />
                         ) : (
-                          <Input autoComplete="off" disabled={busy !== null}
+                          <Input autoComplete="off" className={n.key.endsWith('tail') ? 'max-w-40' : undefined} disabled={busy !== null}
                                  placeholder={n.placeholder ?? ''}
                                  value={cur}
                                  onChange={(e) => setField(k, n.key, e.target.value)} />
@@ -195,27 +214,33 @@ export function InstanceFields({ cat, st, accountNames, onSaved, anchorReady = t
                 )
               })}
               </div>
-              {fieldNotes.length > 0 && <details>
-                <summary className="w-fit cursor-pointer rounded-input text-sm text-ink-2 focus-visible:ring-3 focus-visible:ring-bright">{uiText("填写说明", "Instructions")}</summary>
+              {fieldNotes.length > 0 && <DisclosureRow compact title={uiText("填写说明", "Instructions")}>
                 <dl className="mt-2 mb-0 grid gap-x-4 gap-y-1 whitespace-pre-wrap text-min text-ink-3 sm:grid-cols-[auto_1fr]">
                   {fieldNotes.map(field => <div key={field.key} className="contents">
                     <dt className="font-bold">{fieldLabel(field)}</dt><dd className="m-0">{field.hint}</dd>
                   </div>)}
                 </dl>
-              </details>}
+              </DisclosureRow>}
+              {changed(a) && <p role="alert" className="m-0 text-sm text-warn">
+                {uiText('账户资料已更改，请取消修改后重新填写。', 'Account details changed. Cancel this edit and enter the details again.')}
+              </p>}
               {error?.row === k && <div {...formErrorAttrs}><SetupAlert tone="bad">{error.detail}</SetupAlert></div>}
               {open && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button type="button" size="sm" variant="outline" disabled={!rowReady(k, a, c!) || busy !== null || !fundingReady(a)}
+                  <Button type="button" size="sm" variant="outline" disabled={disabled || !st.revision || changed(a) || !rowReady(k, a, c!) || busy !== null || !fundingReady(a)}
                           loading={busy === k} onClick={() => save(k)}>
                     {uiText("保存", "Save")}
                   </Button>
-                  <Button size="sm" variant="outline" disabled={busy !== null}
-                          onClick={() => setEdit((d) => {
-                            const next = { ...d }
-                            delete next[k]
-                            return next
-                          })}>
+                  <Button type="button" size="sm" variant="outline" disabled={busy !== null}
+                          onClick={() => {
+                            setError(null)
+                            setSaved(null)
+                            setEdit((d) => {
+                              const next = { ...d }
+                              delete next[k]
+                              return next
+                            })
+                          }}>
                     {uiText("取消", "Cancel")}
                   </Button>
                 </div>
@@ -225,13 +250,13 @@ export function InstanceFields({ cat, st, accountNames, onSaved, anchorReady = t
           )
         })}
         {error?.row === ALL_ROWS && <div {...formErrorAttrs}><SetupAlert tone="bad">{error.detail}</SetupAlert></div>}
-        <div className="flex flex-wrap items-center gap-3">
+        {!accountId && <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={!allReady || busy !== null || invalidFunding}
                   loading={busy === ALL_ROWS}>
             {uiText("保存全部", "Save all")}
           </Button>
           {saved === ALL_ROWS && <Badge variant="ok">{uiText("已保存", "Saved")}</Badge>}
-        </div>
+        </div>}
       </form>
       </div>
       </SectionBody>

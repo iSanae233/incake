@@ -23,12 +23,13 @@ function issueKey(item: MonthReviewIssue) {
     item.input ? null : item.detail])
 }
 
-export function MonthReviewIssues({ month, items, blockers, error, loading, locked, rateScope, rateActive, settled, requestedIssues = '', onReload, onRetryIssues, onNavigate, onRegister, onClearIssue }: {
+export function MonthReviewIssues({ month, items, blockers, error, loading, initialLoad = true, locked, rateScope, rateActive, settled, requestedIssues = '', onReload, onRetryIssues, onNavigate, onRegister, onClearIssue }: {
   month: string
   items: MonthReviewIssue[]
   blockers?: ReactNode
   error: string | null
   loading: boolean
+  initialLoad?: boolean
   locked: boolean
   rateScope?: string
   rateActive?: boolean
@@ -209,7 +210,7 @@ export function MonthReviewIssues({ month, items, blockers, error, loading, lock
     }
   }
   if (!visibleItems.length && !positionSaved && !checkingPosition && !blockers && !error && !editing && !ids.size) {
-    return loading ? <CakeWait compact label={uiText("正在读取本月待办…", "Loading tasks…")} /> : null
+    return loading && initialLoad ? <CakeWait compact label={uiText("正在读取本月待办…", "Loading tasks…")} /> : null
   }
   return (
     <section id="month-review-issues" ref={section} tabIndex={-1} aria-label={uiText("月结待办", "Tasks before closing")} aria-busy={loading || busy}

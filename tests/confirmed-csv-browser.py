@@ -77,13 +77,20 @@ def exercise(root, ui, output):
 
             def submit(name, label, raw, setup=False):
                 open_format(name, setup)
+                dialog.locator('[data-csv-example]').wait_for()
+                with page.expect_file_chooser() as picker:
+                    button('选择文件','Choose file').click()
+                picker.value.set_files(dict(name='example.csv', mimeType='text/csv', buffer=raw))
                 dialog.get_by_role('combobox', name='Target account' if en else '目标账户').click()
                 page.get_by_role('option', name=label).click()
-                dialog.locator('input[type=file]:visible').set_input_files(
-                    dict(name='example.csv', mimeType='text/csv', buffer=raw))
-                button('预览', 'Preview').click()
+                with page.expect_response(lambda r: r.url.endswith('/import-preview')) as preview:
+                    button('预览', 'Preview').click()
                 save = button('确认导入', 'Confirm import')
                 save.wait_for()
+                if preview.value.json().get('format_conflicts'):
+                    assert save.is_disabled()
+                    dialog.locator('[data-format-conflicts]').get_by_role('checkbox').click()
+                assert save.is_enabled()
                 assert dialog.evaluate('d => d.scrollWidth <= d.clientWidth')
                 page.screenshot(path=output/f'{lang}-confirm.png')
                 with page.expect_response(lambda r: r.url.endswith('/import-confirm')) as reply:

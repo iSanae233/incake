@@ -507,8 +507,18 @@ class DesktopApi(SaveDialogApi):
     def __init__(self, home):
         super().__init__()
         from core.composition.device_appearance import DeviceAppearance
+        from core.composition.app_updates import UpdateCheck
 
+        from core.composition.device_icons import DeviceIcons
+        self._icons = DeviceIcons(home)
         self._appearance = DeviceAppearance(home)
+        self._updates = UpdateCheck(home, Path(__file__).resolve().parents[2])
+
+    def channel_icons(self, action, value=None):
+        return self._icons.call(action, value)
+
+    def app_updates(self, action):
+        return self._updates.call(action)
 
     def save_manual_template(self, language):
         """Write only the bundled blank template, exclusively to a native user selection."""

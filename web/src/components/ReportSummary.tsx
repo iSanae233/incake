@@ -21,7 +21,7 @@ export function ReportSummary({ id, title, rows, columns, currency, range, onDri
     rows.map(row => structure.ancestors(row).length))
   const linkedColumns = new Set(columns.filter(column => rows.some(row => row.drilldowns?.[column.key]?.enabled)).map(column => column.key))
   return <Section id={id}>
-    <SectionHead title={title} meta={currency}><span className="inline-flex min-h-9 max-w-full items-center">{outline.controls}</span></SectionHead>
+    <SectionHead title={title} meta={<span className="sr-only">{currency}</span>}><span className="inline-flex min-h-9 max-w-full items-center">{outline.controls}</span></SectionHead>
     <SectionBody>
       <Table density="reading" scrollLabel={title}>
         <TableHeader><TableRow>

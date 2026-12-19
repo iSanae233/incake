@@ -1,7 +1,16 @@
 name: Verify XPC isolation, CSV trials and Apple Silicon upgrade
 on:
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Candidate version without v
+        required: true
+        type: string
   push:
-    branches: [verify/csv-beta-4]
+    branches: ['verify/v*']
+env:
+  CANDIDATE_INPUT: ${{ inputs.candidate }}
+  PYTHONDONTWRITEBYTECODE: '1'
 permissions:
   contents: read
 jobs:
@@ -52,10 +61,11 @@ jobs:
               assert test("batch-"+str(k), names) == len(names)
           with ThreadPoolExecutor(4) as pool:
               list(pool.map(verify, range(4)))
-          test("other", ["-k", "not trial_and_closing", "tests/test_csv_service.py", "tests/test_macos_upgrade.py", "tests/test_csv_trials.py",
+          test("other", ["-k", "not trial_and_closing", "tests/test_confirmed_csv.py", "tests/test_csv_service.py", "tests/test_macos_upgrade.py", "tests/test_csv_trials.py",
                          "tests/test_csv_closing.py", "tests/test_statement_formats_http.py", "tests/test_format_store.py"])
           PY
   reader:
+    needs: verify
     runs-on: macos-26-intel
     timeout-minutes: 40
     steps:
@@ -71,32 +81,15 @@ jobs:
           test "$(uname -m)" = x86_64
           mkdir intel-diagnostic
           git archive "$GITHUB_SHA" | tar -x -C intel-diagnostic
-      - name: Compile the pinned offline module
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: checked-wasm-${{ github.sha }}
+          path: intel-diagnostic/packaging/csv_wasm
+      - name: Prepare the same verified portable module for Intel
         working-directory: intel-diagnostic
         run: |
-          rustup toolchain install 1.90.0 --profile minimal --target wasm32-unknown-unknown
-          RUSTUP_TOOLCHAIN=1.90.0 python3 -ISB packaging/csv_wasm/build.py
-      - name: Check the Intel test pin and prepare the diagnostic service
-        working-directory: intel-diagnostic
-        run: |
-          set -eu
-          python3 -ISB - <<'PY'
-          from hashlib import sha256
-          from pathlib import Path
-          import platform
-          import sys
-          # Rust 1.90 produces a different function order on Intel. This copy
-          # is never packaged. Keep the arm64 host and release pin untouched.
-          assert platform.machine() == 'x86_64' and sys.platform == 'darwin'
-          assert Path.cwd().name == 'intel-diagnostic'
-          arm = 'e4c34a5349f0d31042a8c16c76349c49d86a9cff1c4173627dba1a04e0832ca4'
-          intel = '8e7a405891654ac700acfd2c3c79e5c99c4127d25e1aa98f5aabc61d71113a4c'
-          assert sha256(Path('packaging/csv_wasm/reader.wasm').read_bytes()).hexdigest() == intel
-          host = Path('core/adapters/csv_service.py')
-          source = host.read_text()
-          assert source.count(arm) == 1
-          host.write_text(source.replace(arm, intel))
-          PY
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
           python3 -ISB tools/prepare_csv_xpc.py
       - name: Exercise the signed handshake before sending a request
         working-directory: intel-diagnostic
@@ -136,6 +129,12 @@ jobs:
         run: |
           rustup toolchain install 1.90.0 --profile minimal --target wasm32-unknown-unknown
           RUSTUP_TOOLCHAIN=1.90.0 python3 -ISB packaging/csv_wasm/build.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: checked-wasm-${{ github.sha }}
+          path: packaging/csv_wasm/reader.wasm
+          if-no-files-found: error
+          retention-days: 1
       - name: Prepare the native Apple Silicon service from this commit
         id: native
         run: |
@@ -192,29 +191,28 @@ jobs:
               assert test("batch-"+str(k), names) == len(names)
           with ThreadPoolExecutor(4) as pool:
               list(pool.map(verify, range(4)))
-          test("other", ["-k", "not trial_and_closing", "tests/test_csv_service.py", "tests/test_macos_upgrade.py", "tests/test_csv_trials.py",
+          test("other", ["-k", "not trial_and_closing", "tests/test_confirmed_csv.py", "tests/test_csv_service.py", "tests/test_macos_upgrade.py", "tests/test_csv_trials.py",
                          "tests/test_csv_closing.py", "tests/test_statement_formats_http.py", "tests/test_format_store.py"])
           PY
+      - name: Verify device settings, identity and offline recovery
+        run: python3 -B -m pytest -q -p no:cacheprovider tests/test_desktop_continuity.py tests/test_mac_release_gate.py
       - name: Test a private signed build and replay the upgrade and rollback
         if: ${{ !cancelled() && steps.web.outcome == 'success' }}
         run: |
           set -euo pipefail
-          cd "$RUNNER_TEMP"
-          curl --fail --location --silent --show-error --retry 3 https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.3/incake-0.1.0-beta.3-macos-arm64.zip -o previous.zip
-          echo "315a6ff79432e2407ca2b07ce682f82db7639c221c688a4514ad181d23c0d05d  previous.zip" | shasum -a 256 -c -
-          ditto -x -k previous.zip previous
-          codesign --verify --strict --deep previous/incake.app
-          runtime="$RUNNER_TEMP/previous/incake.app/Contents/Resources/runtime"
-          cd "$GITHUB_WORKSPACE"
+          version="${CANDIDATE_INPUT:-${GITHUB_REF_NAME#verify/v}}"
+          gate="$RUNNER_TEMP/upgrade"
+          runtime=$(python3 -ISB tools/macos_release_gate.py prepare "$version" "$gate")
           out="$RUNNER_TEMP/build"
-          mkdir -p "$out" "$RUNNER_TEMP/assets"
-          "$runtime/bin/python3.12" -IB packaging/mac_release.py build "$runtime" "$out/incake.app" 0.1.0-beta.4 --release
-          git archive --format=zip --prefix=incake-0.1.0-beta.4/ "$GITHUB_SHA" -o "$RUNNER_TEMP/assets/incake-0.1.0-beta.4-source.zip"
-          cd "$out"
-          ditto -c -k --keepParent --norsrc incake.app "$RUNNER_TEMP/assets/incake-0.1.0-beta.4-macos-arm64.zip"
-          cd "$RUNNER_TEMP/assets"
-          ditto -x -k incake-0.1.0-beta.4-macos-arm64.zip "$RUNNER_TEMP/unpacked"
-          app="$RUNNER_TEMP/unpacked/incake.app"
+          assets="$RUNNER_TEMP/assets"
+          mkdir -p "$out" "$assets"
+          "$runtime/bin/python3.12" -IB packaging/mac_release.py build "$runtime" "$out/incake.app" "$version" --release
+          git archive --format=zip --prefix="incake-$version/" "$GITHUB_SHA" -o "$assets/incake-$version-source.zip"
+          package="$assets/incake-$version-macos-arm64.zip"
+          ditto -c -k --keepParent --norsrc "$out/incake.app" "$package"
+          python3 -ISB tools/macos_release_gate.py check "$version" "$gate" --package "$package"
+          cp "$gate/verified.json" "$assets/verified.json"
+          app="$gate/candidate/incake.app"
           codesign --verify --strict --deep "$app"
           diff -qr "$out/incake.app" "$app"
           broker="$app/Contents/Helpers/CSVBroker.app/Contents"
@@ -225,7 +223,6 @@ jobs:
           done
           codesign -d --entitlements - --xml "$reader/.." | python3 -ISB -c 'import plistlib,sys; assert plistlib.loads(sys.stdin.buffer.read()) == {"com.apple.security.app-sandbox":True}'
           cd "$GITHUB_WORKSPACE"
-          python3 -ISB tools/check_macos_upgrade.py "$RUNNER_TEMP/previous/incake.app" "$app"
           home="$RUNNER_TEMP/isolation-home"
           mkdir "$home"
           cd "$app/Contents/Resources"
@@ -233,13 +230,19 @@ jobs:
           codesign --verify --strict --deep "$app"
           cd "$RUNNER_TEMP/assets"
           echo "$GITHUB_SHA" > SOURCE_COMMIT
-          shasum -a 256 *.zip SOURCE_COMMIT > SHA256SUMS
+          python3 -ISB - "$package" <<'PYVERIFY'
+          import hashlib, json, pathlib, sys
+          record = json.loads(pathlib.Path("verified.json").read_bytes())
+          if not record["native"] or record["sha256"] != hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest():
+              raise SystemExit("untested archive")
+          PYVERIFY
+          shasum -a 256 *.zip SOURCE_COMMIT verified.json > SHA256SUMS
           shasum -a 256 -c SHA256SUMS
           cat SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: ${{ success() }}
         with:
-          name: incake-0.1.0-beta.4-arm64-test-only
+          name: incake-${{ github.sha }}-arm64-test-only
           path: ${{ runner.temp }}/assets/
           if-no-files-found: error
           retention-days: 7

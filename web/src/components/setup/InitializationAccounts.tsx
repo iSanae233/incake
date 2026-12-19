@@ -5,7 +5,7 @@ import type { InitAccount, InitDraft, Initialization } from '../../api/initializ
 import type { CatalogChannel } from '../../api/types'
 import { enterSubmits, formErrorAttrs } from '../../lib/form'
 import { scrollElementIntoView } from '../../lib/scroll'
-import { ChannelLogo } from '../ChannelLogo'
+import { ChannelLogo } from '../ChannelIcon'
 import { Field } from '../Field'
 import { FilterSelect } from '../layout/FilterSelect'
 import { Section, SectionBody, SectionHead } from '../layout/Section'
@@ -79,7 +79,7 @@ function AccountRow({ account, index, source, option, siblings, issues, editable
           {!editable && source && sourceLabel !== headingText && <p className="m-0 text-min text-ink-3">{sourceLabel}</p>}
         </div>
         {editable && <Button type="button" variant="ghost" size="icon"
-          aria-label={'移除第 ' + (index + 1) + ' 个账户（' + (account.label || sourceLabel) + '）'}
+          aria-label={uiText(`移除第 ${index + 1} 个账户（${account.label || sourceLabel}）`, `Remove account ${index + 1} (${account.label || sourceLabel})`)}
           disabled={disabled} onClick={remove}><Trash2 aria-hidden="true"/></Button>}
       </div>
       <AccountProblems issues={editable

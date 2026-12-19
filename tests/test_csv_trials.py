@@ -180,12 +180,13 @@ def test_trial_and_closing(item, tmp_path, monkeypatch):
     assert chosen['can_import'] and preview.status_code == 200, preview.json
     assert len(preview.json['entries']) == 3
     assert preview.json['header'] == mapping['layout']['header']
-    saved = send('confirm', preview_token=preview.json['preview_token'])
+    confirmation = dict(confirm_format_id=item['format_id']) if preview.json.get('format_conflicts') else {}
+    saved = send('confirm', preview_token=preview.json['preview_token'], **confirmation)
     assert saved.status_code == 201, saved.json
     assert saved.json['statement_summary'] == preview.json['statement_summary']
     retry = send('preview')
     assert retry.status_code == 200, retry.json
-    again = send('confirm', 'renamed.csv', preview_token=retry.json['preview_token'])
+    again = send('confirm', 'renamed.csv', preview_token=retry.json['preview_token'], **confirmation)
     assert again.status_code == 201 and again.json['unchanged'], again.json
     assert again.json['version'] == saved.json['version']
     close_month.stage_extract(MONTH)

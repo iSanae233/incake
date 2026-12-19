@@ -1,4 +1,4 @@
-import type { BalanceWriteResult, BookBalances, BookingState, Decision, DurableDraftPreview, DurablePreviewDecision, GenesisState, QueueDoc, QueuePatched, PartyLiabilityCreated, RefundCandidatesResp, RuleDeleted, RuleList, RulePreview, SaveResult } from './types'
+import type { BalanceWriteResult, BookBalances, BookingState, OpeningBalanceRow, Decision, DurableDraftPreview, DurablePreviewDecision, GenesisState, QueueDoc, QueuePatched, PartyLiabilityCreated, RefundCandidatesResp, RuleDeleted, RuleList, RulePreview, SaveResult } from './types'
 import { requestJson, writeJson } from './transport'
 import type { VoucherRef } from './contracts/voucherReference'
 import type { VoucherProjectionQuery } from './corrections'
@@ -64,9 +64,9 @@ export const queueApi = {
     writeJson<SaveResult>('/api/booking/accounts',
       { method: 'POST', body: JSON.stringify({ accounts }) }, 'all'),
 
-  saveOpening: (rows: unknown[]) =>
+  saveOpening: (rows: OpeningBalanceRow[], opening_revision: string) =>
     writeJson<SaveResult>('/api/booking/opening',
-      { method: 'POST', body: JSON.stringify({ rows }) }, 'all'),
+      { method: 'POST', body: JSON.stringify({ rows, opening_revision }) }, 'all'),
 
   freezeGenesis: (month: string) =>
     writeJson<GenesisState>('/api/booking/genesis',

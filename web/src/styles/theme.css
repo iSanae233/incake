@@ -377,9 +377,17 @@
     visibility: hidden;
   }
 
-  .overview-cash {
-    display: grid;
-    gap: .8rem 1.5rem;
+  .overview-plot {
+    min-height: clamp(6rem, 26cqw, 8.5rem);
+  }
+
+  .daily-cash {
+    column-gap: clamp(.75rem, 5cqw, 5rem);
+  }
+
+  .daily-cash .daily-number {
+    font-size: clamp(var(--text-brand), 4.5cqw, calc(var(--text-stat) * 1.12));
+    letter-spacing: -.025em;
   }
 
   .review-page,
@@ -455,21 +463,6 @@
     .overview-lead {
       grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
       gap: clamp(1.75rem, 5vw, 3.5rem);
-    }
-
-    .overview-cash {
-      grid-template-columns: minmax(9rem, .6fr) minmax(0, 1.4fr);
-      align-items: center;
-    }
-
-    .overview-cash > :nth-child(n+3) {
-      grid-column: 1 / -1;
-    }
-  }
-
-  @media (max-width: 30rem) {
-    .overview-cash dd .text-stat {
-      font-size: var(--text-brand);
     }
   }
 }

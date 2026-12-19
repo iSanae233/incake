@@ -6,7 +6,7 @@ from decimal import Decimal, localcontext
 from hashlib import sha256
 import json
 
-from core.presentation_amounts import currency_amount
+from core.presentation_amounts import cash_amount, currency_amount
 
 
 SCHEMA = 'ledger.chart.semantic.v1'
@@ -59,7 +59,7 @@ def _plain(value):
     return format(value, 'f')
 
 
-def _reading(identifier, label, value, unit, token, share=None):
+def _reading(identifier, label, value, unit, token, share=None, *, shown=None):
     sign = 'positive' if value > 0 else 'negative' if value < 0 else 'zero'
     if not value:
         value = Decimal(0)
@@ -70,7 +70,7 @@ def _reading(identifier, label, value, unit, token, share=None):
     else:
         # Current monetary series are denominated in CNY. Keep the exact
         # decimal and sign for chart geometry and round only the label.
-        printed = currency_amount(value, unit, grouped=True)
+        printed = currency_amount(value if shown is None else shown, unit, grouped=True)
     display = printed + ('%' if unit == '%' else f' {unit}')
     return dict(id=identifier, label=label, amount=dict(exact=_plain(value), display=display, unit=unit),
                 share=_plain(share) if share is not None else None, sign=sign, token=token)
@@ -119,24 +119,39 @@ FLOW_CATEGORIES = {
 }
 
 
-def flow(context, sources, sinks, period, as_of, center_label, *, cash_categories=False, base="CNY"):
+def flow(context, sources, sinks, period, as_of, center_label, *, cash_categories=False, cash_surplus=None, base="CNY"):
     sources = sorted(((name, value) for name, value in sources if value > 0), key=lambda item: -item[1])
     sinks = sorted(((name, value) for name, value in sinks if value > 0), key=lambda item: -item[1])
+    if cash_categories:
+        if cash_surplus is None:
+            income = sum((v for k, v in sources if k != '动用存量资金'), Decimal(0))
+            expense = sum((v for k, v in sinks if k != '结余留存'), Decimal(0))
+            cash_surplus = cash_amount(income) - cash_amount(expense)
+        if not cash_surplus:
+            sources = [(k, v) for k, v in sources if k != '动用存量资金']
+            sinks = [(k, v) for k, v in sinks if k != '结余留存']
     if not sources or not sinks:
         return context.chart('flow', period, as_of, None, reason='本期暂无资金流。')
-    total = sum((value for _, value in sources), Decimal(0))
+    # When a sub-cent balancing node is omitted, normalize each visible
+    # side by its own exact total. Never move the residual into a category.
+    left = sum((value for _, value in sources), Decimal(0))
+    right = sum((value for _, value in sinks), Decimal(0))
+    total = max(left, right) if cash_categories else left
     center = dict(_reading('funds', center_label, total, base, 'equity', Decimal(1)), side='center')
     nodes, links = [center], []
     for side, group in [('left', sources), ('right', sinks)]:
+        basis = right if cash_categories and side == 'right' else left
         for label, value in group:
+            shown = None
             if cash_categories:
                 identifier = f'actual-cash:{side}:{digest(label)}'
                 token = 'income' if side == 'left' else 'expense'
                 if label in ('动用存量资金', '结余留存'):
                     token = FLOW_CATEGORIES[label][1]
+                    shown = abs(cash_surplus)
             else:
                 identifier, token = FLOW_CATEGORIES[label]
-            reading = _reading(identifier, label, value, base, token, value / total)
+            reading = _reading(identifier, label, value, base, token, value / basis, shown=shown)
             nodes.append(dict(reading, side=side))
             origin, target = (identifier, center['id']) if side == 'left' else (center['id'], identifier)
             links.append(dict(reading, id=f'flow:{identifier}', **{'from': origin, 'to': target}))
