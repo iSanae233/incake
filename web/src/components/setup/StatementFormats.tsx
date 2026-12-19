@@ -29,7 +29,7 @@ type Props = {
   disabled?: boolean
   onSelect?: (format: StatementFormat) => void
   onChanged?: (linked: boolean) => void
-  initial?: 'pending' | 'stop' | 'check' | 'update' | 'csv'
+  initial?: 'pending' | 'stop' | 'check' | 'update'
   returnMonth?: string
 }
 type Stage = 'browse' | 'trials' | 'detail' | 'remove' | 'stop'
@@ -60,7 +60,7 @@ export function StatementFormats(props: Props) {
 
 function FormatDialog(props: Props & { scope: number }) {
   const { t } = useI18n()
-  const Icon = props.initial ? { check: RefreshCw, pending: FileSearch, update: FileUp, stop: CircleStop, csv: FileUp }[props.initial] : Search
+  const Icon = props.initial ? { check: RefreshCw, pending: FileSearch, update: FileUp, stop: CircleStop }[props.initial] : Search
   const [open, setOpen] = useState(false)
   const [working, setWorking] = useState(false)
   const changed = useRef(false)
@@ -100,7 +100,7 @@ function FormatPanel({ mode, createAccount, product, accountId, onSelect, scope,
   const [search, setSearch] = useState(query)
   const [region, setRegion] = useState('')
   const [kind, setKind] = useState(product ?? '')
-  const [stage, setStage] = useState<Stage>(initial === 'stop' ? 'stop' : initial === 'csv' ? 'trials' : 'browse')
+  const [stage, setStage] = useState<Stage>(initial === 'stop' ? 'stop' : 'browse')
   const [key, setKey] = useState('')
   const [selected, setSelected] = useState(accountId ?? '')
   const [feedback, setFeedback] = useState('')
@@ -148,7 +148,7 @@ function FormatPanel({ mode, createAccount, product, accountId, onSelect, scope,
     if (!initial || !first.current || !data || reading || disabled || error || peekRead(directoryPath).loading) return
     first.current = false
     if (initial === 'check') return refresh()
-    if (initial === 'stop' || initial === 'csv') return
+    if (initial === 'stop') return
     const suggested = initial === 'pending' ? pendingFormat(data, target)
       : data.formats.find(f => newerForAccount(f, target) && available(f))
     if (suggested) {
@@ -163,7 +163,7 @@ function FormatPanel({ mode, createAccount, product, accountId, onSelect, scope,
     setFailure('')
     setFeedback('')
   }
-  if (stage === 'trials') return <TrialFormats initial={search} back={initial === 'csv' ? close : browse}
+  if (stage === 'trials') return <TrialFormats initial={search} back={browse}
     disabled={!!disabled || working || reading} accounts={mode === 'picker' || error ? [] : data?.accounts ?? []}
     accountId={accountId} month={returnMonth} setWorking={setWorking}
     onAdded={mode === 'manage' && !error ? () => { changed(); retry() } : undefined}

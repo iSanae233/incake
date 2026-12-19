@@ -3,8 +3,6 @@ import {useUploadData} from '../hooks/upload/useUploadData'
 import {ChannelRow,UnknownFileRow} from '../components/upload/UploadFileRows'
 import { ManagedSources } from '../components/upload/ManagedSources'
 import { CommunityImport } from '../components/upload/CommunityImport'
-import { CsvAccount } from '../components/setup/CsvAccount'
-import { StatementFormats } from '../components/setup/StatementFormats'
 import {IdentifyRow,EnrichHead} from '../components/upload/UploadIdentifyRows'
 import {EnrichRow} from '../components/upload/UploadEnrichment'
 import {ROW,type UploadRecoveries,chanKey,fileOwnerId,unreadable,isBill,uploadSourceOwners,type Pickers,type HostedIdentify} from '../components/upload/uploadModel'
@@ -215,8 +213,6 @@ export function UploadPage({
     <div ref={uploadRoot} className={SECTION_GAP}>
       <Section id="up-files">
         <SectionHead title={billStatus} meta={embedded ? recognition.join(t('，', ', ')) : month}>
-          {st.managed_sources && !closed && <StatementFormats key={month} mode="manage" createAccount={CsvAccount} initial="csv"
-            label={t('导入 CSV', 'Import CSV')} returnMonth={month} disabled={methodsLocked} onChanged={touched}/>}
           {configureSourceAccount && <Button type="button" size="sm" variant="outline" onClick={configureSourceAccount}>
             {t('管理账户', 'Manage accounts')}
           </Button>}

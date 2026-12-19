@@ -64,25 +64,22 @@ def exercise(root, ui, output):
             def button(zh, eng):
                 return page.get_by_role('button', name=eng if en else zh, exact=True)
 
-            def open_format(name, setup=False):
-                path = 'setup' if setup else 'month/' + MONTH + '?step=1'
-                page.goto(host+'/app/'+path, wait_until='networkidle', timeout=45000)
-                if setup:
-                    button('账单格式', 'Statement formats').click()
-                    button('社区 CSV 格式', 'Community CSV formats').click()
-                else:
-                    button('导入 CSV', 'Import CSV').click()
+            def open_format(name):
+                page.goto(host+'/app/setup', wait_until='networkidle', timeout=45000)
+                button('账单格式', 'Statement formats').click()
+                button('社区 CSV 格式', 'Community CSV formats').click()
                 dialog.get_by_role('searchbox').fill(name)
                 dialog.get_by_text(name, exact=True).click()
 
-            def submit(name, label, raw, setup=False):
-                open_format(name, setup)
+            def submit(name, label, raw):
+                open_format(name)
                 dialog.locator('[data-csv-example]').wait_for()
                 with page.expect_file_chooser() as picker:
                     button('选择文件','Choose file').click()
                 picker.value.set_files(dict(name='example.csv', mimeType='text/csv', buffer=raw))
                 dialog.get_by_role('combobox', name='Target account' if en else '目标账户').click()
                 page.get_by_role('option', name=label).click()
+                assert button('账单月份', 'Statement month').inner_text() == MONTH
                 with page.expect_response(lambda r: r.url.endswith('/import-preview')) as preview:
                     button('预览', 'Preview').click()
                 save = button('确认导入', 'Confirm import')
@@ -97,7 +94,22 @@ def exercise(root, ui, output):
                     save.click()
                 assert reply.value.status == 201, reply.value.text()
                 dialog.wait_for(state='hidden')
+                page.wait_for_url(host+'/app/month/'+MONTH+'?step=1')
                 page.wait_for_load_state('networkidle')
+                page.locator('#up-files').wait_for()
+                assert not button('导入 CSV', 'Import CSV').count()
+                return reply.value.json()
+
+            def reupload(label, raw):
+                item = page.locator('[data-source-upload-owner]').filter(has_text=label)
+                item.get_by_role('button', name='资料详情', exact=True).click()
+                with page.expect_file_chooser() as picker:
+                    item.get_by_role('button', name='替换', exact=True).click()
+                picker.value.set_files(dict(name='same.csv', mimeType='text/csv', buffer=raw))
+                with page.expect_response(lambda r: r.url.endswith('/uploads/' + MONTH)
+                                          and r.request.method == 'POST') as reply:
+                    item.get_by_role('button', name='确认替换', exact=True).click()
+                assert reply.value.status == 201, reply.value.text()
                 return reply.value.json()
 
             try:
@@ -109,9 +121,9 @@ def exercise(root, ui, output):
                     receipt = submit('SG HSBC Credit Card', 'Synthetic card',
                                      b'04/08/2026,Shop,-100.00\n09/08/2026,Refund,20.00\n24/08/2026,Payment,60.00\n')
                 else:
-                    args = ('SG HSBC Savings Account','合成结算户',b'24/08/2026,Debit,-60.00,\n')
-                    receipt = submit(*args, setup=True)
-                    repeat = submit(*args)
+                    raw = b'24/08/2026,Debit,-60.00,\n'
+                    receipt = submit('SG HSBC Savings Account', '合成结算户', raw)
+                    repeat = reupload('合成结算户', raw)
                     assert repeat['unchanged'] and receipt['version'] == repeat['version']
                 assert receipt['account_id'] in community_statements.stored(root)
                 page.reload(wait_until='networkidle', timeout=45000)

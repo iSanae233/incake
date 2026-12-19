@@ -47,7 +47,7 @@ Wise transaction history CSVs provide additional funding details only. They cann
 
 ### Community CSV files
 
-Open **Month-end close → Statements and sources → Import CSV**, [find your bank](https://github.com/leslieeeth/incake-connectors#directory) and preview a sample layout. Select the file and destination account. If several layouts can read the same file, check the dates, descriptions and signs before confirming the monthly entries and totals. Choose **Confirm import**, then review and post at month-end. Two of the 180 layouts remain preview only due to ambiguous account columns, Commerzbank CSV Giro (Germany) and SpareBank 1 default (Norway) from Firefly III.
+For the first statement, open **Accounts → Statement formats → Community CSV formats**, [find your bank](https://github.com/leslieeeth/incake-connectors#directory) and preview a sample layout. Select the file and destination account. If several layouts can read the same file, check the dates, descriptions and signs before confirming the monthly entries and totals. Choose **Confirm import**, then review and post at month-end. For later statements, select **Choose file** next to the linked account under **Month-end close → Statements and sources**. Two of the 180 layouts remain preview only due to ambiguous account columns, Commerzbank CSV Giro (Germany) and SpareBank 1 default (Norway) from Firefly III.
 
 ### What if my export is different?
 

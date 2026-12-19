@@ -47,7 +47,7 @@ Wise 的“交易明细”CSV 只用于补充出资信息，不能替代期间�
 
 ### 社区 CSV
 
-在“月结 → 账单与取数 → 导入 CSV”[查找银行](https://github.com/leslieeeth/incake-connectors#directory)。先看格式示例，再选择文件和目标账户。若同一文件有多种读法，先核对日期、摘要及收支方向。确认本月流水与合计后，点“确认导入”，再按月结流程入账。180 种格式中，德国 Commerzbank CSV Giro 和挪威 SpareBank 1 default 两种 Firefly III 格式因账号列有歧义，仅供预览。
+在“账户 → 账单格式 → 社区 CSV 格式”[查找银行](https://github.com/leslieeeth/incake-connectors#directory)。先看格式示例，再选择文件和目标账户。若同一文件有多种读法，先核对日期、摘要及收支方向。确认本月流水与合计后，点“确认导入”，再按月结流程入账。后续月份在“月结 → 账单与取数”找到已关联的账户，点“选择文件”。180 种格式中，德国 Commerzbank CSV Giro 和挪威 SpareBank 1 default 两种 Firefly III 格式因账号列有歧义，仅供预览。
 
 ### 其他格式如何补记？
 
