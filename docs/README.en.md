@@ -4,9 +4,9 @@
 
 incake is an open-source personal finance app that runs on your Mac. Reconcile each account in its own currency, see your net worth in one currency and separate spending from investment returns and exchange rate changes.
 
-[**Download for Mac**](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.1/incake-0.1.0-beta.4.1-macos-arm64.zip)　[Installation](install.md#english)　[Import and preview](#imports)　[User guide](https://guide.incake.app/en)　[中文](../README.md)
+[**Download for Mac**](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-macos-arm64.zip)　[Installation](install.md#english)　[Import and preview](#imports)　[User guide](https://guide.incake.app/en)　[中文](../README.md)
 
-Beta 4.1 requires Apple Silicon. This build has an ad hoc signature and has not been notarized by Apple.
+Beta 4.2 requires Apple Silicon. This build has an ad hoc signature and has not been notarized by Apple.
 
 ![July overview in the demo ledger showing book net worth, daily valuations and cash activity](screenshots/overview-en.png)
 
@@ -47,7 +47,7 @@ Wise transaction history CSVs provide additional funding details only. They cann
 
 ### Community CSV files
 
-Open **Month-end close → Statements and sources → Import CSV**, [find your bank](https://github.com/leslieeeth/incake-connectors#directory) and select your account and file. Check the monthly transactions and totals. Choose **Confirm import**, then review and post at month-end. Two of the 180 layouts remain preview only due to ambiguous account columns, Commerzbank CSV Giro (Germany) and SpareBank 1 default (Norway) from Firefly III.
+Open **Month-end close → Statements and sources → Import CSV**, [find your bank](https://github.com/leslieeeth/incake-connectors#directory) and preview a sample layout. Select the file and destination account. If several layouts can read the same file, check the dates, descriptions and signs before confirming the monthly entries and totals. Choose **Confirm import**, then review and post at month-end. Two of the 180 layouts remain preview only due to ambiguous account columns, Commerzbank CSV Giro (Germany) and SpareBank 1 default (Norway) from Firefly III.
 
 ### What if my export is different?
 

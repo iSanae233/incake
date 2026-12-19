@@ -31,3 +31,26 @@ def test_missing_or_duplicate_history_aborts():
     for rows in ([], [r, r], [dict(r, tag_name="malformed")]):
         with pytest.raises(RuntimeError):
             gate.history("2.0.0", lambda _: rows)
+
+
+def test_catalog_credentials_are_scoped_to_the_release_api(monkeypatch):
+    import io
+    import json
+    import os
+
+    calls = []
+
+    class TestAPI:
+        def open(self, request, timeout):
+            assert "INCAKE_RELEASES_TOKEN" not in os.environ
+            assert request.full_url == gate.API + "&page=1"
+            assert request.get_header("Authorization") == "Bearer fixture"
+            assert "Authorization" not in request.headers
+            calls.append(request.full_url)
+            return io.BytesIO(json.dumps([release("1.0.0")]).encode())
+
+    monkeypatch.setenv("INCAKE_RELEASES_TOKEN", "fixture")
+    monkeypatch.setattr(gate, "build_opener", lambda policy: TestAPI())
+    assert list(gate.history("1.0.1")) == ["1.0.0"]
+    assert len(calls) == 1
+    assert gate._catalog_reader() is gate.fetch

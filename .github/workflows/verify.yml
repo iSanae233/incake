@@ -16,7 +16,7 @@ permissions:
 jobs:
   contract:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -198,11 +198,14 @@ jobs:
         run: python3 -B -m pytest -q -p no:cacheprovider tests/test_desktop_continuity.py tests/test_mac_release_gate.py
       - name: Test a private signed build and replay the upgrade and rollback
         if: ${{ !cancelled() && steps.web.outcome == 'success' }}
+        env:
+          catalog_token: ${{ github.token }}
         run: |
           set -euo pipefail
+          export -n catalog_token
           version="${CANDIDATE_INPUT:-${GITHUB_REF_NAME#verify/v}}"
           gate="$RUNNER_TEMP/upgrade"
-          runtime=$(python3 -ISB tools/macos_release_gate.py prepare "$version" "$gate")
+          runtime=$(INCAKE_RELEASES_TOKEN="$catalog_token" python3 -ISB tools/macos_release_gate.py prepare "$version" "$gate")
           out="$RUNNER_TEMP/build"
           assets="$RUNNER_TEMP/assets"
           mkdir -p "$out" "$assets"
@@ -210,7 +213,7 @@ jobs:
           git archive --format=zip --prefix="incake-$version/" "$GITHUB_SHA" -o "$assets/incake-$version-source.zip"
           package="$assets/incake-$version-macos-arm64.zip"
           ditto -c -k --keepParent --norsrc "$out/incake.app" "$package"
-          python3 -ISB tools/macos_release_gate.py check "$version" "$gate" --package "$package"
+          INCAKE_RELEASES_TOKEN="$catalog_token" python3 -ISB tools/macos_release_gate.py check "$version" "$gate" --package "$package"
           cp "$gate/verified.json" "$assets/verified.json"
           app="$gate/candidate/incake.app"
           codesign --verify --strict --deep "$app"

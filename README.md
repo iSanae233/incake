@@ -4,9 +4,9 @@
 
 incake 是一款在 Mac 上本地运行的开源个人财务软件。按原币核对不同账户，用一种货币看清净资产。每个月，你都可以分开查看日常收支、投资盈亏和汇率变动的影响。
 
-[**下载 Mac 版**](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.1/incake-0.1.0-beta.4.1-macos-arm64.zip)　[安装指南](docs/install.md)　[账单导入与预览](#imports)　[使用指南](https://guide.incake.app/)　[English](docs/README.en.md)
+[**下载 Mac 版**](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-macos-arm64.zip)　[安装指南](docs/install.md)　[账单导入与预览](#imports)　[使用指南](https://guide.incake.app/)　[English](docs/README.en.md)
 
-Beta 4.1 适用于 Apple 芯片 Mac，采用本地临时签名，未经 Apple 公证。
+Beta 4.2 适用于 Apple 芯片 Mac，采用本地临时签名，未经 Apple 公证。
 
 ![演示账本的七月总览，显示账面净资产、每日估值和实际收付](docs/screenshots/overview-zh.png)
 
@@ -47,7 +47,7 @@ Wise 的“交易明细”CSV 只用于补充出资信息，不能替代期间�
 
 ### 社区 CSV
 
-在“月结 → 账单与取数 → 导入 CSV”[查找银行](https://github.com/leslieeeth/incake-connectors#directory)，选择账户和文件。核对当月流水与合计，点“确认导入”，再按月结流程入账。180 种格式中，德国 Commerzbank CSV Giro 和挪威 SpareBank 1 default 两种 Firefly III 格式因账号列有歧义，仅供预览。
+在“月结 → 账单与取数 → 导入 CSV”[查找银行](https://github.com/leslieeeth/incake-connectors#directory)。先看格式示例，再选择文件和目标账户。若同一文件有多种读法，先核对日期、摘要及收支方向。确认本月流水与合计后，点“确认导入”，再按月结流程入账。180 种格式中，德国 Commerzbank CSV Giro 和挪威 SpareBank 1 default 两种 Firefly III 格式因账号列有歧义，仅供预览。
 
 ### 其他格式如何补记？
 

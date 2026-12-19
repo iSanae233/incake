@@ -2,22 +2,41 @@
 import argparse
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
 import sys
-from urllib.request import Request, urlopen
+from urllib.request import Request, build_opener, urlopen
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
-from core.composition.app_updates import RELEASES, fetch, version_key
+from core.composition.app_updates import API, RELEASES, _Direct, fetch, version_key
 import check_macos_upgrade as upgrade
 from check_macos_upgrade import require
 from check_macos_release_matrix import matrix
 
 
-def history(candidate, source=fetch):
+def _catalog_reader():
+    token = os.environ.pop("INCAKE_RELEASES_TOKEN", "")
+    if not token:
+        return fetch
+
+    def page(number):
+        request = Request(f"{API}&page={number}", headers={
+            "Accept": "application/vnd.github+json", "User-Agent": "incake-package-check"})
+        request.add_unredirected_header("Authorization", "Bearer " + token)
+        with build_opener(_Direct()).open(request, timeout=30) as response:
+            raw = response.read(4_000_001)
+        require(len(raw) <= 4_000_000, "oversized release list")
+        return json.loads(raw)
+    return page
+
+
+def history(candidate, source=None):
+    if source is None:
+        source = _catalog_reader()
     limit = version_key(candidate)
     require(limit, "invalid target version")
     catalog = {}
