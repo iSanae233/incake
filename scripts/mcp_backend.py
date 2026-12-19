@@ -1,5 +1,6 @@
 """Local MCP transport to the same guarded business API as the desktop app."""
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
+from hashlib import sha256
 from pathlib import Path
 import json
 import os
@@ -17,6 +18,23 @@ class LedgerToolError(ValueError):
         self.detail = detail
 
 
+def _installation_id(manifest):
+    """Identify a physical install, including same-version replacement."""
+    resources = manifest.parent
+    scripts = resources / "app/scripts"
+    files = (manifest, resources / "runtime/bin/python3.12", scripts / "ledger_mcp.py",
+             *sorted(scripts.glob("mcp_*.py")))
+    observations = []
+    for path in files:
+        try:
+            info = path.stat()
+        except FileNotFoundError:
+            observations.append(None)
+        else:
+            observations.append((path.name, info.st_dev, info.st_ino, info.st_size, info.st_ctime_ns))
+    return sha256(json.dumps(observations).encode()).hexdigest()
+
+
 @dataclass(frozen=True)
 class BookBinding:
     data_home: Path
@@ -24,6 +42,16 @@ class BookBinding:
     expected_root: Path
     installation: Path | None = None
     installed_version: str | None = None
+    installation_id: str | None = None
+    _book_identity: tuple[int, int] | None = field(init=False, default=None, repr=False)
+
+    def __post_init__(self):
+        if self.installation and self.installation_id is None and self.installation.is_file():
+            object.__setattr__(self, "installation_id", _installation_id(self.installation))
+        # Capture at connection time, not when the first tool is called.
+        if self.expected_root.is_dir():
+            st = self.expected_root.stat()
+            object.__setattr__(self, "_book_identity", (st.st_dev, st.st_ino))
 
     def check_installation(self):
         if self.installation is None:
@@ -31,16 +59,23 @@ class BookBinding:
         try:
             current = json.loads(self.installation.read_text(encoding="utf-8"))
             matches = (current["version"] == self.installed_version and
+                       (self.installation_id is None or self.installation_id == _installation_id(self.installation)) and
                        Path(current["data_home"]).expanduser().resolve() == self.data_home.resolve())
-        except (OSError, KeyError, TypeError, ValueError):
+        except (OSError, KeyError, TypeError, ValueError, RuntimeError):
             matches = False
         if not matches:
             raise LedgerToolError("Ledger 安装已更新，请重新连接后再操作。", "installation_changed", 409)
 
     def resolve(self):
         from core import workspaces
+        from core.composition import desktop_upgrade
 
         self.check_installation()
+        try:
+            desktop_upgrade.prepare(self.data_home, check_only=True)
+        except (OSError, ValueError, RuntimeError):
+            raise LedgerToolError("无法确认数据格式兼容，请先用兼容的桌面应用检查账本。",
+                                  "incompatible_schema", 409) from None
         registry = workspaces.load_registry(self.data_home)
         if self.ledger_id == "main" and registry["main"] != "main":
             raise LedgerToolError("登记的主账本已改变，请重新绑定。", "binding_changed", 409)
@@ -51,6 +86,10 @@ class BookBinding:
         if (not root.is_absolute() or root.resolve() != self.expected_root
                 or not all((root / name).is_file() for name in ("main.bean", "accounts.bean", "opening.bean"))):
             raise LedgerToolError("已登记账本与授权目录不一致，请重新绑定。", "binding_changed")
+        if self._book_identity is not None:
+            st = root.stat()
+            if (st.st_dev, st.st_ino) != self._book_identity:
+                raise LedgerToolError("账本目录已被替换，请重新连接。", "binding_changed", 409)
         return self.expected_root, rows[0]["name"]
 
 
@@ -80,13 +119,18 @@ def native_confirmation(title, message):
 
 class LocalLedger:
     def __init__(self, binding, code_root, confirm=native_confirmation):
+        self.binding = binding
+        self.root, self.book_label = binding.resolve()
+        self.code_root = Path(code_root).resolve()
+        if binding.installation:
+            resources = binding.installation.parent
+            if (resources / "app" != self.code_root or Path(__file__).resolve().parent != self.code_root / "scripts"
+                    or Path(sys.executable).resolve() != resources / "runtime/bin/python3.12"):
+                raise LedgerToolError("应用与服务不匹配，请重新连接。", "installation_changed", 409)
         from flask import Flask
         from core.composition.policy_commands import for_workspace
         from scripts import api_ops, api_routes, report_routes
 
-        self.code_root = Path(code_root).resolve()
-        self.binding = binding
-        self.root, self.book_label = binding.resolve()
         stat = self.root.stat()
         self.identity = stat.st_dev, stat.st_ino
         self._confirm = confirm
@@ -101,9 +145,6 @@ class LocalLedger:
 
     def main_root(self, _default):
         root, _ = self.binding.resolve()
-        stat = root.stat()
-        if (stat.st_dev, stat.st_ino) != self.identity:
-            raise LedgerToolError("账本目录已被替换，请重新连接。", "binding_changed", 409)
         return root
 
     def confirm(self, title, message):
@@ -156,6 +197,7 @@ class LocalLedger:
                                ledger=self.binding.ledger_id, root=str(self.root), identity=self.identity,
                                installation=str(self.binding.installation) if self.binding.installation else None,
                                version=self.binding.installed_version,
+                               installation_id=self.binding.installation_id,
                                path=path, body=body, query=query), owner.stdin)
             with owner.stdout:
                 line = owner.stdout.readline()

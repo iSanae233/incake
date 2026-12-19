@@ -16,6 +16,8 @@ shasum -a 256 incake-0.1.0-beta.4.2-macos-arm64.zip
 
 账本目录为 `~/Library/Application Support/incake`。首次运行不会自动迁移其他版本的账本。升级前退出应用，备份整个目录。回退时保留新版数据，使用旧版程序和与之配套的备份。
 
+可选的 [MCP 安装说明](interfaces/local-mcp.md)包含首次连接和升级步骤。请保持主程序路径不变，升级后重连客户端。
+
 ## English
 
 1. On an Apple Silicon Mac, download `incake-0.1.0-beta.4.2-macos-arm64.zip` and `SHA256SUMS` from the [release page](https://github.com/leslieeeth/incake/releases/tag/v0.1.0-beta.4.2).
@@ -25,3 +27,5 @@ shasum -a 256 incake-0.1.0-beta.4.2-macos-arm64.zip
 This build has an ad hoc signature only. It has no Developer ID signature or Apple notarization. If macOS cannot verify the developer, confirm the source and read [Apple’s guidance](https://support.apple.com/en-us/102445). Stop if macOS reports damage or malware.
 
 Books are stored in `~/Library/Application Support/incake`. Other versions’ books are not migrated automatically. Quit before backing up the entire folder. To roll back, keep the newer data separate and restore the previous app with its matching backup.
+
+See [optional MCP setup](interfaces/local-mcp.md#english). Keep the app at the same path and reconnect your client after an upgrade.

@@ -7,6 +7,7 @@ from pathlib import Path
 import platform
 import plistlib
 import re
+import runpy
 import shlex
 import shutil
 import subprocess
@@ -19,7 +20,20 @@ from macos_launcher import (BOUND_HOME, STANDALONE_HOME, STANDALONE_MODE, STANDA
                             candidate_home, check_home_location)
 
 
-def stamp_csv_service(resources, version):
+def stamp_mcp_compatibility(resources, version):
+    """Bind the optional launcher to the signed application, never to a second server copy."""
+    installer = runpy.run_path(str(Path(__file__).with_name("install_local_mcp.py")))
+    scripts = resources.resolve() / "app/scripts"
+    for name in installer["MODULES"]:
+        path = scripts / (name + ".py")
+        if not path.is_file() or path.resolve() != path:
+            raise ValueError(f"Missing or redirected application MCP module: {name}")
+    contract = dict(version=version, sdk=installer["SDK"], abi="cpython-312", format=2)
+    with (resources / "mcp-compatibility.json").open("x", encoding="utf-8") as out:
+        json.dump(contract, out)
+
+
+def pair_csv_service(resources, version):
     root = resources / "app"
     if not (root / "core/adapters/csv_service.py").is_file():
         return
@@ -27,6 +41,8 @@ def stamp_csv_service(resources, version):
     digest = hashlib.sha256(module.read_bytes()).hexdigest()
     if f'WASM_SHA256 = "{digest}"' not in (root / "core/adapters/csv_service.py").read_text():
         raise ValueError("CSV module does not match the host")
+    from mac_xpc import build as build_xpc
+    build_xpc(resources.parent, version)
     (resources / "csv-service.json").write_text(json.dumps(
         dict(version=version, sha256=digest, ipc=2)), encoding="utf-8")
 
@@ -74,8 +90,36 @@ def build(output, runtime, data_home, version, identifier=None, *, user_relative
     if user_relative:
         runner = '"$HOME"/' + shlex.quote(str(runtime.relative_to(Path.home())))
         data_home = Path("~") / data_home.relative_to(Path.home())
-    output.mkdir(parents=True)
-    assemble(output, {"data_home": str(data_home), "version": version}, identifier, runner)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output.parent, prefix=".ledger-build-", suffix=".noindex") as temp:
+        staged = Path(temp) / output.name
+        assemble(staged, {"data_home": str(data_home), "version": version}, identifier, runner)
+        resources = staged / "Contents/Resources"
+        if (resources / "csv-service.json").is_file():
+            verify_bound_csv(runtime, resources)
+        output.mkdir()
+        (staged / "Contents").rename(output / "Contents")
+
+
+def verify_bound_csv(runtime, resources):
+    """Check the signed helper through the external interpreter, using only synthetic CSV."""
+    script = """
+from pathlib import Path
+import sys
+app = Path(sys.argv[1]).resolve()
+if sys.implementation.cache_tag != 'cpython-312':
+    raise RuntimeError("Bound runtime does not satisfy the application MCP ABI")
+sys.path.insert(0, str(app))
+from core.adapters import csv_trials, csv_service
+if not all(Path(m.__file__).resolve().is_relative_to(app) for m in (csv_trials, csv_service)):
+    raise RuntimeError("CSV reader loaded outside the candidate application")
+if not csv_trials.available():
+    raise RuntimeError("Bound application CSV service unavailable")
+"""
+    with tempfile.TemporaryDirectory(prefix="incake-csv-probe-") as scratch:
+        subprocess.run([str(runtime.absolute()), "-IB", "-X", "utf8", "-c", script,
+                        str((resources / "app").resolve())], check=True, cwd=scratch, timeout=60,
+                       stdin=subprocess.DEVNULL, env=dict(HOME=scratch, TMPDIR=scratch, PATH=SYSTEM_PATH))
 
 
 def build_standalone(output, runtime_dir, data_home, version, identifier):
@@ -135,10 +179,8 @@ def assemble_payload(output, binding, identifier, runner, *, runtime_dir=None):
         raise ValueError("演示数据生成前的源码检查失败。")
     shutil.copyfile(Path(__file__).with_name("macos_launcher.py"), resources / "launch.py")
     build_icon(resources)
-    stamp_csv_service(resources, version)
-    if runtime_dir is not None and (app / "core/adapters/csv_service.py").is_file():
-        from mac_xpc import build as build_xpc
-        build_xpc(contents, version)
+    stamp_mcp_compatibility(resources, version)
+    pair_csv_service(resources, version)
     (resources / "installation.json").write_text(json.dumps(binding, ensure_ascii=False), encoding="utf-8")
     with (contents / "Info.plist").open("xb") as f:
         plistlib.dump(dict(CFBundlePackageType="APPL", CFBundleExecutable="Ledger",
@@ -167,11 +209,11 @@ def assemble_payload(output, binding, identifier, runner, *, runtime_dir=None):
 
 def seal(output, standalone):
     app = output / "Contents/Resources/app"
-
+    # The public inventory includes the generated example and its closed reports.
     if build_portable.scan_ledger_data(app) or build_portable.scan_leaks(app):
         raise ValueError("发布副本的数据隔离检查失败。")
     subprocess.run(["/usr/bin/codesign", "--force", "--sign", "-", "--timestamp=none", str(output)], check=True)
-    subprocess.run(["/usr/bin/codesign", "--verify", "--strict", *(["--deep"] if standalone else []),
+    subprocess.run(["/usr/bin/codesign", "--verify", "--strict", "--deep",
                     str(output)], check=True)
 
 

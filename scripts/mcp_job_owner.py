@@ -9,12 +9,15 @@ import threading
 
 def own(request):
     code = Path(request["code"])
-    sys.path[:0] = [str(Path(__file__).resolve().parent), str(code), str(code / "scripts")]
+    manifest = Path(request["installation"]) if request.get("installation") else None
+    if manifest and (not request.get("installation_id") or code != manifest.parent / "app"
+                     or Path(__file__).resolve().parent != code / "scripts"):
+        raise ValueError("MCP 安装绑定不完整，请重新连接。")
+    sys.path[:0] = [str(code / "scripts"), str(code)]
     from mcp_backend import BookBinding, LedgerToolError, LocalLedger
 
-    manifest = Path(request["installation"]) if request.get("installation") else None
     binding = BookBinding(Path(request["home"]), request["ledger"], Path(request["root"]),
-                          manifest, request.get("version"))
+                          manifest, request.get("version"), request.get("installation_id"))
     path = request["path"]
     if not re.fullmatch(r"/api/corrections/cor-[a-f0-9]{32}/(preview|execute)", path):
         raise ValueError("更正任务类型无效。")

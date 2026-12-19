@@ -104,20 +104,27 @@ def check(candidate, work, package, native):
     catalog = history(candidate)
     require(json.loads((work / "history.json").read_bytes()) == catalog, "release history changed")
     require(package.name == f"incake-{candidate}-macos-arm64.zip", "wrong package")
+    import check_desktop_release as paired
+    companion = paired.pair_path(package, candidate)
+    require(companion.is_file() and not companion.is_symlink(), "matching MCP ZIP is mandatory")
     initial = digest(package)
+    initial_mcp = digest(companion)
     builds = []
     for version in catalog:
         app = work / version / "incake.app"
         upgrade.verify_app(app, version)
         builds.append(app)
     target = unpack(package, work / "candidate", candidate)
+    pair_report = paired.check_pair(target, candidate, companion)
+    require(initial_mcp == pair_report["sha256"], "MCP ZIP changed before checks")
     matrix([*builds, target])
     upgrade.exercise(builds[-1], target)
     if native:
         from check_macos_native import verify
         verify(builds, target)
     require(digest(package) == initial, "candidate ZIP changed during checks")
-    report = dict(version=candidate, sha256=initial, history=catalog, native=native,
+    require(digest(companion) == initial_mcp, "MCP ZIP changed during checks")
+    report = dict(version=candidate, sha256=initial, mcp=pair_report, history=catalog, native=native,
                   checks=["sequential", "direct", "restart", "rollback"])
     (work / ("verified.json" if native else "partial.json")).write_text(json.dumps(report, indent=2))
 

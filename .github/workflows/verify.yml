@@ -6,8 +6,6 @@ on:
         description: Candidate version without v
         required: true
         type: string
-  push:
-    branches: ['verify/v*']
 env:
   CANDIDATE_INPUT: ${{ inputs.candidate }}
   PYTHONDONTWRITEBYTECODE: '1'
@@ -195,7 +193,7 @@ jobs:
                          "tests/test_csv_closing.py", "tests/test_statement_formats_http.py", "tests/test_format_store.py"])
           PY
       - name: Verify device settings, identity and offline recovery
-        run: python3 -B -m pytest -q -p no:cacheprovider tests/test_desktop_continuity.py tests/test_mac_release_gate.py
+        run: python3 -B -m pytest -q -p no:cacheprovider tests/test_desktop_continuity.py tests/test_mac_release_gate.py tests/test_desktop_release_pair.py tests/test_mcp_install_binding.py tests/test_local_mcp_build.py
       - name: Test a private signed build and replay the upgrade and rollback
         if: ${{ !cancelled() && steps.web.outcome == 'success' }}
         env:
@@ -203,7 +201,7 @@ jobs:
         run: |
           set -euo pipefail
           export -n catalog_token
-          version="${CANDIDATE_INPUT:-${GITHUB_REF_NAME#verify/v}}"
+          version="${CANDIDATE_INPUT:?Specify a release version}"
           gate="$RUNNER_TEMP/upgrade"
           runtime=$(INCAKE_RELEASES_TOKEN="$catalog_token" python3 -ISB tools/macos_release_gate.py prepare "$version" "$gate")
           out="$RUNNER_TEMP/build"
@@ -213,6 +211,11 @@ jobs:
           git archive --format=zip --prefix="incake-$version/" "$GITHUB_SHA" -o "$assets/incake-$version-source.zip"
           package="$assets/incake-$version-macos-arm64.zip"
           ditto -c -k --keepParent --norsrc "$out/incake.app" "$package"
+          sdk_archive="$RUNNER_TEMP/mcp-reference.zip"
+          curl -fsSL --retry 3 -o "$sdk_archive" "https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-mcp-macos-arm64.zip"
+          echo "30f0f2324cba28179dfc5c8c884d943055ad3369d161619b7786172b850e4efb  $sdk_archive" | shasum -a 256 -c -
+          ditto -x -k "$sdk_archive" "$RUNNER_TEMP/mcp-sdk"
+          python3 -IB packaging/build_local_mcp.py --sdk-dir "$RUNNER_TEMP/mcp-sdk/LedgerMCP/sdk" --version "$version" --output "$assets/incake-$version-mcp-macos-arm64.zip"
           INCAKE_RELEASES_TOKEN="$catalog_token" python3 -ISB tools/macos_release_gate.py check "$version" "$gate" --package "$package"
           cp "$gate/verified.json" "$assets/verified.json"
           app="$gate/candidate/incake.app"
@@ -238,6 +241,9 @@ jobs:
           record = json.loads(pathlib.Path("verified.json").read_bytes())
           if not record["native"] or record["sha256"] != hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest():
               raise SystemExit("untested archive")
+          companion = pathlib.Path("incake-" + record["version"] + "-mcp-macos-arm64.zip")
+          if record["mcp"]["sha256"] != hashlib.sha256(companion.read_bytes()).hexdigest():
+              raise SystemExit("untested MCP archive")
           PYVERIFY
           shasum -a 256 *.zip SOURCE_COMMIT verified.json > SHA256SUMS
           shasum -a 256 -c SHA256SUMS

@@ -7,6 +7,7 @@ listed in [source locations](../packaging/notice_sources/SOURCE-LOCATIONS.txt). 
 before extracting. Set `ARCHIVE` to its absolute file path. Run these commands in Bash from the repository root.
 
 ~~~sh
+: "${VERSION:?Set the intended version without a v prefix}"
 set -eu
 work=$(mktemp -d)
 mkdir "$work/python"
@@ -23,7 +24,7 @@ uv pip install --python "$py" --link-mode copy --target "$work/site" --only-bina
 "$py" -IB packaging/mac_release.py stage "$work/site" "$work/selected"
 "$py" -B packaging/_macos_runtime.py --python-prefix "$work/python" --site-packages "$work/selected" --output "$work/runtime" --check-native
 "$py" -IB tools/check_distribution_deps.py --root . --site-packages "$work/runtime/lib/python3.12/site-packages"
-"$py" -B packaging/mac_release.py build "$work/runtime" "$work/incake.app" 0.1.0-beta.4.1
+"$py" -B packaging/mac_release.py build "$work/runtime" "$work/incake.app" "$VERSION"
 ~~~
 
 The source inventory pins application inputs before building. Recreate the
@@ -38,6 +39,10 @@ The macOS CSV reader requires the exact WebAssembly digest pinned in
 `core/adapters/csv_service.py`. The build uses Cargo.lock and a 128 MiB linear
 memory limit. Ship the notices from `packaging/csv_wasm/NOTICES.txt` with the app.
 A logged-in desktop session is required to exercise the signed XPC service.
+
+## Release checks
+
+Each Mac release must include a matching optional MCP companion. Follow the [paired release checklist](release-pair.md). Both packages must pass the same release gate before publication.
 
 ## Synthetic checks
 

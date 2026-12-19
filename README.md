@@ -53,6 +53,12 @@ Wise 的“交易明细”CSV 只用于补充出资信息，不能替代期间�
 
 在“收支 → 批量补记”下载[标准 CSV 模板](docs/statements.md)，填写日期、摘要、金额。每份限一个账户、一个币种、一个月份，最多 100 笔。[申请新格式](https://github.com/leslieeeth/incake-connectors/issues/new?template=format.yml)
 
+## 用 AI 查询账本
+
+[下载可选的 MCP 包](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-mcp-macos-arm64.zip)　[安装与权限](docs/interfaces/local-mcp.md)　[校验值](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/MCP-SHA256SUMS)
+
+本地 MCP 与桌面应用共用财务引擎，默认只读主账本。使用云端模型时，查询结果可能发送到模型服务商。更新应用后，请重新连接客户端。
+
 ## 快速上手
 
 安装后，在“创建账本”选择“试用演示账本”，切到 **2026 年 7 月**，就能查看总览和报表中的示例数据。

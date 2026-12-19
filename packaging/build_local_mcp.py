@@ -11,10 +11,8 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULES = ("ledger_mcp", "mcp_backend", "mcp_tools_server", "mcp_job_owner", "mcp_reports", "mcp_daily", "mcp_month",
-           "mcp_cash_activity", "mcp_cash_comparison", "mcp_journal")
-SDK_VERSION = "1.30.0"
-
+_install = runpy.run_path(str(ROOT / "packaging/install_local_mcp.py"))
+SDK_VERSION = _install["SDK"]
 # Resolve build-only checks by path, including under python -I. Never put the
 # supplied SDK on sys.path or require these helpers in the installed companion.
 reject_legacy_files = runpy.run_path(str(ROOT / "packaging/public_files.py"))["reject_legacy_files"]
@@ -59,24 +57,28 @@ def copy_sdk(source, target):
 
 
 def build(output, sdk, version):
-    if output.exists() or not re.fullmatch(r"[0-9]{8}-[0-9a-f]{8,40}", version):
-        raise ValueError("使用新包名及日期-源码提交版本。")
+    if output.exists() or not re.fullmatch(_install["VERSION"], version):
+        raise ValueError("Use a new file and an exact incake version.")
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         bundle = Path(tmp) / "LedgerMCP"
-        modules = bundle / "server"
-        modules.mkdir(parents=True)
-        for module in MODULES:
-            shutil.copyfile(ROOT / "scripts" / (module + ".py"), modules / (module + ".py"))
+        bundle.mkdir()
         copy_sdk(sdk, bundle / "sdk")
-        shutil.copyfile(ROOT / "packaging" / "install_local_mcp.py", bundle / "install.py")
-        shutil.copyfile(ROOT / "docs" / "interfaces" / "local-mcp.md", bundle / "使用说明.md")
+        for local, name in [("install_local_mcp.py", "install.py"), ("install_mcp.sh", "install.sh")]:
+            shutil.copyfile(ROOT / "packaging" / local, bundle / name)
+        notes = ROOT / "packaging/agpl/MCP.md"
+        license_file = ROOT / "packaging/agpl/AGPL-3.0.txt"
+        shutil.copyfile(notes if notes.is_file() else ROOT / "docs/interfaces/local-mcp.md", bundle / "README.md")
+        shutil.copyfile(license_file if license_file.is_file() else ROOT / "LICENSE", bundle / "LICENSE")
         files = {p.relative_to(bundle).as_posix(): digest(p) for p in sorted(bundle.rglob("*")) if p.is_file()}
-        (bundle / "manifest.json").write_text(json.dumps({"version": version, "sha256": files},
-                                              ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        metadata = dict(version=version, sdk=SDK_VERSION, format=2, sha256=files)
+        (bundle / "manifest.json").write_text(json.dumps(metadata, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+        _install["validate"](bundle, metadata)
         with zipfile.ZipFile(output, "x", zipfile.ZIP_DEFLATED) as archive:
             for p in sorted(bundle.rglob("*")):
                 if p.is_file():
-                    archive.write(p, p.relative_to(bundle.parent))
+                    item = zipfile.ZipInfo(p.relative_to(bundle.parent).as_posix(), (2026, 1, 1, 0, 0, 0))
+                    item.external_attr = (0o100755 if p.suffix in (".sh", ".so", ".dylib") else 0o100644) << 16
+                    archive.writestr(item, p.read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
 
 
 if __name__ == "__main__":

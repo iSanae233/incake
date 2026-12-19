@@ -53,6 +53,12 @@ Open **Month-end close → Statements and sources → Import CSV**, [find your b
 
 Download the [CSV template](statements.md#english) under **Cash activity → Add from CSV**. Fill in **Date, Description, Amount** for up to 100 entries per account, currency and month per file. [Request a format](https://github.com/leslieeeth/incake-connectors/issues/new?template=format.yml)
 
+## Query your ledger with AI
+
+[Download the optional MCP companion](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-mcp-macos-arm64.zip)　[Setup and access](interfaces/local-mcp.md#english)　[Checksum](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/MCP-SHA256SUMS)
+
+The local MCP server uses the desktop engine and defaults to read-only access to your main ledger. A remote model may receive tool results. Reconnect after updating the app.
+
 ## Quick start
 
 After installation, select **Try the demo ledger** on the **Create a ledger** screen. Choose **July 2026** to explore the overview and reports.
