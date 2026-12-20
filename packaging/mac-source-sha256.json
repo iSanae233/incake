@@ -667,7 +667,7 @@
   "packaging/csv_wasm/verify.mjs": "0a89047a9e3a152d5cfbeaffde82ea32478b6fce68acf29e267502320ea49135",
   "packaging/csv_xpc.m": "80f54ce36e00738ca5d1ea09c0b58961d04b5684b19f4df36d19d041cdfcf873",
   "packaging/export_connectors.py": "4bcd416a16ff5e2413563a0875ba12d75835f0e1b9eefe58f7b6ac849b960449",
-  "packaging/incake_source_guard.py": "b58a28c989b4c0c3df88031a54fc53b87a108f0867897e6bc07c3a5382bcc8ab",
+  "packaging/incake_source_guard.py": "0c33d48ff66bce2f90dd91b78db0d3d71e907441a63254cd48ed2b93deffbef0",
   "packaging/install_local_mcp.py": "7d070f7bd9ce8dd9d721c91d70be659751de16e6336ed557b8884569b0345d18",
   "packaging/install_mcp.sh": "a58de34c51d9414c3314aecc01ef61920fce7e3cee91bec715f9f46fcfd483b4",
   "packaging/ledger-mac-icon.svg": "4efb8aeb89856366310b1964d84fd9ce350adb89bd470eae08f98162f0edfe25",
