@@ -79,7 +79,7 @@ jobs:
           test "$(uname -m)" = x86_64
           mkdir intel-diagnostic
           git archive "$GITHUB_SHA" | tar -x -C intel-diagnostic
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: checked-wasm-${{ github.sha }}
           path: intel-diagnostic/packaging/csv_wasm
@@ -127,7 +127,7 @@ jobs:
         run: |
           rustup toolchain install 1.90.0 --profile minimal --target wasm32-unknown-unknown
           RUSTUP_TOOLCHAIN=1.90.0 python3 -ISB packaging/csv_wasm/build.py
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: checked-wasm-${{ github.sha }}
           path: packaging/csv_wasm/reader.wasm
@@ -249,10 +249,10 @@ jobs:
           if record["mcp"]["sha256"] != hashlib.sha256(companion.read_bytes()).hexdigest():
               raise SystemExit("untested MCP archive")
           PYVERIFY
-          shasum -a 256 *.zip SOURCE_COMMIT verified.json > SHA256SUMS
+          shasum -a 256 -- *.zip SOURCE_COMMIT verified.json > SHA256SUMS
           shasum -a 256 -c SHA256SUMS
           cat SHA256SUMS
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ success() }}
         with:
           name: incake-${{ github.sha }}-arm64-test-only
