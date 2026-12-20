@@ -2,7 +2,9 @@ import { useLayoutEffect, useRef } from 'react'
 import { readContext, saveView, savedView } from '../api/readCache'
 import { useReadRefresh } from '../api/useRead'
 
-type ReadingPoint = { id: string | null; offset: number; top: number; row?: string; rowOffset?: number }
+type ReadingPoint = { id: string | null; offset: number; top: number; row?: string; rowOffset?: number
+  drill?: { key: string; left: number; top: number }
+}
 type ReturnPoint = { contextKey: string; ledger: number; point: ReadingPoint }
 const RETURN_KEY = 'reports.return-point'
 
@@ -39,8 +41,12 @@ export function useReportReadingPosition(contextKey: string, ready: boolean, ret
 
     if (!pending.current) captured.current = snapshot()
   }
-  const saveReturn = (key = returnKey) => {
-    saveView<ReturnPoint>(RETURN_KEY, { contextKey: key, ledger, point: snapshot() })
+  const saveReturn = (trigger: HTMLButtonElement) => {
+    const point = snapshot()
+    const key = trigger.dataset.reportDrill
+    const table = trigger.closest('[data-slot=table-container]')
+    if (key && table) point.drill = { key, left: table.scrollLeft, top: table.scrollTop }
+    saveView<ReturnPoint>(RETURN_KEY, { contextKey: returnKey, ledger, point })
   }
   useReadRefresh(() => { if (ready && !pending.current) pending.current = snapshot() }, true)
   useLayoutEffect(() => {
@@ -68,6 +74,15 @@ export function useReportReadingPosition(contextKey: string, ready: boolean, ret
       if (viewport && position.row) {
         if (row) viewport.scrollTop += row.getBoundingClientRect().top - viewport.getBoundingClientRect().top - (position.rowOffset ?? 0)
         else viewport.scrollTop = 0
+      }
+      if (position.drill && document.activeElement === document.body) {
+        const trigger = root.current?.querySelector<HTMLButtonElement>('[data-report-drill="' + CSS.escape(position.drill.key) + '"]')
+        const table = trigger?.closest('[data-slot=table-container]')
+        if (table) {
+          table.scrollLeft = position.drill.left
+          if (table !== viewport || !row) table.scrollTop = position.drill.top
+        }
+        trigger?.focus({ preventScroll: true })
       }
     }
     restore()

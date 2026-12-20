@@ -26,7 +26,7 @@ def _balance_sheet(wb,balances,*,locale="zh-CN"):
     values=[]
     for row in balances['rows']:
         shown=row['display'];native=shown['native'] or {}
-        values.append(['  '*row['depth']+row['label'],row['account'],row['currency']]+
+        values.append(['  '*row['depth']+row['label'],row['account'],row.get('native_currency') or row['currency']]+
                       [native.get(f) for f in fields]+[shown['cny'][f] for f in fields])
     ws=_sheet(wb,table_title("balances",'科目余额表',locale),headers,values)
     ws.insert_rows(1)

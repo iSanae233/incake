@@ -176,7 +176,7 @@ export function ReviewPage({ month, monthState, embedded, onChanged, period, onW
     const unsaved = otherDrafts + Number(editing)
     return [
       month,
-      unresolved || !editing ? uiText(`${unresolved} 笔待确认`, `${unresolved} pending review`) : '',
+      unresolved || (!editing && (!embedded || doc.groups.length || !afterDecision)) ? uiText(`${unresolved} 笔待确认`, `${unresolved} pending review`) : '',
       unsaved ? uiText(`${unsaved} 项未保存`, `${unsaved} unsaved`) : '',
     ].filter(Boolean).join(' ')
   }

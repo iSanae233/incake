@@ -99,8 +99,8 @@ function ScopedTrend({ book, from, to, currency, context, path }: TrendProps & {
   const fallback = mode === 'market' && !market && !waiting && plotted
   return <div className="min-w-0 space-y-1 @container" data-overview-trend aria-busy={loading}>
     <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-      <ChoiceGroup label={t('净资产走势口径', 'Net worth basis')} value={mode} options={[{ value: 'market', label: t('每日估值', 'Daily valuation') }, { value: 'book', label: t('账面', 'Book value') }]}
-        onChange={value => setMode(value as 'market' | 'book')} />
+      <ChoiceGroup label={t('净资产走势口径', 'Net worth basis')} value={fallback?'book':mode} options={[{ value: 'market', label: t('每日估值', 'Daily valuation') }, { value: 'book', label: t('账面', 'Book value') }]}
+        onChange={value => { if(value==='market'&&fallback){ if(retryPrices)refreshPrices(); else reread() } else setMode(value as 'market' | 'book') }} />
       {to && detail && <InfoTip label={market ? t('估值依据', 'Valuation basis') : t('账面口径', 'Book value basis')}>{basisNote(detail, t)}</InfoTip>}
     </div>
     <div className="overview-plot">

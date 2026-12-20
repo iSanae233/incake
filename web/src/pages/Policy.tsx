@@ -155,7 +155,7 @@ function LedgerPolicy() {
 
   const advanced = editable.filter(item => item.tier === 'technical')
   const sections = (settings: PolicyCatalogItem[]) => grouped(settings).map(([group, items]) =>
-    <Section key={group} className="@container/policy w-full max-w-3xl space-y-2">
+    <Section key={group} className="@container/policy w-full max-w-2xl space-y-2">
       <SectionHead title={policyGroupLabel(group, uiText)}/>
       {items.map(item => <CatalogRow key={item.key} item={item} action={
         draft?.selection.includes(item.key) ? <span className="text-min text-ink-3">{uiText("已加入草案", "Added to draft")}</span> :
@@ -168,6 +168,7 @@ function LedgerPolicy() {
     <h1 className="sr-only">{uiText("会计政策", "Accounting policies")}</h1>
     <div className="space-y-2">
       <div className="flex flex-wrap items-end gap-3">
+        <span className="self-center text-sm text-ink-2">{uiText("查看月份", "View month")}</span>
         <MonthInput value={month || active.value_month} onChange={value => { if (!writeGuard.current) setMonth(value) }} label={uiText("查看月份", "View month")}/>
         {month && <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setMonth('')}>{uiText("最新政策", "Latest policy")}</Button>}
       </div>
@@ -212,11 +213,11 @@ function LedgerPolicy() {
           onClick={() => navigate(BASE + '/booking?tab=policy&from=policy')}>{uiText("确认建账政策", "Confirm opening policies")}</Button>}
       </div>}
       {sections(editable.filter(item => item.tier !== 'technical'))}
-      {advanced.length > 0 && <details className="max-w-3xl" data-policy-advanced>
+      {advanced.length > 0 && <details className="max-w-2xl" data-policy-advanced>
         <summary className="w-fit cursor-pointer text-sm font-bold">{uiText("高级设置", "Advanced settings")}</summary>
         <div className="mt-4 space-y-5">{sections(advanced)}</div>
       </details>}
-      {issuedMeasurement && <section className="@container/policy w-full max-w-3xl">
+      {issuedMeasurement && <section className="@container/policy w-full max-w-2xl">
         <CatalogRow item={issuedMeasurement}
           action={<span className="text-min text-ink-3">{uiText("出表后锁定", "Locked after reports are issued")}</span>}/>
       </section>}

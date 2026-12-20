@@ -5,7 +5,6 @@ import { InputGroupAddon, InputGroupButton } from '../ui/input-group'
 import type { CatalogChannel } from '../../api/types'
 import { useI18n } from '../../i18n'
 import type { ManagedInstitution } from '../../api/accountRegistration'
-import { StatementFormats } from './StatementFormats'
 import { Button } from '../ui/button'
 import { Combobox, ComboboxInput, ComboboxContent, ComboboxList, ComboboxCollection,
   ComboboxEmpty, ComboboxItem, ComboboxGroup, ComboboxLabel } from '../ui/combobox'
@@ -137,9 +136,6 @@ export function InstitutionPicker({ choices, selected, disabled, onSelect, onOth
           </ComboboxList>
         </ComboboxContent>
       </Combobox>
-    </div>}
-    {onFormat && !selected && <div className="flex flex-wrap items-center gap-2">
-      <StatementFormats mode="picker" query={typed.trim()} onSelect={onFormat} disabled={disabled}/>
     </div>}
     {onOther && <Button type="button" variant="link" disabled={disabled}
       className="h-auto max-w-full justify-self-start px-0 py-1 text-left whitespace-normal"

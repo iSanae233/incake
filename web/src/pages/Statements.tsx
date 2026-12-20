@@ -225,14 +225,16 @@ export function StatementsPage({ closingMonths }: { closingMonths?: MonthIndexRe
   const reading = useReportReadingPosition(contextKey, Boolean(view) && !read.busy, selectionKey)
   state.beforeChange.current = reading.capture
   const primaryColumn = view?.columns.find(column => column.month === view.month)
+  const missingComparison = view?.mode === 'month' && primaryColumn
+    ? view.columns.find(column => column.month !== view.month && column.source === 'unavailable') : undefined
+  const visibleColumns = view?.columns.filter(column => column !== missingComparison) ?? []
   const archive = primaryColumn?.source === 'as_issued' ? primaryColumn.archive : null
   const canExport = Boolean(view && !read.busy && !read.failure && (
     view.mode === 'range' ? view.from && view.to
       : view.month && (primaryColumn?.source === 'current' || archive)
   ))
-  const drill = read.busy || read.failure ? undefined : (value: DrillCapability) => {
-
-    reading.saveReturn()
+  const drill = read.busy || read.failure ? undefined : (value: DrillCapability, trigger: HTMLButtonElement) => {
+    reading.saveReturn(trigger)
     const request = { ...query, table: value.table, row_id: value.row_id, column: value.column, revision: value.revision,
       ...(closingMonths ? { [closingContext]: '1' } : {}) }
     navigate(BASE + '/books/report-drill?' + new URLSearchParams(Object.entries(request).filter(([,v]) => v !== undefined) as [string,string][]))
@@ -240,9 +242,12 @@ export function StatementsPage({ closingMonths }: { closingMonths?: MonthIndexRe
   const legacy = view?.legacy
   const single = view?.mode === 'month' ? legacy as Statements : null
   return <div ref={reading.root} className={SECTION_GAP + ' [overflow-anchor:none]'}>
-    <ReportPeriodControls state={state} currency={view?.currency} currencyLabel={uiText("列报", "Presented in")}
+    <ReportPeriodControls state={state} currency={view?.currency} currencyLabel={uiText("本位币", "Functional currency")}
       asOf={primaryColumn?.as_of ?? undefined} sources={view?.columns}
       fixedMonth={Boolean(closingMonths && selection.mode === 'month' && selection.month)}>
+      {missingComparison && <span className="text-min text-ink-3">
+        {uiText(missingComparison.month + ' 未提供比较数据', 'No comparison for ' + missingComparison.month)}
+      </span>}
       {closingMonths && <MonthHistory selected={selection.mode === 'month' ? view?.month ?? selection.month : null}
         read={closingMonths} onPick={navigate} />}
       <ExportButton key={contextKey + ':' + canExport}
@@ -258,11 +263,11 @@ export function StatementsPage({ closingMonths }: { closingMonths?: MonthIndexRe
     {read.error && !currencyFailure && <Button variant="outline" className="text-ink-2" size="sm" onClick={() => navigate(BASE + '/spending')}>{uiText("查看原始流水", "View original transactions")}</Button>}
     {!view ? !error && !read.error ? <StatementsSkeleton /> : null : <div className={SECTION_GAP + ' ' + busyFade(read.busy)} aria-busy={read.busy}>
       <ReportCompleteness value={view.completeness} onRetry={read.retry} />
-      <ReportSummary id="stmt-bs" contextKey={selectionKey} title={reportTableTitle('bs', uiText)} rows={view.bs_rows} columns={view.columns} currency={view.currency} range={view.mode === 'range'} onDrill={drill} />
-      <ReportSummary id="stmt-is" contextKey={selectionKey} title={reportTableTitle('is', uiText)} rows={view.is_rows} columns={view.columns} currency={view.currency} range={view.mode === 'range'} onDrill={drill} />
-      <ReportSummary id="stmt-cf" contextKey={selectionKey} title={reportTableTitle('cf', uiText)} rows={view.cf_rows} columns={view.columns} currency={view.currency} range={view.mode === 'range'} onDrill={drill} />
+      <ReportSummary id="stmt-bs" contextKey={selectionKey} title={reportTableTitle('bs', uiText)} rows={view.bs_rows} columns={visibleColumns} currency={view.currency} range={view.mode === 'range'} onDrill={drill} />
+      <ReportSummary id="stmt-is" contextKey={selectionKey} title={reportTableTitle('is', uiText)} rows={view.is_rows} columns={visibleColumns} currency={view.currency} range={view.mode === 'range'} onDrill={drill} />
+      <ReportSummary id="stmt-cf" contextKey={selectionKey} title={reportTableTitle('cf', uiText)} rows={view.cf_rows} columns={visibleColumns} currency={view.currency} range={view.mode === 'range'} onDrill={drill} />
       <div>
-        <ReportSummary id="stmt-equity" contextKey={selectionKey} title={reportTableTitle('equity', uiText)} rows={view.equity_rows} columns={view.columns} currency={view.currency} range={view.mode === 'range'} onDrill={drill} /></div>
+        <ReportSummary id="stmt-equity" contextKey={selectionKey} title={reportTableTitle('equity', uiText)} rows={view.equity_rows} columns={visibleColumns} currency={view.currency} range={view.mode === 'range'} onDrill={drill} /></div>
       <NotesSection selectionKey={selectionKey} single={single} issued={primaryColumn?.source === 'as_issued'} columns={view.columns} retry={read.retry}
         rates={<ReportRates currency={view.currency} rows={view.monthly_rates} onRetry={read.retry}/>}/>
 

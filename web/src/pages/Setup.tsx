@@ -5,12 +5,11 @@ import { AccountLifecycle } from '../components/AccountLifecycle'
 import { ReadNotice } from '../components/ReadNotice'
 import { ManualCsv } from '../components/ManualCsv'
 import { ManagedOpening } from '../components/setup/ManagedOpening'
-import { CsvAccount } from '../components/setup/CsvAccount'
-import { StatementFormats } from '../components/setup/StatementFormats'
 import { AddAccount } from '../components/setup/AddAccount'
 import { Credentials } from '../components/setup/Credentials'
 import { FundingLinks, FundingRow, fundingCaption } from '../components/setup/FundingLinks'
 import { InstanceFields } from '../components/setup/InstanceFields'
+import { instanceNeeds } from '../components/setup/instanceModel'
 import { DisclosureRow } from '../components/Collapse'
 import { isDirectoryProduct } from '../lib/accountDirectory'
 import { focusNavigationAnchor } from '../lib/scroll'
@@ -79,7 +78,7 @@ function WorkspaceAccounts() {
   }, [subject, owner, field, requestedAccount])
   if (!st) return setupError ? <ReadNotice error={setupError} retry={refresh} /> : <SetupSkeleton />
   const products = new Set(st.accounts.filter(isDirectoryProduct).map(a => a.id))
-   
+
   const embedded = st.wallet_funding ? products : new Set<string>()
   const wallets = st.wallet_funding ?? []
   const standalone = wallets.filter(wallet => !products.has(wallet.id))
@@ -96,9 +95,11 @@ function WorkspaceAccounts() {
     const methods = account.directory?.kind === 'product' ? account.directory.source_methods : []
     const connections = st.credentials.filter(cred => methods.some(method =>
       method.kind === 'online_connection' && method.channel === cred.channel))
+    const hasFields = embedded.has(account.id) && st.assets.some(asset => asset.account_id === account.id &&
+      cat?.some(channel => channel.id === asset.channel && instanceNeeds(channel).some(field => field.key !== 'funding_account_id')))
+    if (!hasFields && !(wallet && st.revision) && (!managed || managed.closed_date) && !connections.length) return null
     return <>
-      {cat && embedded.has(account.id) && st.assets.some(asset => asset.account_id === account.id) &&
-        <InstanceFields {...fields} accountId={account.id} />}
+      {hasFields && <InstanceFields {...fields} accountId={account.id} />}
       {wallet && st.revision && <FundingRow {...funding} wallet={wallet} inline />}
       {managed && st.managed_accounts && !managed.closed_date && <div className="flex flex-wrap gap-2">
         <ManagedOpening account={managed} options={st.managed_accounts} onSaved={refresh} />
@@ -116,7 +117,7 @@ function WorkspaceAccounts() {
     <AccountLifecycle accounts={st.accounts} groups={st.account_groups} tree={tree?.tree} bal={bal}
       targetId={subject ? null : targetId} sourceActions={sourceActions} accountMeta={accountMeta}
       binding={st.n26_binding} bindingReadBlocked={Boolean(setupError)}
-      formatManagement={<StatementFormats mode="manage" createAccount={CsvAccount} onChanged={refresh}/>}
+      manageStatements
       action={(cat || st.managed_accounts?.products.length) ? <AddAccount cat={cat ?? []} st={st} onAdded={refresh} /> : null}
       onInspect={inspectBalances}
       balanceNotice={balanceBusy ? <p className="sr-only" role="status">{uiText("正在加载余额…", "Loading balances…")}</p> :

@@ -154,10 +154,11 @@ def _product(row, group, declared, configured, binding):
     if not group:
         return dict(kind="ledger")
     view = dict(kind="product", group=group, source_methods=_source_methods(row, configured, binding))
+    balances = [declared[account]["currencies"] for account in row["beancount_accounts"]
+                if account in declared and declared[account]["root"] in ("Assets", "Liabilities")]
+    view["currencies"] = list(dict.fromkeys(unit for units in balances for unit in units))
     wise = {item["path"] for item in channel_catalogue.by_id("wise")["accounts"]}
     if group in ("bank", "cash", "credit") and not wise.intersection(row["beancount_accounts"]):
-        balances = [declared[account]["currencies"] for account in row["beancount_accounts"]
-                    if account in declared and declared[account]["root"] in ("Assets", "Liabilities")]
         if balances and all(len(units) == 1 and units == balances[0] for units in balances):
             view["currency"] = balances[0][0]
     return view
@@ -212,4 +213,14 @@ def classify(root, rows, *, policy_files, binding=None):
         if len(selected) == 1 and credit_card(declared.get(selected[0], {})):
             product["account_product"] = CREDIT_CARD
         directory.append({**row, **product, "directory": view})
+    products = {r["id"]: r["directory"] for r in directory if r["directory"]["kind"] == "product"}
+    for member in directory:
+        role = member["directory"]
+        if role.get("role") != "balance" or role.get("owner_id") not in products:
+            continue
+        units = products[role["owner_id"]]["currencies"]
+        for account in member["beancount_accounts"]:
+            for unit in declared.get(account, {}).get("currencies", []):
+                if unit not in units:
+                    units.append(unit)
     return directory

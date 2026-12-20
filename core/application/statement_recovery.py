@@ -158,8 +158,10 @@ def _projection(root, month, *, queries=None):
         blocking = False
         original = summary = issue = None
         if enabled:
-            if (conflict and native['account_id'] == owner) or (binding['account'], binding['currency'], binding.get('product','deposit')) != (
-                    row['account'], currency, row['product']):
+            if (row.get('currencies') != binding.get('currencies')
+                    or (conflict and native['account_id'] == owner)
+                    or (binding['account'], binding['currency'], binding.get('product', 'deposit'))
+                    != (row['account'], currency, row['product'])):
                 issue = '账单与当前账户或币种不一致，请核对关联。'
                 blocking = True
             else:
@@ -174,6 +176,8 @@ def _projection(root, month, *, queries=None):
                     start_month=binding['start_month'] if binding else None,
                     mode=mode, available=available, can_upload=can_upload, can_switch_mode=can_switch,
                     statement_summary=summary, issue=issue, original=original, blocking=blocking)
+        if row.get('currencies'):
+            data['currencies'] = row['currencies']
         data['revision'] = digest([str(ledger), stat.st_dev, stat.st_ino, basis, data, saved])
         projected.append((data, basis, key, saved))
     return projected
@@ -238,11 +242,13 @@ def observation(root, month, binding, *, queries=None):
         txn = item['txn']
         if not -3 <= (txn.date-start).days <= (end-start).days+3:
             continue
-        amount = _cash(txn).get((account, unit))
-        if amount is None:
-            continue
-        manuals.append(dict(entry_id=entry_id, date=str(txn.date), account_delta=format(amount, 'f'),
-                            revision=correction_digest(transaction_content(txn))))
+        cash = _cash(txn)
+        for currency in binding.get('currencies', [unit]):
+            amount = cash.get((account, currency))
+            if amount is not None:
+                manuals.append(dict(entry_id=entry_id, date=str(txn.date), account_delta=format(amount, 'f'),
+                                    **({'currency': currency} if binding.get('currencies') else {}),
+                                    revision=correction_digest(transaction_content(txn))))
     confirmed = []
     for link in active_links(links(root)):
         facts = link.get('source_facts') or {}
@@ -251,8 +257,9 @@ def observation(root, month, binding, *, queries=None):
                 and meta.get('source_account_id') == owner and meta.get('source_provider') == binding['provider']
                 and meta.get('source_format_id') == binding['format_id']):
             for leg in facts.get('cash') or ():
-                if (leg['account'], leg['currency']) == (account, unit):
+                if leg['account'] == account and leg['currency'] in binding.get('currencies', [unit]):
                     confirmed.append(dict(entry_id=link['manual']['entry_id'], date=facts['date'],
+                        **({'currency': leg['currency']} if binding.get('currencies') else {}),
                         account_delta=leg['amount'], row=meta.get('source_row'), description=facts['narration'],
                         native_id=meta.get('source_native_id'), revision=link.get('revision')))
     state = _choices(root, month)['choices'].get(owner + ':' + unit)
@@ -269,29 +276,30 @@ def comparison(month, facts, snapshot):
     possible = defaultdict(list)
     remaining = {}
     for row in snapshot['manual']:
-        possible[Decimal(row['account_delta'])].append(row)
+        possible[row.get('currency'), Decimal(row['account_delta'])].append(row)
         if row['date'][:7] == month:
-            remaining[row['entry_id']] = row
+            remaining[row['entry_id'], row.get('currency')] = row
     confirmed = defaultdict(list)
     for record in snapshot['confirmed']:
-        key = (record['date'], Decimal(record['account_delta']), record['row'],
+        key = (record.get('currency'), record['date'], Decimal(record['account_delta']), record['row'],
                record['description'], record['native_id'])
         confirmed[key].append(record['entry_id'])
-        remaining[record['entry_id']] = record
+        remaining[record['entry_id'], record.get('currency')] = record
     counts = Counter(matched=0, new=0, ambiguous=0, missing=0)
     rows = []
     for row in facts['transactions']:
         on, amount = row['booking_date'], Decimal(row['account_delta'])
-        earlier = confirmed[on, amount, str(row['row']), row['description'], row['native_id']]
-        ids = [m['entry_id'] for m in possible[amount]
+        earlier = confirmed[row.get('currency'), on, amount, str(row['row']), row['description'], row['native_id']]
+        ids = [m['entry_id'] for m in possible[row.get('currency'), amount]
                if abs((date.fromisoformat(m['date'])-date.fromisoformat(on)).days) <= 3]
         ids.extend(earlier)
         status = 'matched' if len(earlier) == len(ids) == 1 else 'ambiguous' if ids else 'new'
         for entry_id in ids:
-            remaining.pop(entry_id, None)
+            remaining.pop((entry_id, row.get('currency')), None)
         counts[status] += 1
         rows.append(dict(row=row['row'], booking_date=on, account_delta=row['account_delta'],
+                         **({'currency': row['currency']} if 'currency' in row else {}),
                          status=status, manual_ids=ids))
-    missing = [{k: m[k] for k in ('entry_id', 'date', 'account_delta')} for m in remaining.values()]
+    missing = [{k: m[k] for k in ('entry_id', 'date', 'account_delta', 'currency') if k in m} for m in remaining.values()]
     counts['missing'] = len(missing)
     return dict(counts=dict(counts), rows=rows, missing=missing)

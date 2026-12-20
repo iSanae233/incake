@@ -34,10 +34,10 @@ def trial_directory():
     return dict(catalog, ready=csv_trials.available())
 
 
-def _read_export(form, data, *, inspect=False):
+def _read_export(form, data, *, inspect=False, registration=False):
     conflicts = []
     try:
-        result = csv_trials.read(form, data, inspect=inspect, conflicts=conflicts)
+        result = csv_trials.read(form, data, inspect=inspect, conflicts=conflicts, registration=registration)
         return result, {'format_conflicts': conflicts} if conflicts else {}
     except ValueError as exc:
         code, _, position = str(exc).partition(' ')
@@ -50,7 +50,8 @@ def _read_export(form, data, *, inspect=False):
             'evidence': '请先核对指定的列。',
             'service_unavailable': '受限解析服务不可用，请检查应用安装。',
             'currency': '请核对三位大写币种代码。',
-            'mixed_scope': '文件包含多个账户或币种，请分别导出。',
+            'currency_column': '消费原币不能作为账户结算币种，请核对导出格式。',
+            'mixed_scope': '文件包含多个账户或无法核实的结算币种，请核对表头并按账户导出。',
             'input_size': '文件不能超过 4 MB。',
             'column_count': '列数不符，请核对导出格式。',
             'header': '表头不符，请核对导出格式。',

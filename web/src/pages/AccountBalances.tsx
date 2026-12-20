@@ -2,6 +2,7 @@ import { useI18n } from "../i18n"
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { reportsApi, accountBalancesPath } from '../api/reports'
 import { readReportingJournal, reportingJournalPath } from '../api/reportingCurrency'
+import { reportLanguage } from '../lib/reportLanguage'
 import { MONTH_RE } from '../components/MonthInput'
 import { monthStepHref } from '../lib/monthNavigation'
 import type { ReportDrilldown } from '../api/reportTypes'
@@ -52,7 +53,7 @@ function ReportingJournal() {
 }
 
 function BalancesReader({ journal }: { journal: boolean }) {
-  const { t: uiText } = useI18n()
+  const { t: uiText, locale } = useI18n()
   const state = useReportSelection(), { selection, query, error } = state
   const drill = useQueryParam('drill') === '1'
   const focusedAccount = useQueryParam('account')
@@ -62,11 +63,12 @@ function BalancesReader({ journal }: { journal: boolean }) {
   useEffect(()=>{if(journal)setOpeningJournal(false)},[journal])
   const [scope] = useViewState<ReportDrilldown | null>('reports.drill', null)
   const [journalAccounts, setJournalAccounts] = useViewState<string[]>('reports.journalAccounts', [])
+  const [journalUnit, setJournalUnit] = useViewState('reports.journalUnit', '')
   const [balanceUnit, setBalanceUnit] = useViewState<'cny' | 'native'>('reports.balanceUnit', 'cny')
 
   const missingScope = drill
   const missingJournalScope = journalMode && scopedJournal && journalAccounts.length === 0
-  const requestQuery = journalMode ? { ...query, include_journal: 1 as const } : query
+  const requestQuery = { ...query, ...reportLanguage(locale), ...(journalMode ? { include_journal: 1 as const } : {}) }
   const read = useRead(error || missingScope || missingJournalScope ? null : readPath(accountBalancesPath(requestQuery)), () => reportsApi.accountBalances(requestQuery))
   const data = reclaimedArchive(read.failure) ? null : read.data
   const returnScroll = useRef<{ top: number; ledger: number } | null>(null)
@@ -78,8 +80,9 @@ function BalancesReader({ journal }: { journal: boolean }) {
     window.scrollTo({ top: position.top, behavior: 'instant' })
   }, [journalMode, Boolean(data)])
   const archive = data?.source === 'as_issued' ? data.archive : null
-  const onJournal = (accounts: string[]) => {
+  const onJournal = (accounts: string[], currency = '') => {
     setJournalAccounts(accounts)
+    setJournalUnit(currency)
     setOpeningJournal(true)
     returnScroll.current = { top: window.scrollY, ledger: readContext() }
     const period: Record<string, string> = selection.mode === 'month'
@@ -99,8 +102,10 @@ function BalancesReader({ journal }: { journal: boolean }) {
     <ReadNotice error={read.failure ?? read.error} retained={Boolean(data)} retry={read.retry} />
     {data && <ReportCompleteness value={data.completeness} onRetry={read.retry} />}
     {data?.journal ? <div className={SECTION_GAP + ' ' + busyFade(read.busy)} aria-busy={read.busy}>
-      <Journal key={readPath(accountBalancesPath(requestQuery))+JSON.stringify(scopedJournal?journalAccounts:[])} months={data.journal.months} contextKey={'balance:'+readPath(accountBalancesPath(requestQuery))} initialAccounts={scopedJournal ? journalAccounts : []} actions={<AdjustmentButton/>}/>
-    </div> : data ? <Banner>{uiText("当前视图无凭证。", "No entries in this view.")}</Banner>
+      <Journal key={readPath(accountBalancesPath(requestQuery))+JSON.stringify(scopedJournal?journalAccounts:[])} months={data.journal.months} contextKey={'balance:'+readPath(accountBalancesPath(requestQuery))} initialAccounts={scopedJournal ? journalAccounts : []} initialUnit={scopedJournal ? journalUnit : ''} actions={<AdjustmentButton/>}/>
+    </div> : data ? <Banner tone="warn">{uiText("未取得这份序时账，不能使用其他归档替代。", "Journal unavailable for this selection. Other archives cannot be substituted.")}{' '}
+      <Button type="button" variant="outline" size="sm" disabled={read.busy} onClick={read.retry}>{uiText("重新读取", "Reload")}</Button>
+    </Banner>
       : !error && !missingScope && !missingJournalScope && !read.error ? <Skeleton className="h-32 w-full" /> : null}
   </div>
   return <div className={SECTION_GAP}>

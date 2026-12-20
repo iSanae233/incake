@@ -46,6 +46,13 @@ def _validate_record(key, record, version):
             or (record['provider'] != 'csv_' + record['format_id'].replace('-', '_')
                 and not (record['provider'] == catalog.LOCAL and record.get('selection_version') == 2))):
         raise ValueError()
+    if 'currencies' in record:
+        units = record['currencies']
+        if (not record.get('confirmed_rule') or not record.get('managed_binding')
+                or record.get('currency_source') != 'file' or not isinstance(units, list)
+                or len(units) < 2 or units != sorted(set(units)) or units[0] != record['currency']
+                or not all(re.fullmatch('[A-Z]{3}', unit) for unit in units)):
+            raise ValueError()
     if 'selection_version' in record:
         if (version < 2 or type(record['selection_version']) is not int
                 or record['selection_version'] != 2):
@@ -231,6 +238,8 @@ def mapping_digest(binding):
 def public_binding(binding, *, root):
     public = {key: binding[key] for key in ('account_id', 'account', 'currency', 'start_month',
                                           'format_id', 'mapping_revision', 'provider')}
+    if binding.get('currencies'):
+        public['currencies'] = binding['currencies']
     return {**public, 'revision': _binding_revision(root, binding),
             **({'confirmed_format': binding['format_name']} if binding.get('confirmed_rule') else {}),
             'mapping_sha256': mapping_digest(binding), 'product': binding.get('product', 'deposit'),
@@ -322,6 +331,10 @@ def _prepare(root, row, provider, start_month, identity, expected_binding, curre
                     mapping_sha256=meta['mapping_sha256'], mapping=raw.decode('utf-8'))
     if tracked:
         item['managed_binding'] = True
+        if tracked.get('currencies'):
+            if provider != catalog.LOCAL or not versioned or meta['currency_required']:
+                raise WalletError('多币种账户须使用含结算币种的已核实格式。', 'currency')
+            item['currencies'] = tracked['currencies']
     if versioned:
         item['versioned'] = True
     if expected_binding is not None:
@@ -464,7 +477,7 @@ def available_formats(root, month, registered):
             options = currency_options(row, declared, product)
             units = [unit for unit, acc in options.items()
                      if owners.get(acc) is row and declared[acc]['date'][:7] <= month
-                     and (not b or (b['currency'] == unit and b['account'] == acc
+                     and (not b or (unit in b.get('currencies', [b['currency']]) and b['account'] == acc
                                     and b.get('product', 'deposit') == product and b['start_month'] <= month))]
             if units:
                 candidates[product].append((b, dict(account_id=row['id'], name=row['name'], currencies=units,
@@ -512,7 +525,7 @@ def bindings(root, month):
         if not b or b['start_month'] > month or row['id'] == n26:
             continue
         record = tracked.get(row['id'])
-        if record and (not in_period(record, month) or
+        if record and (not in_period(record, month) or record.get('currencies') != b.get('currencies') or
                        (record['currency'], record['account'], record['product']) !=
                        (b['currency'], b['account'], b.get('product', 'deposit'))):
             continue
@@ -523,7 +536,8 @@ def bindings(root, month):
         if record and record.get('closed_date') and row['status'] == 'closed' and b['account'] in declared:
             at_month = {**row, 'status': 'active'}
             chart = {**declared, b['account']: {**declared[b['account']], 'closed': False, 'closed_date': None}}
-        if (currency_options(at_month, chart, b.get('product', 'deposit')).get(b['currency']) == b['account']
+        options = currency_options(at_month, chart, b.get('product', 'deposit'))
+        if (all(options.get(unit) == b['account'] for unit in b.get('currencies', [b['currency']]))
                 and owners.get(b['account']) is row
                 and declared[b['account']]['date'][:7] <= month
                 and not accounts_registry._deleting_now(journal, row['beancount_accounts'])):
@@ -613,6 +627,12 @@ def _parse(meta, raw, data, currency, *, review=False):
 
 
 def _flow_totals(facts):
+    if facts.get('currencies'):
+        totals = []
+        for unit in facts['currencies']:
+            rows = [row for row in facts['transactions'] if row['currency'] == unit]
+            totals.append(dict(currency=unit, transaction_count=len(rows), **_flow_totals(dict(transactions=rows))))
+        return dict(currencies=facts['currencies'], currency_totals=totals)
     with localcontext() as ctx:
         ctx.prec = 48
         incoming, outgoing = Decimal(0), Decimal(0)
@@ -683,7 +703,17 @@ def _has_evidence(facts):
 
 
 def _checked(month, b, meta, raw, data, *, review=False, hint=None):
-    facts = _parse(meta, raw, data, b['currency'] if b else hint, review=review)
+    if b and b.get('currencies'):
+        if not b.get('confirmed_rule') or _review_reason(meta):
+            raise StatementError(catalog.BAD_FORMAT)
+        try:
+            facts = csv_trials.parse_currencies(raw, data, currencies=b['currencies'])
+        except ValueError:
+            raise StatementError('无法按已核实的结算币种、账号和表头读取账单。') from None
+        if len(facts['currencies']) == 1:
+            facts['currency'], = facts.pop('currencies')
+    else:
+        facts = _parse(meta, raw, data, b['currency'] if b else hint, review=review)
     if facts['schema_version'] != catalog.SCHEMA:
         raise StatementError(catalog.BAD_FORMAT)
     if b:
@@ -694,10 +724,12 @@ def _checked(month, b, meta, raw, data, *, review=False, hint=None):
         if bool(evidence) != meta['identity_required'] or proof != b['identity_digest']:
             raise StatementError('CSV 中的账户标识与绑定不一致，请核对原件和账户。')
         coverage = facts['coverage']
+        if b.get('confirmed_rule'):
+            coverage = _select_month(month, facts)[0]['coverage']
         if ((coverage['observed'] and coverage['observed']['start'] < b['opened_on'])
                 or any(p['end'] < b['opened_on'] for p in coverage['declared'])):
             raise StatementError('账单包含开户前的记录，请检查账户和日期。')
-        if b['currency'] != facts['currency']:
+        if not b.get('currencies') and b['currency'] != facts['currency']:
             raise StatementError('CSV 的币种与所选账户不一致。')
     amounts = [t['account_delta'] for t in facts['transactions']]
     amounts.extend(p[k] for p in facts['coverage']['declared'] for k in ('opening', 'closing') if p[k] is not None)
@@ -811,11 +843,10 @@ def preview(root, month, provider, account_id, data, *, currency=None, identity=
     result = dict(account_id=account_id, account_name=b['name'] if b else None, product=meta['product'],
                   identity_required=meta['identity_required'], currency_required=meta['currency_required'],
                   can_save=allowed, statement_summary=shown,
-                  preview_rows=[{k: row[k] for k in ('row', 'booking_date', 'account_delta')}
+                  preview_rows=[{k: row[k] for k in ('row', 'booking_date', 'account_delta', 'currency') if k in row}
                                 for row in facts['transactions'][:5]])
-    if isinstance(mapping, csv_trials.ConfirmedLayout):
-        result['entries'] = [{k: r[k] for k in ('row', 'booking_date', 'description', 'account_delta')}
-                             for r in facts['transactions']]
+    if isinstance(mapping, csv_trials.ConfirmedLayout) or (b and b.get('confirmed_rule')):
+        result.update(entry_view(facts))
     if recovery is not None:
         result.update(recovery=recovery, closed_months=closed)
     if not allowed:
@@ -826,6 +857,14 @@ def preview(root, month, provider, account_id, data, *, currency=None, identity=
         if prior is not None:
             result['previous_statement_summary'] = prior
     return result
+
+
+def entry_view(facts):
+    units = facts.get('currencies') or [facts['currency']]
+    return dict(currency_mode='multi' if len(units) > 1 else 'single', currencies=units,
+                entries=[dict(row=r['row'], booking_date=r['booking_date'], description=r['description'],
+                              account_delta=r['account_delta'], currency=r.get('currency', facts['currency']))
+                         for r in facts['transactions']])
 
 
 def _target(root, month, provider, account_id):
@@ -856,7 +895,7 @@ def _movements(facts):
     # Reordering or adding another month can change every row number. Equal
     # movements are still separate facts, including when native IDs are absent.
     from collections import Counter
-    return Counter((row['booking_date'], Decimal(row['account_delta']), row['description'], row['native_id'])
+    return Counter((row.get('currency', facts['currency']), row['booking_date'], Decimal(row['account_delta']), row['description'], row['native_id'])
                    for row in facts['transactions'])
 
 

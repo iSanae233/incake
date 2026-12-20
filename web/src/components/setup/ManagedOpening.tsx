@@ -17,7 +17,12 @@ interface Props {
 
 export function ManagedOpening(props: Props) {
   const { account, options } = props
-  if (!options.rev || account.opening_balance !== null || account.closed_date || account.can_set_opening === false) return null
+  if (!options.rev || account.closed_date || account.can_set_opening === false) return null
+  if (account.currencies?.length && account.opening_balances) return <>
+    {account.currencies.filter(unit=>account.opening_balances?.[unit]===null).map(unit=>
+      <OpeningForm {...props} key={account.account_id+'/'+unit} account={{...account,currency:unit,opening_balance:null}}/>)}
+  </>
+  if (account.opening_balance !== null) return null
   return <OpeningForm {...props} key={account.account_id + '/' + account.currency}/>
 }
 
@@ -38,6 +43,7 @@ function OpeningForm({ account, options, onSaved }: Props) {
   if (done) return <p role="status" className="m-0 text-sm">{t('已保存', 'Saved')}</p>
   if (!open) return <Button data-account-dirty={!!amount || undefined} type="button" size="sm" variant="outline" onClick={() => setOpen(true)}>
     <Wallet aria-hidden="true"/>{write.uncertain ? t('核实保存结果', 'Check save status') : card ? t('补期初欠款', 'Add opening debt') : t('补期初余额', 'Add opening balance')}
+    {(account.currencies?.length??0)>1&&' '+account.currency}
   </Button>
   return <form data-account-dirty={!!amount || undefined} className="grid w-full max-w-sm gap-3" {...enterSubmits(submit, blocked)}>
     <Field label={[label, account.currency, account.start_date].join(' ')}

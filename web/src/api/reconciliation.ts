@@ -2,6 +2,7 @@ import { requestJson, writeJson } from './transport'
 import { ApiError } from './errors'
 
 export type ManagedSource = {
+  currencies?: string[]
   can_switch_mode:boolean; statement_summary?:import('./sourceTypes').StatementSummary|null
   original?:{name:string;version?:string}|null; start_month?:string|null
   account_id:string; name:string; product:'deposit'|'credit_card'; currency:string

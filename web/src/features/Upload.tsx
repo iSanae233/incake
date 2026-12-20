@@ -2,7 +2,6 @@ import { readContext } from '../api/readCache'
 import {useUploadData} from '../hooks/upload/useUploadData'
 import {ChannelRow,UnknownFileRow} from '../components/upload/UploadFileRows'
 import { ManagedSources } from '../components/upload/ManagedSources'
-import { CommunityImport } from '../components/upload/CommunityImport'
 import {IdentifyRow,EnrichHead} from '../components/upload/UploadIdentifyRows'
 import {EnrichRow} from '../components/upload/UploadEnrichment'
 import {ROW,type UploadRecoveries,chanKey,fileOwnerId,unreadable,isBill,uploadSourceOwners,type Pickers,type HostedIdentify} from '../components/upload/uploadModel'
@@ -130,7 +129,8 @@ export function UploadPage({
   const withoutUpload = managed.filter(row => !uploadable.some(ch => sourceFor(ch) === row))
   const received = uploadable.filter(channel => channel.uploaded)
   const awaiting = uploadable.filter(channel => !channel.uploaded)
-  const methodsLocked = Boolean(closed || readError || readBusy || sourceControls?.locked)
+  const uploadsLocked = Boolean(closed || readError !== undefined || sourceControls?.locked)
+  const methodsLocked = uploadsLocked || Boolean(readBusy)
   const channels = [...awaiting, ...received]
   const fileSources = (channel: typeof channels[number]) => sourcesByOwner.get(`file:${chanKey(channel)}`) ?? []
   const missing = awaiting.filter(channel => {
@@ -157,7 +157,7 @@ export function UploadPage({
   const billStatus = missing.length ? t(`还缺 ${missing.length} 个账户的账单`, 'Missing statements (' + missing.length + ')')
     : received.length ? t(`已收到 ${received.length} 个账户的账单`, 'Statements received (' + received.length + ')')
       : managed.length && !channels.length && !statements.length ? t('本月账户', 'Accounts this month')
-      : statements.length || channels.length || !st.managed_sources && st.community_csv?.formats.length ? t('账单', 'Statements') : t('暂无账单账户', 'No accounts with statements')
+      : statements.length || channels.length ? t('账单', 'Statements') : t('暂无账单账户', 'No accounts with statements')
 
   const rowFiles = new Map([
     ...channels.flatMap((c) => (c.file && c.can_upload !== false ? [c.file] : [])),
@@ -213,6 +213,8 @@ export function UploadPage({
     <div ref={uploadRoot} className={SECTION_GAP}>
       <Section id="up-files">
         <SectionHead title={billStatus} meta={embedded ? recognition.join(t('，', ', ')) : month}>
+          {!!awaiting.length && !methodsLocked && awaiting.some(row => row.can_upload !== false) &&
+            <span className="hidden text-min text-ink-3 sm:inline">{t('可将账单拖到对应账户','Drop a statement on its account')}</span>}
           {configureSourceAccount && <Button type="button" size="sm" variant="outline" onClick={configureSourceAccount}>
             {t('管理账户', 'Manage accounts')}
           </Button>}
@@ -221,16 +223,15 @@ export function UploadPage({
           {readNotice}
           {err && !scoped && <Banner tone="bad" className="mb-3">{err}</Banner>}
           <ManagedSources month={month} sources={withoutUpload} disabled={methodsLocked} onChanged={touched}/>
-          {!st.managed_sources && !!st.community_csv?.formats.length && <CommunityImport month={month} formats={st.community_csv.formats}
-            channels={channels} disabled={Boolean(readError || readBusy || sourceControls?.locked)} onChanged={touched} />}
           {channels.map((c) => (
-            <div key={JSON.stringify([readContext(), month, chanKey(c)])} data-source-upload-owner className="group/statement-owner">
+            <div key={JSON.stringify([readContext(), month, chanKey(c), c.id, c.registration_channel, c.mapping_revision, c.currency, sourceFor(c)?.currencies])} data-source-upload-owner className="group/statement-owner">
               {c.can_upload === false ? <div className="py-3">
                 <strong>{c.name}</strong>
                 <p className="m-0 text-sm text-warn">{c.statement_error ?? t('账单格式暂不可用', 'Statement format unavailable')}</p>
               </div> : <ChannelRow
                 month={month}
-                ch={c}
+                ch={sourceFor(c)?.currencies ? {...c, currencies:sourceFor(c)?.currencies} : c}
+                disabled={c.community_csv || c.registration_channel ? methodsLocked : uploadsLocked}
                 ident={c.file ? (idMap.get(c.file.name) ?? null) : null}
                 pickers={pickers.current}
                 onChanged={touched}

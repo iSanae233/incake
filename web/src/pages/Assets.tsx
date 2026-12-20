@@ -106,7 +106,7 @@ export function AssetsPage() {
   return (
     <div className={SECTION_GAP}>
       <h1 className="sr-only">{uiText("固定资产台账", "Fixed asset register")}</h1>
-      {!snap.items.length && <p className="m-0 text-sm text-ink-3">{uiText("暂无固定资产。", "No assets registered.")}</p>}
+      {!snap.items.length && <p className="m-0 text-sm text-ink-3">{uiText("暂无固定资产。可在核对购置交易时登记。", "No assets registered. Register an asset when reviewing its purchase.")}</p>}
 
       <ReadNotice error={durables.failure ?? durables.error} retained retry={durables.retry} />
       {msg && <Alert tone="ok">{msg}</Alert>}
@@ -123,7 +123,7 @@ export function AssetsPage() {
                   <TableHead className={AMOUNT_COLUMN}>{uiText("原值", "Cost")}</TableHead>
                   <TableHead className={PERIOD_COLUMN}>{uiText("购于", "Purchased")}</TableHead>
                   <TableHead className={AMOUNT_COLUMN}>{uiText("月折旧", "Monthly depreciation")}</TableHead>
-                  <TableHead className={PERIOD_COLUMN}>{uiText("已提期", "Periods charged")}</TableHead>
+                  <TableHead className={PERIOD_COLUMN}>{uiText("已折旧月数", "Months depreciated")}</TableHead>
                   <TableHead className={AMOUNT_COLUMN}>{uiText("累计折旧", "Total depreciation")}</TableHead>
                 </TableRow>
               </TableHeader>
@@ -266,7 +266,7 @@ function ItemDetail({ it, snap, canRead, onSaved, onErr, onConflict }: {
         <div className="@min-[42rem]:hidden"><dt>{uiText("月折旧", "Monthly depreciation")}</dt><dd><Amount value={it.monthly} ccy={it.ccy} align="none" tone="none"/></dd></div>
         <div className="@min-[42rem]:hidden"><dt>{uiText("累计折旧", "Total depreciation")}</dt><dd><Amount value={it.accum} ccy={it.ccy} align="none" tone="none"/></dd></div>
         <div className="@min-[60rem]:hidden"><dt>{uiText("购于", "Purchased")}</dt><dd>{it.date.slice(0, 7)}</dd></div>
-        <div className="@min-[60rem]:hidden"><dt>{uiText("已提期", "Periods charged")}</dt><dd>{it.k}</dd></div>
+        <div className="@min-[60rem]:hidden"><dt>{uiText("已折旧月数", "Months depreciated")}</dt><dd>{it.k}</dd></div>
         <div><dt>{uiText("折旧方法", "Method")}</dt><dd>{methodLabel(it.method, uiText)}</dd></div>
         <div><dt>{uiText("使用年限", "Useful life")}</dt><dd>{it.life_months} {uiText("个月", "months")}</dd></div>
         <div><dt>{uiText("残值率", "Residual value")}</dt><dd>{percentageText(it.residual_rate)}</dd></div>

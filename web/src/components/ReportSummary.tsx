@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 
 export function ReportSummary({ id, title, rows, columns, currency, range, onDrill, contextKey }: {
   id: string; title: string; rows: ReportViewRow[]; columns: ReportColumn[]
-  currency: string; range: boolean; onDrill?: (scope: DrillCapability) => void
+  currency: string; range: boolean; onDrill?: (scope: DrillCapability, trigger: HTMLButtonElement) => void
   contextKey: string
 }) {
   const { t: uiText, locale } = useI18n()
@@ -50,8 +50,9 @@ export function ReportSummary({ id, title, rows, columns, currency, range, onDri
                 <span className="inline-flex items-center justify-end gap-1">
                   <Amount value={column.source === 'unavailable' ? null : row.cells[column.key] ?? null} weight={style.weight} />
                   {capability?.enabled && <button type="button" disabled={!onDrill}
+                    data-report-drill={JSON.stringify([id, row.id, column.key])}
                     className="inline-flex size-6 shrink-0 items-center justify-center rounded-input text-ink-3 hover:text-forest focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-bright"
-                    aria-label={uiText(`查看项目构成，${column.month}的${row.label}`, `View breakdown for ${row.label}, ${column.month}`)} title={uiText("查看项目构成", "View breakdown")} onClick={() => onDrill?.(capability)}>
+                    aria-label={uiText(`查看项目构成，${column.month}的${row.label}`, `View breakdown for ${row.label}, ${column.month}`)} title={uiText("查看项目构成", "View breakdown")} onClick={event => onDrill?.(capability, event.currentTarget)}>
                     <ArrowUpRight className="size-3.5" aria-hidden="true" />
                   </button>}
                   {!capability?.enabled && linkedColumns.has(column.key) && <span aria-hidden="true" className="size-6 shrink-0"/>}

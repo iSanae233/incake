@@ -5,6 +5,19 @@ import type { ReportingCurrencyIssue } from './reportingCurrency'
 import { ApiError } from './errors'
 import { cachedJson, requestJson, writeJson, postForm } from './transport'
 import { invalidateReadPaths, invalidateReads } from './readCache'
+import { directoryPath } from './statementFormats'
+
+type RegisteredStatement = { month: string; channel: string; accountId: string; file: File }
+type RegisteredReply = StatementPreview & { name: string; month: string }
+
+function registeredForm({ month, channel, accountId, file }: RegisteredStatement) {
+  const body = new FormData()
+  body.set('month', month)
+  body.set('channel', channel)
+  body.set('account_id', accountId)
+  body.set('file', file)
+  return body
+}
 
 export type StatementFields = { currency?: string; identity?: string; mapping?: File }
 
@@ -91,6 +104,37 @@ export const monthApi = {
     writeJson<RunMeta>(`/api/runs/${encodeURIComponent(runId)}/cancel`, { method: 'POST' }, scope === 'correction_preview' ? 'none' : 'all'),
 
   uploads: (m: string) => requestJson<UploadMonthState>(`/api/uploads/${m}`),
+
+  previewRegistered: async (data: RegisteredStatement): Promise<StatementPreview> => {
+    const result = await postForm<RegisteredReply>(directoryPath + '/registration-preview', registeredForm(data), () => {})
+    const summary = result?.statement_summary
+    if (!summary || result.month !== data.month || summary.format_id !== data.channel || !summary.file_sha256
+        || result.product !== 'deposit' || !result.can_save || !result.name || !result.entries
+        || (result.account_id != null && result.account_id !== data.accountId)
+        || (result.identity_hint != null && !/^\*{4}[^\r\n]{4}$/u.test(result.identity_hint)))
+      throw new ApiError(502, '请核对账户及账单月份。')
+    return { ...result, account_name: result.name, statement_summary: {
+      ...summary, declared: summary.declared ?? [], gaps: summary.gaps ?? [],
+    } }
+  },
+
+  confirmRegistered: async (data: RegisteredStatement, preview: StatementPreview) => {
+    const body = registeredForm(data)
+    if (!preview.preview_token) throw new ApiError(400, '请重新预览。')
+    body.set('preview_token', preview.preview_token)
+    if (preview.replace_version) body.set('replace_version', preview.replace_version)
+    const result = await postForm<RegisteredReply>(directoryPath + '/registration-confirm', body, () => {})
+    const receipt = result?.statement_summary, expected = preview.statement_summary
+    if (!receipt || result.account_id !== data.accountId || result.month !== data.month
+        || result.name !== preview.account_name || result.product !== preview.product
+        || result.currency_mode !== preview.currency_mode || result.currencies?.join() !== preview.currencies?.join()
+        || receipt.format_id !== data.channel || receipt.file_sha256 !== expected.file_sha256
+        || receipt.transaction_count !== expected.transaction_count || receipt.currency !== expected.currency
+        || receipt.inflow !== expected.inflow || receipt.outflow !== expected.outflow
+        || JSON.stringify(receipt.currency_totals) !== JSON.stringify(expected.currency_totals))
+      throw new ApiError(502, '请先核实上传结果。')
+    invalidateReads()
+  },
 
   previewStatement: (m: string, channel: string, accountId: string | undefined, file: File, fields?: StatementFields) => {
     const fd = new FormData()

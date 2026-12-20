@@ -4,9 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog'
 import { useI18n } from "../i18n"
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
-import {
-  ACCOUNT_ACTION_CN, ACCOUNT_STATUS_BADGE, ACCOUNT_STATUS_CN,
-} from '../api/labels'
+import { ACCOUNT_ACTION_CN } from '../api/labels'
 import type {
   AccountActionCap, AccountDirectoryGroup, AccountGroupDisplay, N26StatementBinding,
   BalancesResp, RegistryAccount, TreeNode,
@@ -17,7 +15,7 @@ import {
 } from './AccountActions'
 import { isDirectoryProduct } from '../lib/accountDirectory'
 import { focusNavigationAnchor } from '../lib/scroll'
-import { StatementSourceBinding } from './setup/StatementSourceBinding'
+import { StatementSourceBinding, usableSources } from './setup/StatementSourceBinding'
 import { BalanceAmount, CcyBreakdown } from './BalanceAmount'
 import { DisclosureRow } from './Collapse'
 import { ChannelLogo, NeutralMark } from './ChannelIcon'
@@ -30,6 +28,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 type Group = AccountDirectoryGroup
 type RowContent = (account: RegistryAccount) => ReactNode
 
+function accountUnits(account: RegistryAccount) {
+  const product = account.directory?.kind === 'product' ? account.directory : null
+  return product?.currencies ?? (product?.currency ? [product.currency] : [])
+}
+
 function groupOf(account: RegistryAccount): Group | null {
   if (!isDirectoryProduct(account) || account.directory?.kind !== 'product') return null
   return account.status === 'closed' ? 'inactive' : account.directory.group
@@ -37,7 +40,7 @@ function groupOf(account: RegistryAccount): Group | null {
 
 export function AccountLifecycle({
   accounts, groups = [], tree, bal = null, action, empty, onChanged, onInspect, balanceNotice,
-  bindingReadBlocked, targetId, sourceActions, formatManagement, accountMeta,
+  bindingReadBlocked, targetId, sourceActions, manageStatements, accountMeta,
 }: {
   accounts: RegistryAccount[]
   groups?: AccountGroupDisplay[]
@@ -50,7 +53,7 @@ export function AccountLifecycle({
   balanceNotice?: ReactNode
   binding?: N26StatementBinding | null
   bindingReadBlocked?: boolean
-  formatManagement?: ReactNode
+  manageStatements?: boolean
   targetId?: string | null
   sourceActions?: RowContent
   accountMeta?: RowContent
@@ -107,7 +110,12 @@ export function AccountLifecycle({
   const shownGroups = [...labels.keys()].filter(group => byGroup.has(group))
   const selected = shownGroups.includes(filter) ? filter : 'all'
   const visible = rows.filter(row => selected === 'all' || groupOf(row) === selected)
-  const expanded = visible.some(row => open.has(row.id))
+  const actions = new Map(visible.map(account => [account.id, sourceActions?.(account)]))
+  const managed = (account: RegistryAccount) => Boolean(manageStatements && account.status === 'active' && !account.deleting &&
+    account.source.kind === 'manual' && (account.type === 'bank' || account.type === 'credit'))
+  const sources = (account: RegistryAccount) => managed(account) || usableSources(account.id, account.statement_sources ?? []).length > 0
+  const expandable = visible.filter(row => actions.get(row.id) || sources(row))
+  const expanded = expandable.some(row => open.has(row.id))
   const filterItems = [
     { value: 'all', label: uiText('全部账户', 'All accounts') },
     ...shownGroups.map(value => ({ value, label: labels.get(value)! })),
@@ -128,7 +136,7 @@ export function AccountLifecycle({
     <Section id="acct-list">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h1 className="m-0 text-stat font-bold">{uiText("账户", "Accounts")}</h1>
-        {visible.length > 1 && <Button type="button" size="sm" variant="link" onClick={() => toggle(visible.map(row => row.id), !expanded)}>
+        {expandable.length > 1 && <Button type="button" size="sm" variant="link" onClick={() => toggle(expandable.map(row => row.id), !expanded)}>
           {expanded ? uiText('全部收起', 'Collapse all') : uiText('全部展开', 'Expand all')}
         </Button>}
       </div>
@@ -145,7 +153,6 @@ export function AccountLifecycle({
           <SelectTrigger aria-label={uiText("筛选账户类型", "Filter by account type")}><SelectValue /></SelectTrigger>
           <SelectContent>{filterItems.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
         </Select>}
-        {formatManagement && <div className="ml-auto">{formatManagement}</div>}
       </div>
 
       <SectionBody>
@@ -162,15 +169,11 @@ export function AccountLifecycle({
             tree={tree} bal={bal} balanceNotice={balanceNotice} open={open} targetId={focusTarget} onFocusTarget={() => setFocusTarget(null)}
             toggle={toggle} accountMeta={accountMeta}
             onAct={(id, what) => setAct({ id, what })}
-            sourceActions={sourceActions}
-            statementSource={account => {
-              const managed = Boolean(formatManagement && account.status === 'active' && !account.deleting &&
-                account.source.kind === 'manual' && (account.type === 'bank' || account.type === 'credit'))
-              return managed || account.statement_sources?.length
-                ? <StatementSourceBinding key={account.id} accountId={account.id} providers={account.statement_sources ?? []}
-                    formats={managed} disabled={Boolean(bindingReadBlocked)} onChanged={onChanged} />
-                : null
-            }} />
+            onInspect={onInspect} sourceActions={account => actions.get(account.id)}
+            statementSource={account => sources(account)
+              ? <StatementSourceBinding key={account.id} accountId={account.id} providers={account.statement_sources ?? []}
+                  formats={managed(account)} embedded disabled={Boolean(bindingReadBlocked)} onChanged={onChanged} />
+              : null} />
         ))}
       </SectionBody>
 
@@ -180,7 +183,7 @@ export function AccountLifecycle({
   )
 }
 
-function AccountGroup({ group, label, rows, members, tree, bal, balanceNotice, open, targetId, onFocusTarget, toggle, onAct, statementSource, sourceActions, accountMeta }: {
+function AccountGroup({ group, label, rows, members, tree, bal, balanceNotice, open, targetId, onFocusTarget, toggle, onAct, onInspect, statementSource, sourceActions, accountMeta }: {
   group: Group
   label: string
   rows: RegistryAccount[]
@@ -194,6 +197,7 @@ function AccountGroup({ group, label, rows, members, tree, bal, balanceNotice, o
   open: Set<string>
   targetId?: string | null
   onFocusTarget: () => void
+  onInspect?: () => void
   toggle: (ids: string[], expand: boolean) => void
   onAct: (id: string, what: Act) => void
 }) {
@@ -207,7 +211,7 @@ function AccountGroup({ group, label, rows, members, tree, bal, balanceNotice, o
     if (arrived.current === targetId) return
     if (target.current) {
       arrived.current = targetId
-       
+
       const panel = document.getElementById(target.current.getAttribute('aria-controls') ?? '')
       if (!panel?.contains(document.activeElement)) focusNavigationAnchor(target.current)
       onFocusTarget()
@@ -229,7 +233,7 @@ function AccountGroup({ group, label, rows, members, tree, bal, balanceNotice, o
           targetRef={account.id === targetId ? target : undefined}
           statementSource={statementSource(account)} sourceActions={sourceActions?.(account)}
           onToggle={() => toggle([account.id], !open.has(account.id))}
-          onAct={what => onAct(account.id, what)} />
+          onInspect={onInspect} onAct={what => onAct(account.id, what)} />
       ))}
       <Pager {...pager} showTotal={false} unit="account" className="mt-3 pt-1" topId={`account-group-${group}`} />
     </section>
@@ -241,7 +245,7 @@ function rowActions(a: RegistryAccount): AccountActionCap[] {
   return ['can_rename', toggle, 'can_delete']
 }
 
-function Row({ a, members, tree, bal, balanceNotice, open, targetRef, onToggle, onAct, statementSource, sourceActions, meta, duplicate }: {
+function Row({ a, members, tree, bal, balanceNotice, open, targetRef, onToggle, onAct, onInspect, statementSource, sourceActions, meta, duplicate }: {
   a: RegistryAccount
   members: RegistryAccount[]
   tree?: TreeNode[]
@@ -254,6 +258,7 @@ function Row({ a, members, tree, bal, balanceNotice, open, targetRef, onToggle, 
   duplicate: boolean
   targetRef?: React.Ref<HTMLButtonElement>
   onToggle: () => void
+  onInspect?: () => void
   onAct: (what: Act) => void
 }) {
   const { t: uiText } = useI18n()
@@ -271,29 +276,43 @@ function Row({ a, members, tree, bal, balanceNotice, open, targetRef, onToggle, 
   }, [a, members, tree])
   const node = linked.nodes[0]
   const balance = linked.nodes.length === 1 && node?.account && !node.structural && !node.children.length && !linked.flat.length ? node : null
-  const currency = a.directory?.kind === 'product' ? a.directory.currency : undefined
+  const units = accountUnits(a)
+  const currency = units.length === 1 ? units[0] : undefined
+  const showUnits = units.length > 1 || (units.length === 1 && !(balance && bal))
+  const tail = a.source.tail && !a.name.endsWith(a.source.tail) ? a.source.tail : null
   const channel = a.source.channel
   const caption = a.deleting ? <Badge variant="warn">{uiText("待完成删除", "Pending deletion")}</Badge>
     : meta || (a.measurement === 'snapshot' && uiText("月末登记净值", "Record month-end value"))
-  const sub = duplicate || caption || (currency && !(balance && bal)) || a.account_product === 'credit_card'
+  const sub = duplicate || caption || showUnits || tail
+  const icon = channel ? <ChannelLogo id={channel} label={a.name} size={38} /> : <NeutralMark text={a.name} size={38}/>
+  const description = sub && <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+    {duplicate && <span>{a.id}</span>}
+    {tail && <span>{uiText('尾号', 'Ending in')} {tail}</span>}
+    {showUnits && <span className="flex flex-wrap gap-x-2">{units.map(code => <span key={code}>{code}</span>)}</span>}
+    {caption && <span className={meta ? 'group-has-[[data-wallet-funding][data-account-dirty]]/account:hidden' : undefined}>{caption}</span>}
+  </span>
+  const amount = balance?.account && bal && <span title={uiText('账面余额', 'Book balance')}>
+    <BalanceAmount account={balance.account} root={balance.root} bal={bal} emptyCurrency={currency}/>
+  </span>
+  const detail = { a, nodes:linked.nodes, flat:linked.flat, balance, bal, balanceNotice, onAct, statementSource, sourceActions }
+  if (!sourceActions && !statementSource) return <div data-account-row={a.id}
+    className="flex min-h-16 min-w-0 flex-wrap items-center gap-3 px-2 py-2.5">
+    <span aria-hidden="true" className="shrink-0">{icon}</span>
+    <div className="min-w-0 flex-1 wrap-anywhere">
+      <strong className="text-body">{a.name}</strong>
+      {description && <div className="mt-0.5 text-sm text-ink-3">{description}</div>}
+    </div>
+    {amount && <div className="min-w-0 max-w-[40%] text-right">{amount}</div>}
+    <Detail {...detail} compact targetRef={targetRef} onInspect={onInspect}/>
+  </div>
   return <DisclosureRow className="group/account" title={<>{a.name}
       {!open && <span className="ml-2 hidden text-sm font-normal text-warn group-has-[[data-account-dirty]]/account:inline">
         {uiText('未保存', 'Unsaved changes')}
       </span>}
     </>} open={open} triggerRef={targetRef} keepMounted
     triggerProps={{'data-account-row': a.id}} onOpenChange={onToggle}
-    icon={channel ? <ChannelLogo id={channel} label={a.name} size={38} /> : <NeutralMark text={a.name} size={38}/>}
-    meta={sub && <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      {duplicate && <span>{a.id}</span>}
-      {a.account_product === 'credit_card' && <span>{uiText('信用卡', 'Credit card')}</span>}
-      {currency && !(balance && bal) && <span>{currency}</span>}
-      {caption && <span className={meta ? 'group-has-[[data-wallet-funding][data-account-dirty]]/account:hidden' : undefined}>{caption}</span>}
-    </span>}
-    trailing={balance?.account && bal && <span title={uiText('账面余额', 'Book balance')}>
-      <BalanceAmount account={balance.account} root={balance.root} bal={bal} emptyCurrency={currency ?? undefined}/>
-    </span>}>
-    <Detail a={a} nodes={linked.nodes} flat={linked.flat} balance={balance} bal={bal} balanceNotice={balanceNotice}
-      onAct={onAct} statementSource={statementSource} sourceActions={sourceActions}/>
+    icon={icon} meta={description} trailing={amount}>
+    <Detail {...detail}/>
   </DisclosureRow>
 }
 
@@ -309,13 +328,13 @@ function detailNodes(tree: TreeNode[] | undefined, accountIds: Set<string>): Tre
   return out
 }
 
-function Branch({ n, bal }: { n: TreeNode; bal: BalancesResp | null }) {
+function Branch({ n, bal, parent }: { n: TreeNode; bal: BalancesResp | null; parent?: string }) {
   const { t: uiText } = useI18n()
   const acct = n.structural === true ? undefined : n.account
   return (
     <li>
       <div className="flex flex-wrap items-baseline gap-x-2 py-0.5">
-        <span className="text-min text-ink">{n.label}</span>
+        {n.label !== parent && <span className="text-min text-ink">{n.label}</span>}
         {n.account && <Acct name={n.account} />}
         {n.structural && (
           <span className="text-tiny text-ink-3">{uiText("空父科目，不承载余额", "Parent account with no balance")}</span>
@@ -340,7 +359,10 @@ function Branch({ n, bal }: { n: TreeNode; bal: BalancesResp | null }) {
   )
 }
 
-function Detail({ a, nodes, flat, balance, bal, balanceNotice, onAct, statementSource, sourceActions }: {
+function Detail({ a, nodes, flat, balance, bal, balanceNotice, onAct, statementSource, sourceActions, compact, targetRef, onInspect }: {
+  compact?: boolean
+  targetRef?: React.Ref<HTMLButtonElement>
+  onInspect?: () => void
   a: RegistryAccount; nodes: TreeNode[]; flat: string[]; balance: TreeNode | null; bal: BalancesResp | null
   balanceNotice?: React.ReactNode
   statementSource: ReactNode
@@ -349,30 +371,27 @@ function Detail({ a, nodes, flat, balance, bal, balanceNotice, onAct, statementS
 }) {
   const { t: uiText } = useI18n()
   const [info, setInfo] = useState(false)
+  const units = accountUnits(a)
   const actionName = (cap: AccountActionCap) => uiText(ACCOUNT_ACTION_CN[cap], {
     can_rename: 'Rename', can_close: 'Deactivate', can_reopen: 'Reactivate', can_delete: 'Delete',
   }[cap])
   return (
-    <div className="mb-4 min-w-0 space-y-3 px-2 py-2 sm:pl-14 [overflow-wrap:anywhere]">
-      {(a.source.tail || a.status !== 'active') && <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-min text-ink-3">
-        {a.source.tail && <span>{uiText("尾号", "Ending in")} {a.source.tail}</span>}
-        {a.status !== 'active' && <Badge variant={ACCOUNT_STATUS_BADGE[a.status]}>{uiText(ACCOUNT_STATUS_CN[a.status] ?? a.status, a.status === 'closed' ? 'Inactive' : 'Deleted')}</Badge>}
-      </div>}
-      {balanceNotice}
-      {balance?.account && <CcyBreakdown account={balance.account} root={balance.root} bal={bal}/>}
+    <div className={compact ? "min-w-0" : "mb-4 min-w-0 space-y-3 px-2 py-2 sm:pl-14 [overflow-wrap:anywhere]"}>
+      {!compact && balanceNotice}
+      {!compact && balance?.account && <CcyBreakdown account={balance.account} root={balance.root} bal={bal}/>}
       {sourceActions}
       <div className="flex min-w-0 flex-wrap items-center gap-2" data-account-business-actions>
         {statementSource}
         {a.deleting ? (
-          <Button size="sm" variant="danger" onClick={() => onAct('delete')}>
+          <Button ref={targetRef} size="sm" variant="danger" onClick={() => onAct('delete')}>
             <Trash2 aria-hidden="true"/>{uiText("继续删除", "Continue deleting")}
           </Button>
         ) : <DropdownMenu size="compact">
-          <DropdownMenuTrigger render={<Button type="button" size="sm" variant="outline"/>}>
+          <DropdownMenuTrigger ref={targetRef} aria-label={uiText('更多操作 ' + a.name, 'More actions for ' + a.name)} render={<Button type="button" size="sm" variant="outline"/>}>
             {uiText('更多', 'More')}<ChevronDown aria-hidden="true"/>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-48 max-w-(--available-width)">
-            <DropdownMenuItem onClick={() => setInfo(true)}>
+            <DropdownMenuItem onClick={() => {onInspect?.();setInfo(true)}}>
               <Info aria-hidden="true"/>{uiText('账户详情', 'Account details')}
             </DropdownMenuItem>
             {rowActions(a).map(cap => {
@@ -386,24 +405,26 @@ function Detail({ a, nodes, flat, balance, bal, balanceNotice, onAct, statementS
           </DropdownMenuContent>
         </DropdownMenu>}
       </div>
-      {!balance && !!nodes.length && <ul className="m-0 list-none p-0">
-        {nodes.map(n => <Branch key={n.account ?? `${n.account_id}:${n.root}:${n.label}`} n={n} bal={bal}/>)}
-      </ul>}
-      {!!flat.length && <div className="flex flex-wrap gap-1">
-        {flat.map(n => <Acct key={n} name={n}/>)}
-      </div>}
       <Dialog open={info} onOpenChange={setInfo}>
         <DialogContent scrollable aria-describedby={undefined}>
           <DialogHeader><DialogTitle>{a.name}</DialogTitle></DialogHeader>
           <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3">
             <KV k={uiText('账户编号', 'Account ID')}><span className="tnum wrap-anywhere">{a.id}</span></KV>
-            {a.currency && <KV k={uiText('默认币种', 'Default currency')}>{a.currency}</KV>}
-            {a.source.tail && <KV k={uiText('尾号', 'Ending in')}>{a.source.tail}</KV>}
+            {!!units.length && <KV k={uiText('币种', 'Currencies')}>{units.join(' ')}</KV>}
+            {a.source.tail && !a.name.endsWith(a.source.tail) && <KV k={uiText('尾号', 'Ending in')}>{a.source.tail}</KV>}
             {bal && <KV k={uiText('余额日期', 'Balance date')}><span className="tnum">{bal.as_of}</span></KV>}
             {balance?.account && bal && <KV k={uiText('账面余额', 'Book balance')}>
-              <BalanceAmount account={balance.account} root={balance.root} bal={bal} emptyCurrency={a.currency || undefined}/>
+              <BalanceAmount account={balance.account} root={balance.root} bal={bal} emptyCurrency={units.length === 1 ? units[0] : undefined}/>
             </KV>}
           </dl>
+          {compact && balanceNotice}
+          {compact && balance?.account && <CcyBreakdown account={balance.account} root={balance.root} bal={bal}/>}
+          {!balance && !!nodes.length && <ul className="m-0 list-none p-0">
+            {nodes.map(n => <Branch key={n.account ?? `${n.account_id}:${n.root}:${n.label}`} n={n} parent={a.name} bal={bal}/>)}
+          </ul>}
+          {!!flat.length && <div className="flex flex-wrap gap-1">
+            {flat.map(n => <Acct key={n} name={n}/>)}
+          </div>}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <Button size="sm" variant="danger" onClick={() => { setInfo(false); onAct('erase') }}>{uiText("彻底抹除…", "Permanently delete…")}</Button>
             <span className="text-min text-ink-3">{uiText("移除历史分录与报表归档。", "Remove past entries and report archives.")}</span>

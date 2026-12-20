@@ -24,6 +24,23 @@ def app_version(app):
     return json.loads((app / "Contents/Resources/installation.json").read_bytes())["version"]
 
 
+def app_fingerprint(app):
+    """Hash the same file, mode and link manifest as archive_macos.manifest."""
+    require(app.is_dir() and app.resolve() == app, "invalid app tree")
+    entries = {}
+    for file in app.rglob("*"):
+        name = file.relative_to(app).as_posix()
+        if file.is_symlink():
+            entries[name] = dict(link=str(file.readlink()))
+        elif not file.is_dir():
+            require(file.is_file(), "unexpected application entry")
+            with file.open('rb') as stream:
+                entries[name] = dict(mode=file.stat().st_mode & 0o777,
+                                     sha256=hashlib.file_digest(stream, 'sha256').hexdigest())
+    require(entries, "empty app tree")
+    return hashlib.sha256(json.dumps(entries, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
 def snapshot(root, *, skip_device=False):
     require(root.is_dir() and root == root.resolve(), "unexpected test directory")
     records = {}
@@ -143,6 +160,21 @@ def exercise(previous, candidate):
     require(sys.platform == "darwin" and platform.machine() == "arm64", "native Apple Silicon required")
     previous_version, candidate_version = app_version(previous), app_version(candidate)
     require(previous_version != candidate_version, "identical builds")
+    _roundtrip(previous, candidate, previous_version, candidate_version)
+
+
+def revision_roundtrip(previous, candidate, version, fingerprints):
+    """Same public version, two separately authenticated physical installations."""
+    require(sys.platform == "darwin" and platform.machine() == "arm64", "native Apple Silicon required")
+    require(previous != candidate and fingerprints[previous] != fingerprints[candidate],
+            "identical revision builds")
+    for app in (previous, candidate):
+        require(app_version(app) == version and app_fingerprint(app) == fingerprints[app],
+                "wrong revision source")
+    _roundtrip(previous, candidate, version, version, fingerprints)
+
+
+def _roundtrip(previous, candidate, previous_version, candidate_version, fingerprints=None):
     verify_app(previous, previous_version)
     verify_app(candidate, candidate_version)
     with tempfile.TemporaryDirectory(prefix="incake-upgrade-") as tmp:
@@ -156,12 +188,16 @@ def exercise(previous, candidate):
                 app.rename(work / ("retired-" + str(index)))
             subprocess.run(["/usr/bin/ditto", str(package), str(app)], check=True, timeout=180)
             verify_app(app, version)
+            if fingerprints is not None:
+                require(app_fingerprint(app) == fingerprints[package], "wrong revision installed")
             if not index:
                 baseline = seed(app, home, previous_version)
             current = check_installed(app, home, version, baseline)
             if not index:
                 original = current
             require(original == current, "upgrade or rollback changed historical results")
+            if fingerprints is not None:
+                require(app_fingerprint(app) == fingerprints[package], "revision changed after replay")
             print(json.dumps(dict(version=version, data_sha256=baseline, **current), sort_keys=True), flush=True)
 
 

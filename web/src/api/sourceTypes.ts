@@ -50,12 +50,13 @@ export interface StatementSummary {
   inflow?: string
   outflow?: string
   format_id: string
-  mapping_revision: number
+  mapping_revision?: number
   mapping_sha256?: string
   file_sha256?: string
   reader_version?: number
   schema_version?: string
-  currency: string
+  currency: string | null
+  currency_totals?: (import('./firstStatement').FirstTotal & { closing?: string | null })[]
   transaction_count: number
   outside_month_count?: number
   declared: (StatementInterval & { opening: string | null; closing: string | null })[]
@@ -67,6 +68,11 @@ export interface StatementSummary {
 }
 
 export interface StatementPreview {
+  currency_mode?: 'single' | 'multi'
+  currencies?: string[]
+  entries?: import('./firstStatement').StatementLine[]
+  identity_hint?: string | null
+  replace_version?: string
   account_name?: string
   account_id?: string | null
   product?: StatementProduct

@@ -54,5 +54,19 @@ Pandas is used only in the test environment for comparisons.
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -r requirements-test.txt ./vendor/china_bean_importers pandas==2.3.3
 .venv/bin/python -B -m tests.fixtures.build_pdfs
+# macOS only, with the Rust wasm32-unknown-unknown target and the pinned toolchain
+.venv/bin/python -B packaging/csv_wasm/build.py
+.venv/bin/python -ISB tools/prepare_csv_xpc.py
 .venv/bin/python -B -m pytest -q tests
+~~~
+
+For the first-statement browser test on macOS, build the UI and point LEDGER_TEST_BROWSER at the Chromium executable in a test environment.
+
+~~~sh
+npm --prefix web ci --ignore-scripts
+npm --prefix web run build
+uv pip install --python .venv/bin/python playwright==1.66.0
+.venv/bin/python -m playwright install chromium
+export LEDGER_TEST_BROWSER="$(.venv/bin/python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+PYTHONPATH="$PWD" .venv/bin/python -B tests/first-statement-browser.py scripts/webstatic/app build/statement-checks
 ~~~

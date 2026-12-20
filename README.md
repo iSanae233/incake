@@ -4,7 +4,7 @@
 
 incake 是一款在 Mac 上本地运行的开源个人财务软件。按原币核对不同账户，用一种货币看清净资产。每个月，你都可以分开查看日常收支、投资盈亏和汇率变动的影响。
 
-[**下载 Mac 版**](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-macos-arm64.zip)　[安装指南](docs/install.md)　[账单导入与预览](#imports)　[使用指南](https://guide.incake.app/)　[English](docs/README.en.md)
+[**下载 Mac 版**](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-r1-macos-arm64.zip)　[安装指南](docs/install.md)　[账单导入与预览](#imports)　[使用指南](https://guide.incake.app/)　[English](docs/README.en.md)
 
 Beta 4.2 适用于 Apple 芯片 Mac，采用本地临时签名，未经 Apple 公证。
 
@@ -47,7 +47,7 @@ Wise 的“交易明细”CSV 只用于补充出资信息，不能替代期间�
 
 ### 社区 CSV
 
-在“账户 → 账单格式 → 社区 CSV 格式”[查找银行](https://github.com/leslieeeth/incake-connectors#directory)。先看格式示例，再选择文件和目标账户。若同一文件有多种读法，先核对日期、摘要及收支方向。确认本月流水与合计后，点“确认导入”，再按月结流程入账。后续月份在“月结 → 账单与取数”找到已关联的账户，点“选择文件”。180 种格式中，德国 Commerzbank CSV Giro 和挪威 SpareBank 1 default 两种 Firefly III 格式因账号列有歧义，仅供预览。
+在“账户 → 添加账户”搜索银行，选择首份账单，核对账户名称、币种和交易，点“添加账户并导入”。无法明确收支方向时，请对照原件确认。以后的账单直接拖到“月结 → 账单与取数”中对应的账户行，也可点“选择文件”。[查看账单与币种说明](docs/statements.md)。
 
 ### 其他格式如何补记？
 
@@ -55,7 +55,7 @@ Wise 的“交易明细”CSV 只用于补充出资信息，不能替代期间�
 
 ## 用 AI 查询账本
 
-[下载可选的 MCP 包](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-mcp-macos-arm64.zip)　[安装与权限](docs/interfaces/local-mcp.md)　[校验值](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/MCP-SHA256SUMS)
+[下载可选的 MCP 包](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-r1-mcp-macos-arm64.zip)　[安装与权限](docs/interfaces/local-mcp.md)　[校验值](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-r1-SHA256SUMS)
 
 本地 MCP 与桌面应用共用财务引擎，默认只读主账本。使用云端模型时，查询结果可能发送到模型服务商。更新应用后，请重新连接客户端。
 

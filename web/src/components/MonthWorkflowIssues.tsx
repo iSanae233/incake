@@ -44,6 +44,7 @@ export function MonthReviewTargets({ targets, onNavigate, shownDetails = [] }: {
 
 const blockerTranslations = new Map([
   ['source_selection_required', 'No sources are ready to read. Upload statements or configure a connection.'],
+  ['extraction_required', 'Select statement sources and read them before posting.'],
   ['source_extraction_required', 'Read the sources for this period first.'],
   ['manual_source_links', 'Check whether the manual entries match the statement transactions.'],
   ['correction_required', 'Reports have already been issued for this period.'],

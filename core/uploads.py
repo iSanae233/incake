@@ -5,6 +5,7 @@ import subprocess
 
 from core import facts
 from core.adapters.root_lock import locked_workspace
+from core.adapters.registration_store import native_channels
 from core.application import upload_commands as _commands
 from core.application.upload_commands import (
     AlreadyExists, MANIFEST_NAME, MAX_UPLOAD_BYTES, UploadError, _load_manifest, _manifest_path,
@@ -22,6 +23,7 @@ def save(root, month, channel_id, filename, data, overwrite=False, slot=None, ac
          *, expected_version=None, preview_token=None, currency=None, identity=None, mapping=None):
     return _commands.save(root, month, channel_id, filename, data, overwrite, slot, account_id,
                           lock=locked_workspace, next_sequence=facts.next_seq, upload_limit=MAX_UPLOAD_BYTES,
+                          native_channels=native_channels,
                           expected_version=expected_version, preview_token=preview_token,
                           currency=currency, identity=identity, mapping=mapping)
 

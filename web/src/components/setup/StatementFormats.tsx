@@ -14,12 +14,11 @@ import { FilterSelect } from '../layout/FilterSelect'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../ui/dialog'
-import { TrialFormats, type CsvAccountComponent } from './TrialFormats'
 import { FormatTrial, StopFormat, exportLabel, formatLabel, productLabel, targetLabel } from './FormatTrial'
 
 type Props = {
-  createAccount?: CsvAccountComponent
   mode: 'manage' | 'account' | 'picker'
+  maintenance?: boolean
   hidden?: boolean
   label?: string
   product?: StatementFormat['product'] | ''
@@ -32,7 +31,7 @@ type Props = {
   initial?: 'pending' | 'stop' | 'check' | 'update'
   returnMonth?: string
 }
-type Stage = 'browse' | 'trials' | 'detail' | 'remove' | 'stop'
+type Stage = 'browse' | 'detail' | 'remove' | 'stop'
 type Tab = 'all' | 'installed' | 'updates'
 type Done = { month: string; href: string | null; stop: boolean }
 
@@ -90,7 +89,7 @@ function FormatDialog(props: Props & { scope: number }) {
   </Dialog>
 }
 
-function FormatPanel({ mode, createAccount, product, accountId, onSelect, scope, disabled, initial, returnMonth,
+function FormatPanel({ mode, maintenance, product, accountId, onSelect, scope, disabled, initial, returnMonth,
   working, setWorking, changed, close, query = '' }: Props & {
     scope: number; working: boolean; setWorking: (busy: boolean) => void; changed: (binding?: boolean) => void; close: () => void
 }) {
@@ -163,19 +162,6 @@ function FormatPanel({ mode, createAccount, product, accountId, onSelect, scope,
     setFailure('')
     setFeedback('')
   }
-  if (stage === 'trials') return <TrialFormats initial={search} back={browse}
-    disabled={!!disabled || working || reading} accounts={mode === 'picker' || error ? [] : data?.accounts ?? []}
-    accountId={accountId} month={returnMonth} setWorking={setWorking}
-    onAdded={mode === 'manage' && !error ? () => { changed(); retry() } : undefined}
-    picker={mode === 'picker'} createAccount={createAccount}
-    onSaved={month => {
-      if (!current()) return
-      changed(true)
-      close()
-      if (!returnMonth) navigate(BASE + '/month/' + month + '?step=1')
-    }}/>
-  const trials = <Button type="button" size="sm" variant="outline" disabled={locked}
-    onClick={() => setStage('trials')}>{t('社区 CSV 格式', 'Community CSV formats')}</Button>
   const title = done ? t('账单格式', 'Statement formats') : stage === 'stop'
     ? t('停用自动导入', 'Stop automatic import') : stage === 'remove'
       ? t('移除本机格式', 'Remove local format') : stage === 'detail'
@@ -216,7 +202,7 @@ function FormatPanel({ mode, createAccount, product, accountId, onSelect, scope,
     <a className="text-sm text-forest hover:underline" target="_blank" rel="noreferrer noopener"
       href="https://github.com/leslieeeth/incake-connectors/blob/main/GUIDE.md">{t('贡献指南', 'Contribute a format')}</a>
   </div>
-  const offlineImport = mode === 'manage' && <>
+  const offlineImport = (mode === 'manage'||maintenance) && <>
     <input ref={bundle} hidden type="file" disabled={locked} onChange={event => {
       const file = event.target.files?.[0]
       event.target.value = ''
@@ -289,20 +275,20 @@ function FormatPanel({ mode, createAccount, product, accountId, onSelect, scope,
         {!done.stop && !returnMonth && done.href && <Button type="button" onClick={() => finish(done.href!)}>
           {t('去导入账单', 'Import statements')}</Button>}
       </div>
-    </div> : !data ? (error ? <>{trials}{manual}{offlineImport}</> : <p role="status" className="m-0">{t('正在读取…', 'Loading…')}</p>)
+    </div> : !data ? (error ? <>{manual}{offlineImport}</> : <p role="status" className="m-0">{t('正在读取…', 'Loading…')}</p>)
       : stage === 'stop' ? <>
         {target?.binding && !target.binding.stop_month
           ? <StopFormat key={target.binding.revision} account={target} disabled={Boolean(locked || error)} run={run}
               done={month => completed(month, null, true)} cancel={close}/> : missing}
       </> : stage === 'browse' ? <>
         <div className="flex flex-wrap items-center gap-2">
-          {([['all', t('全部', 'All')], ['installed', t('已安装', 'Installed')], ['updates', t('可更新', 'Updates')]] as const)
+          {!!formats.length&&([['all', t('全部', 'All')], ['installed', t('已安装', 'Installed')], ['updates', t('可更新', 'Updates')]] as const)
             .map(([value, label]) => <Button key={value} type="button" size="sm"
               aria-pressed={tab === value} variant={tab === value ? 'secondary' : 'link'} onClick={() => setTab(value)}>{label}</Button>)}
           <Button type="button" size="sm" className="ml-auto px-0" variant="link" disabled={locked}
             onClick={refresh}>{t('检查更新', 'Check for updates')}</Button>
         </div>
-        <div className="flex flex-wrap gap-2">
+        {!!formats.length&&<div className="flex flex-wrap gap-2">
           <Input type="search" className="min-w-0 flex-1 basis-56" autoComplete="off" value={search}
             aria-label={t('搜索银行或机构', 'Search banks or institutions')} placeholder={t('搜索银行或机构', 'Search banks or institutions')}
             onChange={e => setSearch(e.target.value)}/>
@@ -311,8 +297,7 @@ function FormatPanel({ mode, createAccount, product, accountId, onSelect, scope,
           {!fixedProduct && <FilterSelect size="default" label={t('产品', 'Product')} placeholder={t('全部产品', 'All products')}
             className="w-auto max-w-full" value={kind} onChange={value => setKind(value === 'deposit' || value === 'credit_card' ? value : '')}
             items={(['deposit', 'credit_card'] as const).map(value => ({ value, label:productLabel(value,t) }))}/>}
-        </div>
-        <div>{trials}</div>
+        </div>}
         {unavailable && !failure && <p role="status" className="m-0 text-sm text-warn">{unavailable}</p>}
         {matches.length ? <ul className="m-0 grid min-w-0 list-none gap-2 p-0">
           {matches.map(f => <li key={formatKey(f)} className="min-w-0">
@@ -366,8 +351,8 @@ function FormatPanel({ mode, createAccount, product, accountId, onSelect, scope,
           {!available(row) && <p role="status" className="m-0 text-sm text-warn">
             {row.withdrawn ? t('此格式已撤回', 'This format was withdrawn') : t('先更新应用', 'Update the app first')}
           </p>}
-          {!fixed && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 empty:hidden">
-            {available(row) && !installed(row) && <Button type="button" size="sm" variant="outline"
+          {(!fixed||maintenance) && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 empty:hidden">
+            {!fixed && available(row) && !installed(row) && <Button type="button" size="sm" variant="outline"
               disabled={locked || !!error} onClick={() => mutate(row, 'install')}>
               {updateOffered(row) ? t('下载新版', 'Download update') : t('仅安装格式', 'Install only')}
             </Button>}

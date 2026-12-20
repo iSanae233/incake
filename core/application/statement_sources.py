@@ -51,7 +51,7 @@ def capabilities(root, rows):
             current = community.public_binding(own, root=root)
             available = own['provider'] in providers and community.available(own)
             if not available or row['status'] != 'active':
-                result[row['id']] = [dict(**_display(community.retained_provider(own)), currencies=[own['currency']],
+                result[row['id']] = [dict(**_display(community.retained_provider(own)), currencies=own.get('currencies', [own['currency']]),
                     binding={**current, 'can_edit': False}, upload_href=None, available=False)]
                 continue
         options = {}

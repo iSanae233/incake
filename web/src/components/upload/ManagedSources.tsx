@@ -32,6 +32,7 @@ function MethodRow({ month, row, disabled, inline, onChanged, duplicate, scope }
   }, [])
   const current = () => mounted.current && readContext() === scope
   const manual = row.mode === 'manual'
+  const units = row.currencies?.join(' ') || row.currency
   const locked = disabled || busy || stale
   const canSwitch = row.can_switch_mode === true && !row.blocking && row.provider && row.revision
     && (!manual || row.available)
@@ -79,11 +80,11 @@ function MethodRow({ month, row, disabled, inline, onChanged, duplicate, scope }
   </div> : null
 
   if (!manual && !(row.provider && !row.available && !row.blocking) && !switchButton && !warning && !row.statement_summary && !row.original) return null
-  return <div className="grid min-w-0 gap-1.5 py-2" role="group" aria-label={row.name + ' ' + row.currency}>
+  return <div className="grid min-w-0 gap-1.5 py-2" role="group" aria-label={row.name + ' ' + units}>
     <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
       <span className="min-w-0 wrap-anywhere text-body font-bold">{row.name}</span>
       <span className="text-sm text-ink-3">{row.product === 'credit_card' ? t('信用卡', 'Credit card') : t('存款账户', 'Deposit account')}</span>
-      <span className="text-sm text-ink-3">{row.currency}</span>
+      <span className="text-sm text-ink-3">{units}</span>
       {manual && !row.blocking && <span className="text-sm text-ink-2">{t('手动核对', 'Manual review')}</span>}
       {duplicate && <Button type="button" size="sm" variant="link" disabled={disabled || busy}
         onClick={() => navigate(BASE + '/setup?account=' + encodeURIComponent(row.account_id))}>

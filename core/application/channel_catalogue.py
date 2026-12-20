@@ -1,5 +1,5 @@
 """Query the bundled source definitions for the settings and account use cases."""
-from core.adapters.channel_catalogue_file import read_channel_definitions
+from core.adapters.channel_catalogue_file import _read_channel_file, read_channel_definitions
 from core.contracts.channel_schema import (
     MONTH_RE, MULTIPLE_WALLETS, ROLE_ENRICHMENT, ROLE_SOURCE, channel_for_filename,
     filename_month, instance_mode, is_enrichment, is_multi, role, select_channel, target_name, wallet_target, statement_target, statement_identity,
@@ -8,12 +8,17 @@ from core.contracts.source_formats import wallet_filename
 
 
 def by_id(identifier):
-    return select_channel(read_channel_definitions(), identifier)
-
-
+    # Native definitions have always had priority over optional CSV rules.
+    # Never start a CSV reader just to resolve a bundled bank or wallet.
+    native = select_channel(_read_channel_file(), identifier)
+    return native if native is not None else select_channel(read_channel_definitions(), identifier)
 
 def owner_of(name):
-    return channel_for_filename(read_channel_definitions(), name)
+    # Only account-specific csv_* originals can belong to optional formats.
+    # Identifying an unrelated or unknown file must not invoke a CSV reader.
+    identity = statement_identity(name)
+    load = read_channel_definitions if identity and identity[0].startswith('csv_') else _read_channel_file
+    return channel_for_filename(load(), name)
 
 
 def enrichment_channels():

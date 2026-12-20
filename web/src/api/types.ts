@@ -1649,7 +1649,7 @@ export type AccountDirectoryGroup = string
 export interface AccountGroupDisplay { id: AccountDirectoryGroup; name: string; name_en?: string }
 
 export type AccountDirectory =
-  | { kind: 'product'; group: AccountDirectoryGroup; currency?: string
+  | { kind: 'product'; group: AccountDirectoryGroup; currency?: string; currencies?: string[]
       source_methods: { kind: 'local_statement' | 'online_connection' | 'manual'; label: string; channel?: string }[] }
   | { kind: 'member'; owner_id: string; role: 'investment' | 'receivable' | 'technical' | 'ledger' | 'balance' }
   | { kind: 'counterparty' | 'category' | 'ledger' }
@@ -1669,6 +1669,7 @@ export interface StatementSourceProvider {
 }
 
 export interface RegistryAccount {
+  registration_channel?: string
   account_product?: 'credit_card'
   id: string
   name: string
@@ -2567,6 +2568,8 @@ interface UploadPresentation {
 }
 
 export interface UploadChannelRow {
+  registration_channel?: string
+  currencies?: string[]
   can_upload?: boolean
   product?: StatementProduct
   identity_required?: boolean

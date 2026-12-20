@@ -68,6 +68,8 @@ class WorkspaceCommands:
     credential_add_needs: Callable
     credential_has_need: Callable
     upload_commands: object
+    register_statement: Callable
+    native_card_accounts: Callable
     update_entry: Callable
     create_entry: Callable
     delete_entry: Callable
@@ -164,7 +166,12 @@ class UploadRequest(Request):
     def max_content_length(self):
         if self.method == "POST" and _UPLOAD_PATH_RE.match(self.path or ""):
             return UPLOAD_BODY_LIMIT
-        if self.method == "POST" and self.path in ("/api/statement-formats/preview", "/api/statement-formats/confirm"):
+        if self.method == "POST" and self.path in ("/api/statement-formats/registration-preview",
+                                                   "/api/statement-formats/registration-confirm"):
+            return 9 * 1024 * 1024
+        if self.method == "POST" and self.path in ("/api/statement-formats/preview", "/api/statement-formats/confirm",
+                                                   "/api/statement-formats/import-preview", "/api/statement-formats/import-confirm",
+                                                   "/api/statement-formats/trial-preview"):
             return 5 * 1024 * 1024
         if self.method == "POST" and self.path == "/api/statement-formats/import":
             return 33 * 1024 * 1024
@@ -1447,6 +1454,10 @@ def get_uploads(month):
         root = _root()
         state = _workspace_routes().upload_commands.state(root, month)
         from core.adapters.community_catalog import reviewed
+        native = _workspace_routes().upload_commands.native_channels(root)
+        for row in state['channels']:
+            if row.get('account_id') in native and native[row['account_id']] == row['id']:
+                row['registration_channel'] = row['id']
         approved = reviewed()
         formats = [item for item in available_formats(root, month, accounts_registry.accounts(root))
                    if item['id'] in approved] if approved else []
@@ -1930,7 +1941,10 @@ def _registry_out(root, reg):
     from core.application import account_directory, statement_sources
     binding = n26_binding.get_binding(root)
     providers = statement_sources.capabilities(root, rows)
+    native = _workspace_routes().upload_commands.native_channels(root)
     for row in rows:
+        if row['id'] in native:
+            row['registration_channel'] = native[row['id']]
         # Keep the legacy capability in the compatibility read model.
         if (not binding and n26_binding.eligible(row) and
                 any(p['id'] == 'n26' for p in providers.get(row['id'], []))):

@@ -11,7 +11,7 @@ from core.adapters import correction_leases, correction_records, initialization_
 from core.adapters.month_apply_owner import current_apply_owner
 from core.adapters.root_binding import FileRootBinding
 from core.adapters.root_lock import locked_workspace
-from core.contracts.errors import CorrectionError
+from core.contracts.errors import CorrectionError, WalletError
 from core.contracts.operation_paths import (
     APPLY_EPOCH, CORRECTION_ACTIVE, CORRECTION_PUBLISHING, MANUAL_MOVE_PUBLICATION, POLICY_PUBLICATION, PUBLICATION_EPOCH, SOURCE_PUBLISHING,
 )
@@ -74,6 +74,15 @@ def require_manual_move_clear(root, *, write=False):
 
 def require_clear_live_documents(root, *, protect_policy, protect_manual, write):
     """Pending live policy and manual publications have their own retry owners."""
+    from core.adapters import registration_store
+    journal = Path(root) / registration_store.JOURNAL
+    if journal.exists() or journal.is_symlink():
+        try:
+            with locked_workspace(root):
+                registration_store.recover(root)
+        except (OSError, ValueError, WalletError):
+            raise CorrectionError('无法核实中断的账户添加操作，请保留原件并检查账本。',
+                                  code='registration_recovery_required', status=409 if write else 503) from None
     if protect_policy:
         policy_publication_state.require_clear(root,write=write)
     if protect_manual:

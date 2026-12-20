@@ -75,6 +75,9 @@ def _entries(path, binding, facts, summary, provider, name, config, month):
     start, end = window(month)
     entries = []
     for row in facts["transactions"]:
+        currency = row.get("currency") if binding.get("currencies") else binding["currency"]
+        if currency not in binding.get("currencies", [binding["currency"]]):
+            raise StatementError(REASSIGN)
         day = date.fromisoformat(row["booking_date"])
         if not start <= day < end:
             raise StatementError("流水日期与所选月份不一致，请核对原件。")
@@ -97,6 +100,8 @@ def _entries(path, binding, facts, summary, provider, name, config, month):
             data.Posting(counter, None, None, None, None, None),
         ]))
     if summary["complete"] and summary["closing"] is not None:
+        if binding.get("currencies"):
+            raise StatementError(REASSIGN)
         closing = max(summary["declared"], key=lambda interval: interval["end"])
         meta = _metadata(path, closing["row"], binding, provider)
         entries.append(data.Balance(meta, end, account, data.Amount(Decimal(summary["closing"]), currency),
@@ -136,7 +141,9 @@ class Importer(BaseImporter):
         if self.month and month != self.month:
             raise StatementError(REASSIGN)
         binding, facts, summary = read_statement(self.root, month, provider, account_id, path)
-        if binding["account_id"] != account_id or binding["currency"] != facts["currency"]:
+        units = facts.get("currencies") or [facts["currency"]]
+        if (binding["account_id"] != account_id
+                or not set(units) <= set(binding.get("currencies", [binding["currency"]]))):
             raise StatementError(REASSIGN)
         return binding, facts, summary, month
 

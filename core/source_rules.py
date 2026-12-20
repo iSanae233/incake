@@ -25,6 +25,10 @@ def statement_summary(summary):
                               'schema_version', 'currency', 'transaction_count', 'opening', 'closing',
                               'file_sha256', 'outside_month_count', 'inflow', 'outflow', 'product', 'identity_source', 'currency_source',
                               'binding_digest'))
+    if summary.get('currencies'):
+        public['currencies'] = [unit for unit in summary['currencies'] if isinstance(unit, str)]
+        public['currency_totals'] = [fields(r, ('currency', 'transaction_count', 'inflow', 'outflow'))
+                                     for r in summary['currency_totals']]
     public['declared'] = [fields(period, (*dates, 'opening', 'closing', 'row'))
                           for period in summary.get('declared', [])]
     public['gaps'] = [fields(gap, dates) for gap in summary.get('gaps', [])]
@@ -265,7 +269,9 @@ def validate_scope(rows, revision, scope):
         if row.get('_statement_error'):
             raise error(row['_statement_error'], 'scope.source_ids', 400)
     if scope is None:
-        ids = default_source_ids(rows)
+        # An explicit selection can withdraw an old contribution. An omitted
+        # selection may only process sources that still have local evidence.
+        ids = default_source_ids([row for row in rows if row.get('files')])
     else:
         if (not isinstance(scope, dict) or set(scope) != {'source_ids', 'revision'}
                 or not isinstance(scope['revision'], str)):

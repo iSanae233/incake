@@ -322,16 +322,16 @@ def _publish_statement(dest, version, data, manifest, previous):
 
 
 def save(root, month, channel_id, filename, data, overwrite=False, slot=None, account_id=None,
-         *, lock, next_sequence, upload_limit=MAX_UPLOAD_BYTES, expected_version=None, preview_token=None,
+         *, lock, next_sequence, native_channels, upload_limit=MAX_UPLOAD_BYTES, expected_version=None, preview_token=None,
          currency=None, identity=None, mapping=None):
     with lock(root):
         return _save(root, month, channel_id, filename, data, overwrite, slot, account_id,
-                     next_sequence=next_sequence, upload_limit=upload_limit, expected_version=expected_version,
+                     next_sequence=next_sequence, native_channels=native_channels, upload_limit=upload_limit, expected_version=expected_version,
                      preview_token=preview_token, currency=currency, identity=identity, mapping=mapping)
 
 
 def _save(root, month, channel_id, filename, data, overwrite=False, slot=None, account_id=None,
-          *, next_sequence, upload_limit=MAX_UPLOAD_BYTES, expected_version=None, preview_token=None,
+          *, next_sequence, native_channels, upload_limit=MAX_UPLOAD_BYTES, expected_version=None, preview_token=None,
           currency=None, identity=None, mapping=None):
     """把一份账单存进 imports/<月>/，文件名由来源决定。"""
     root = Path(root)
@@ -460,6 +460,9 @@ def _save(root, month, channel_id, filename, data, overwrite=False, slot=None, a
                 if channels_mod.owner_of(original)[0]['id'] == channel_id:
                     raise UploadError(reason, 'account_id', 409)
             name = statements.target(c, month, account_id, count > 1)
+    if account_id and (c.get('account_statement') or channel_id == 'n26'):
+        if account_id in native_channels(root):
+            raise UploadError('请从本账户核对结单后再接收。', 'preview_token', 409)
     if account_id and not community and channel_id != "n26":
         _guard_wallet_document_owner(root,account_id,data)
     # 目录在文件名确定之后才建：失败的上传不该留下一个空月度目录，

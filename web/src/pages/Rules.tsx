@@ -94,7 +94,7 @@ export function RulesPage() {
             </div>
           ) : d && d.rules.length === 0 ? (
             <p className="m-0 text-sm text-ink-3">
-              {t('暂无分类规则。', 'No categorization rules yet.')}
+              {t('暂无规则。可在核对交易时按关键词创建。', 'No rules yet. Select “Auto-categorize by keyword in future” when reviewing a transaction to create one.')}
             </p>
           ) : d ? (
             <>

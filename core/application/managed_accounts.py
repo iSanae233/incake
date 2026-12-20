@@ -170,9 +170,10 @@ def _index(root):
                 dict(closed_date=stopped, reopened_on=entry.date.isoformat()))
         target = meta.get('managed_opening')
         if target:
-            if target in openings:
+            unit = meta.get('managed_currency')
+            if (target, unit) in openings:
                 raise WalletError('同一账户有重复的期初记录，请核对。', 'opening_balance', 409)
-            openings[target] = entry
+            openings[target, unit] = entry
         if key := meta.get('managed_request'):
             if key in requests:
                 raise WalletError('账户操作记录重复，请核对。', 'request_id', 409)
@@ -187,14 +188,20 @@ def _index(root):
         if not owner:
             raise WalletError('账户归属已变化，请核对账户登记。', 'account_id', 409)
         product = entry.meta.get('account_product')
-        if (product not in PRODUCTS or len(entry.currencies or ()) != 1
+        units = entry.currencies or []
+        multi = len(units) > 1
+        if (product not in PRODUCTS or not units or len(set(units)) != len(units)
+                or entry.meta.get('managed_currencies') != (','.join(units) if multi else None)
                 or not re.fullmatch(r'(?:Assets|Liabilities):Managed:M[0-9a-f]{32}', account)
                 or entry.meta['managed_from'] != entry.date.isoformat()
                 or not account.startswith('Liabilities:' if product == CREDIT_CARD else 'Assets:')):
             raise WalletError('账户类型或币种已变化，请核对。', 'account_id', 409)
-        currency, = entry.currencies
-        opening = openings.get(account)
-        value = _read_amount(opening, entry, product, currency) if opening is not None else None
+        currency = units[0]
+        balances = {}
+        for unit in units:
+            opening = openings.pop((account, unit if multi else None), None)
+            balances[unit] = _read_amount(opening, entry, product, unit) if opening is not None else None
+        value = balances[currency]
         gaps = inactive.get(account, [])
         last = entry.date.isoformat()
         for gap in gaps:
@@ -207,6 +214,8 @@ def _index(root):
                            name=owner['name'], currency=currency, start_date=entry.meta['managed_from'],
                            opened_on=entry.meta.get('managed_opened_on'), closed_date=closed.get(account),
                            inactive_periods=gaps, opening_balance=value))
+        if multi:
+            result[-1].update(currencies=list(units), opening_balances=balances)
         if 'managed_format' in entry.meta:
             from core import community_statements, n26_binding
 
@@ -223,6 +232,8 @@ def _index(root):
                 except (TypeError, ValueError, RecursionError):
                     raise WalletError('待关联的账单格式记录无效。', 'statement_format', 409) from None
                 result[-1]['pending_format'] = selection
+    if openings:
+        raise WalletError('账户期初记录的币种或归属不一致。', 'opening_balance', 409)
     return result, requests
 
 
@@ -305,6 +316,8 @@ def _opening(item, equity):
     currency, account, start = item['currency'], item['account'], item['start_date']
     amount = _signed(value, item['product'])
     meta = [f'  managed_opening: "{account}"', f'  managed_amount: "{value}"']
+    if item.get('currencies'):
+        meta.append(f'  managed_currency: "{currency}"')
     if not amount:
         return [f'{start} balance {account} 0 {currency}', *meta]
     return [f'{start} P "期初余额"', *meta, f'  {account} {amount:f} {currency}',
@@ -315,9 +328,12 @@ def _declaration(item, equity):
     product = item['product']
     group = PAYABLE_CN_L1 if product == CREDIT_CARD else '银行存款'
     start = item['start_date']
-    lines = [f"{start} open {item['account']} {item['currency']}",
+    units = ','.join(item.get('currencies') or [item['currency']])
+    lines = [f"{start} open {item['account']} {units}",
              f'  cn_l1: "{group}"', '  cn_l2: ' + json.dumps(item['name'], ensure_ascii=False),
              f'  account_product: "{product}"', f'  managed_from: "{start}"']
+    if item.get('currencies'):
+        lines.append(f'  managed_currencies: "{units}"')
     if item['opened_on']:
         lines.append(f'  managed_opened_on: "{item["opened_on"]}"')
     if item.get('statement_format'):
@@ -369,7 +385,14 @@ def install(stage, draft, pol):
     return {key: owners[physical]['id'] for key, physical in mapping.items()}, amounts
 
 
-def _submit(root, body, opening, queries):
+def _opening_view(row, body):
+    if 'opening_balances' not in row:
+        return row
+    unit = body['currency']
+    return dict(row, currency=unit, opening_balance=row['opening_balances'][unit])
+
+
+def _submit(root, body, opening, queries, *, statement_units=None):
     from core.application.corrections import guard_closed
     from core.composition.publication import guard
     from core import initialization
@@ -393,15 +416,17 @@ def _submit(root, body, opening, queries):
             if previous != intent:
                 raise WalletError('同一次账户操作的内容已变化。', 'request_id', 409)
             _register(root)
-            return next(row for row in existing if row['account'] == physical)
+            row = next(row for row in existing if row['account'] == physical)
+            return _opening_view(row, body) if opening else row
         current = settings(root, queries=queries)
         if body['rev'] != current['rev']:
             raise WalletError('账户登记已有变化，请刷新后核对。', 'rev', 409)
         policy = queries.report_files.policy_files.optional_projection(root)
         if opening:
             item = next((r for r in existing if r['account_id'] == body['account_id']), None)
-            if not item or item['currency'] != body['currency']:
+            if not item or body['currency'] not in item.get('currencies', [item['currency']]):
                 raise WalletError('请选择当前账本的账户和币种。', 'account_id', 409)
+            item = _opening_view(item, body)
             if item['opening_balance'] is not None:
                 raise WalletError('已提供期初余额，请核对原凭证。', 'opening_balance', 409)
             item['opening_balance'] = _amount(body['opening_balance'])
@@ -410,6 +435,11 @@ def _submit(root, body, opening, queries):
             lines = lines[:3]
         else:
             item = _new(validate(body, current['currencies'], first_month(root)))
+            if statement_units and len(statement_units) > 1:
+                if (statement_units[0] != item['currency'] or len(set(statement_units)) != len(statement_units)
+                        or not set(statement_units) <= set(current['currencies'])):
+                    raise WalletError('账本不支持结单中的全部结算币种。', 'currency')
+                item['currencies'] = list(statement_units)
             if any(r['account'] == item['account'] for r in booking.list_accounts(root)):
                 raise WalletError('账户登记已变化，请重新核对。', 'account_id', 409)
             lines, suffix = _declaration(item, _equity(root, policy, item))
@@ -419,7 +449,8 @@ def _submit(root, body, opening, queries):
         queries.invalidate(root)
         with request_memo.fresh():
             _register(root)
-            return next(row for row in records(root) if row['account'] == item['account'])
+            row = next(row for row in records(root) if row['account'] == item['account'])
+            return _opening_view(row, body) if opening else row
 
 
 def create(root, body, *, queries):

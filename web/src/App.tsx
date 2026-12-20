@@ -100,7 +100,7 @@ function Workspace({ path, empty }: { path: string; empty: boolean }) {
           </div>
         </aside>
 
-        <main className="min-w-0 flex-1 pt-6 pb-2.5 [&>*]:mx-auto">
+        <main id="app-main" tabIndex={-1} className="min-w-0 flex-1 pt-6 pb-2.5 outline-none [&>*]:mx-auto">
           <Routes empty={empty} path={path} page={page} month={month} months={currentMonths} monthlyReport={monthlyReport} />
         </main>
       </div>

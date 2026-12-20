@@ -45,6 +45,18 @@ def workspace_commands():
         return price_updates.month_end_fx(root, month, currency, fetch=fetch_fiat_historical,
                                           queries=queries, reporting=reporting)
 
+    from core.instance_config import card_accounts
+    from core.adapters import community_catalog, registration_store
+    from core.adapters.initialization_state import first_month
+    from core.application import statement_registration
+    from core.contracts.errors import WalletError
+
+    def registration_start(root):
+        start = first_month(root)
+        if not start and (not initialization._has_content(root) or initialization._continuation(root)):
+            raise WalletError('请先完成建账。', 'account_id', 409)
+        return start
+
     from core.adapters.report_inputs import save_reporting_facts
     return api_routes.WorkspaceCommands(
         investment_reward_review=partial(investment_reward_review.review, queries=queries),
@@ -58,7 +70,9 @@ def workspace_commands():
         credential_clear=credential_operations.clear,
         credential_status=credential_operations.status, credential_add_needs=credential_operations.add_need_secrets,
         credential_has_need=credential_operations.need_secret_configured,
-        upload_commands=uploads,
+        upload_commands=uploads, native_card_accounts=card_accounts,
+        register_statement=partial(statement_registration.register, store=registration_store,
+                                   catalog=community_catalog, registration_start=registration_start),
         create_entry=partial(entry_updates.create_entry,queries=queries),
         delete_entry=partial(entry_updates.delete_entry,queries=queries),
         submit_voucher=partial(voucher_edit.submit,queries=queries,write_notes=save_current_notes,

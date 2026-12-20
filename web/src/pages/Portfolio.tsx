@@ -246,7 +246,7 @@ function HoldingsTable({ rows }: { rows: MergedHolding[] }) {
         <TableRow>
           <TableHead className={STICKY_HEAD}><TableIdentity>{t('标的／账户', 'Instrument / account')}</TableIdentity></TableHead>
           <TableHead>{mixedCurrency ? t(`市值 ${base}`, `Market value (${base})`) : t('市值', 'Market value')}</TableHead>
-          <TableHead>{t('未实现盈亏', 'Unrealized gain/loss')}</TableHead>
+          <TableHead>{mixedCurrency ? t('未实现盈亏 '+base, 'Unrealized gain/loss ('+base+')') : t('未实现盈亏', 'Unrealized gain/loss')}</TableHead>
           <TableHead>{t('数量', 'Quantity')}</TableHead>
           <TableHead>{t('成本', 'Cost')}</TableHead>
           {anyRealized && <TableHead>{t('累计已实现', 'Realized gain/loss to date')}</TableHead>}

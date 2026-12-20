@@ -4,7 +4,7 @@
 
 incake is an open-source personal finance app that runs on your Mac. Reconcile each account in its own currency, see your net worth in one currency and separate spending from investment returns and exchange rate changes.
 
-[**Download for Mac**](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-macos-arm64.zip)　[Installation](install.md#english)　[Import and preview](#imports)　[User guide](https://guide.incake.app/en)　[中文](../README.md)
+[**Download for Mac**](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-r1-macos-arm64.zip)　[Installation](install.md#english)　[Import and preview](#imports)　[User guide](https://guide.incake.app/en)　[中文](../README.md)
 
 Beta 4.2 requires Apple Silicon. This build has an ad hoc signature and has not been notarized by Apple.
 
@@ -47,7 +47,7 @@ Wise transaction history CSVs provide additional funding details only. They cann
 
 ### Community CSV files
 
-For the first statement, open **Accounts → Statement formats → Community CSV formats**, [find your bank](https://github.com/leslieeeth/incake-connectors#directory) and preview a sample layout. Select the file and destination account. If several layouts can read the same file, check the dates, descriptions and signs before confirming the monthly entries and totals. Choose **Confirm import**, then review and post at month-end. For later statements, select **Choose file** next to the linked account under **Month-end close → Statements and sources**. Two of the 180 layouts remain preview only due to ambiguous account columns, Commerzbank CSV Giro (Germany) and SpareBank 1 default (Norway) from Firefly III.
+Open **Accounts → Add account**, find your bank and choose your first statement. Check the name, currencies and transactions, then choose **Add account and import**. For later months, drop the statement on its account row in **Month-end close → Statements and sources** or use **Choose file**. [Statements and currencies](statements.md#english).
 
 ### What if my export is different?
 
@@ -55,7 +55,7 @@ Download the [CSV template](statements.md#english) under **Cash activity → Add
 
 ## Query your ledger with AI
 
-[Download the optional MCP companion](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-mcp-macos-arm64.zip)　[Setup and access](interfaces/local-mcp.md#english)　[Checksum](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/MCP-SHA256SUMS)
+[Download the optional MCP companion](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-r1-mcp-macos-arm64.zip)　[Setup and access](interfaces/local-mcp.md#english)　[Checksum](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-r1-SHA256SUMS)
 
 The local MCP server uses the desktop engine and defaults to read-only access to your main ledger. A remote model may receive tool results. Reconnect after updating the app.
 

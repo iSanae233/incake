@@ -307,7 +307,7 @@ function NewEntryDialog({ open, onOpenChange, onDone, onPosted }: {
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!busy) onOpenChange(v) }}>
-      <DialogContent showCloseButton={!busy} className={isDouble ? 'sm:max-w-2xl' : 'sm:max-w-lg'}>
+      <DialogContent showCloseButton={!busy} className={'max-h-[calc(100%-2rem)] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] overflow-y-auto overscroll-contain '+(isDouble ? 'sm:max-w-2xl' : 'sm:max-w-lg')}>
         <DialogHeader>
           <DialogTitle>{uiText("记一笔", "Add transaction")}</DialogTitle>
           {intoClosed && <DialogDescription>{uiText("本月已结账。", "This month is closed.")}</DialogDescription>}
@@ -330,7 +330,7 @@ function NewEntryDialog({ open, onOpenChange, onDone, onPosted }: {
           </Alert>
         ) : (
         <div ref={body}
-             className="flex max-h-[62vh] flex-col gap-3.5 overflow-x-hidden overflow-y-auto scrollbar-thin pr-0.5">
+             className="flex min-h-0 min-w-0 max-h-[62vh] flex-col gap-3.5 overflow-x-hidden overflow-y-auto scrollbar-thin pr-0.5">
           {vocabulary.error && <Alert tone="bad">{vocabulary.error}</Alert>}
           {fail && (isDouble || fail.reason || !fail.field)
             && <FailureBanner f={fail} onRefresh={onDone} />}

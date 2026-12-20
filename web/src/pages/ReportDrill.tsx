@@ -44,7 +44,18 @@ export function ReportDrillPage() {
   useLayoutEffect(() => {
     if (!journal || !openingJournal.current) return
     openingJournal.current = false
-    focusNavigationAnchor(document.getElementById('project-journal'))
+    const target = document.getElementById('project-journal')
+    if (!target) return
+    target.focus({ preventScroll: true })
+    // While the disclosure is growing the page cannot yet scroll to its heading.
+    const transitions = target.closest('[aria-hidden]')?.getAnimations() ?? []
+    if (!transitions.length) return focusNavigationAnchor(target)
+    const start = window.scrollY
+    let active = true
+    void Promise.allSettled(transitions.map(animation => animation.finished)).then(() => {
+      if (active && target === document.activeElement && window.scrollY === start) focusNavigationAnchor(target)
+    })
+    return () => { active = false }
   }, [journal])
   const sourceQuery = new URLSearchParams(Object.entries(period) as [string,string][]).toString()
   const reportQuery = new URLSearchParams(sourceQuery)
@@ -57,7 +68,7 @@ export function ReportDrillPage() {
     data-project-revision={data?.origin.revision} data-project-column={data?.origin.column}
     data-project-source={data?.origin.source} data-project-archive={data?.origin.archive ?? undefined}>
     <div className="flex flex-wrap items-center gap-3">
-      <Button variant="outline" onClick={back}>{uiText("返回报表", "Back to reports")}</Button>
+      <Button autoFocus variant="outline" onClick={back}>{uiText("返回报表", "Back to reports")}</Button>
       {valid && <Button variant="outline" onClick={() => navigate(BASE + '/books/account-balances' + (sourceQuery ? '?' + sourceQuery : ''))}>{uiText("完整科目余额表", "Full trial balance")}</Button>}
     </div>
     {!valid && <Banner tone="warn">{uiText("请从报表重新打开明细。", "Reopen the breakdown from reports.")}</Banner>}

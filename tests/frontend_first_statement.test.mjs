@@ -1,0 +1,217 @@
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { createServer } from '../web/node_modules/vite/dist/node/index.js'
+import tailwindcss from '../web/node_modules/@tailwindcss/vite/dist/index.mjs'
+import { connectCdp, listenOnRandomPort, ownBrowser } from './frontend_alipayhk_runner.mjs'
+
+const harness = String.raw`
+import React, { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import { AppearanceProvider } from '/src/i18n.tsx'
+
+import { AddAccount } from '/src/components/setup/AddAccount.tsx'
+const bundled=${JSON.stringify(JSON.parse(readFileSync(new URL('../core/adapters/csv_trials.json',import.meta.url),'utf8')).formats)}
+for(const row of bundled) row.can_import=row.template.columns.identity_check==null
+import { invalidateReads } from '/src/api/readCache.ts'
+import '/src/styles/theme.css'
+window.IS_REACT_ACT_ENVIRONMENT = true
+const root = createRoot(document.querySelector('#root'))
+const render = node => act(async () => root.render(node && <AppearanceProvider>{node}</AppearanceProvider>))
+const tick = () => new Promise(resolve => setTimeout(resolve, 10))
+const check = (ok, reason) => { if (!ok) throw Error(reason + ' ' + document.body.innerText) }
+const has = part => document.body.innerText.includes(part)
+const find = (text, selector = 'button', scope = document) => [...scope.querySelectorAll(selector)].find(n =>
+  n.textContent.trim() === text && !n.closest('[inert],[data-closed]'))
+const click = async el => { check(el, 'Missing control'); await act(async () => el.click()) }
+async function until(test) {
+  for (let i=0; i<100; i++) { if (test()) return; await act(tick) }
+  check(false,'Timed out')
+}
+
+const dialog = () => document.querySelector('[role=dialog][data-open]')
+const field = label => dialog()?.querySelector('[aria-label="'+label+'"]')
+async function type(input,value) {
+  check(input, 'Missing input')
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,value)
+    input.dispatchEvent(new InputEvent('input',{bubbles:true,data:value,inputType:'insertText'}))
+  })
+}
+async function select(label,value) {
+  await click(field(label))
+  await until(() => find(value,'[role=option]'))
+  await click(find(value,'[role=option]'))
+  await act(tick)
+}
+
+
+const native={id:'boc',name:'中国银行',name_en:'Bank of China',region:'国内',kind:'file',instance_mode:'tail',role:'source',needs:[]}
+const options={rev:'r1',currencies:['GBP','SGD','USD','EUR','CNY'],products:['deposit','credit_card'],accounts:[]}
+const list=()=>dialog()?.querySelectorAll('[data-bank]')??[]
+const choose=async id=>click(dialog()?.querySelector('[data-bank="'+id+'"]'))
+const back=async()=>{await click(find('返回银行列表'));await until(()=>list().length>0)}
+const input=()=>dialog()?.querySelector('input[type=file]')
+async function file(name='test.csv'){
+ const t=new DataTransfer()
+ t.items.add(new File(['synthetic'],name))
+ const current=input()
+ check(current&&!current.disabled,'File not selectable')
+ current.files=t.files
+ await act(async()=>current.dispatchEvent(new Event('change',{bubbles:true})))
+}
+const button=()=>find('添加账户并导入')
+const calls=[]
+let saves=0,intercept=()=>undefined
+const multi=[{currency:'EUR',transaction_count:1,inflow:'100',outflow:'0'},
+ {currency:'USD',transaction_count:1,inflow:'0',outflow:'100'}]
+function preview(data,many=false){
+ const code=data.currency||'GBP'
+ const base={can_save:true,name:data.name,month:data.month||'2026-08',months:['2026-07','2026-08'],product:data.product||'deposit',
+   currency_mode:many?'multi':'single',currencies:many?['EUR','USD']:[code],identity_hint:null,preview_token:'proof-'+data.name,
+   statement_summary:{currency:many?null:code,transaction_count:2,format_id:data.format_id,file_sha256:'sample',
+      ...(many?{currency_totals:multi}:{inflow:'100.00',outflow:'100.00'})}}
+ return {...base,entries:[{row:1,booking_date:base.month+'-17',account_delta:'100',description:'Salary',currency:many?'EUR':code},
+  {row:2,booking_date:base.month+'-18',account_delta:'-100',description:'Lunch',currency:many?'USD':code}]}
+}
+const confirmations=()=>calls.filter(c=>c.path==='/registration-confirm')
+window.fetch=async(url,init={})=>{
+ const path=url.replace('/api/statement-formats','')
+ const data=init.body instanceof FormData?Object.fromEntries(init.body):{}
+ calls.push({path,data})
+ const custom=intercept(path,data)
+ if(custom)return custom
+ if(path==='/trials')return Response.json({ready:true,digest:'sig',formats:bundled,sources:{}})
+ if(path==='/registration-preview')return Response.json(preview(data,!!data.channel))
+ if(path==='/registration-confirm')return Response.json({...preview(data,!!data.channel),account_id:'acct-0005'},{status:201})
+ throw Error('Unexpected path '+path)
+}
+window.runCases=async()=>{
+ const cases=[]
+ async function scenario(name,fn){
+  await render(null);await act(async()=>invalidateReads(true))
+  calls.length=0;saves=0;intercept=()=>undefined
+  localStorage.setItem('ledger.appearance',JSON.stringify({locale:'zh-CN',theme:'light'}))
+  try{
+   await render(<AddAccount st={{assets:[],managed_accounts:options}} cat={[native]} onAdded={()=>saves++}/>)
+   await click(find('添加账户'));await until(()=>list().length===179)
+   await fn()
+   cases.push({name})
+  }catch(e){cases.push({name,error:String(e.stack||e).slice(0,1200)})}
+ }
+ await scenario('One bank search includes native and importable formats only',async()=>{
+  check(!has('社区 CSV')&&!has('查找账单格式')&&!has('仅预览'),'Source controls exposed')
+  check(![...list()].some(e=>['trial-firefly-676d752e2435','trial-firefly-4ad4646276c5'].includes(e.dataset.bank)),'Ambiguous rule')
+  const q=field('银行或机构')
+  await type(q,'新加坡 汇丰')
+  check(list().length===2&&has('储蓄账户')&&has('信用卡'),'Chinese alias mismatch')
+  await choose('sg-hsbc-savings')
+  await click(find('查看示例'));check(dialog().querySelectorAll('th').length===4&&!has('列的用途'),'Wrong example')
+  await back();check(field('银行或机构').value==='新加坡 汇丰','Lost browsing position')
+  await choose('sg-hsbc-savings');await file('bad.pdf')
+  check(has('非空')&&!button(),'Wrong format accepted')
+  await back();check(!field('银行或机构').value,'Old selection remains')
+  await choose('native-boc')
+  check(!has('bad.pdf')&&!has('移除文件')&&!button()&&input().accept.includes('.pdf'),'File crossed banks')
+  check(calls.every(c=>c.path==='/trials'),'Read or wrote unexpectedly')
+ })
+ await scenario('Currency selection, fresh preview and explicit one-step create',async()=>{
+  await choose('sg-hsbc-savings');await file()
+  check(button()?.disabled&&field('币种')&&!field('目标账户'),'Single currency not required')
+  await select('币种','SGD')
+  await until(()=>button()&&!button().disabled)
+  check(has('Lunch')&&has('SGD')&&!confirmations().length,'Incomplete preview')
+  await type(field('账户名称'),'旅行储蓄')
+  check(button().disabled,'Old result still valid')
+  await until(()=>!button().disabled)
+  await select('账单月份','2026-07')
+  await until(()=>!button().disabled&&has('07-17'))
+  await click(button());await until(()=>saves===1)
+  const sent=confirmations()
+  check(sent.length===1&&sent[0].data.preview_token==='proof-旅行储蓄'&&sent[0].data.currency==='SGD'
+    &&sent[0].data.month==='2026-07'&&!sent[0].data.account_id,'Wrong statement receipt')
+ })
+ await scenario('Multi-currency PDF never asks to collapse the account into one currency',async()=>{
+  await choose('native-boc');await file('test.pdf')
+  await until(()=>button()&&!button().disabled)
+  check(!field('币种')&&has('USD')&&has('EUR')&&!has('200.00'),'Mixed units')
+  await click(button());await until(()=>saves===1)
+  const sent=confirmations()[0].data
+  check(sent.channel==='boc'&&!sent.currency&&!sent.format_id&&!sent.product,'Leaked CSV fields into native registration')
+ })
+ await scenario('Reject changed bank, mixed totals and untrusted receipts',async()=>{
+  intercept=(p,d)=>p==='/registration-preview'?Response.json({...preview(d),name:'another'}):undefined
+  await choose('sg-hsbc-savings');await file();await select('币种','SGD')
+  await until(()=>has('无法读取账单'))
+  check(button().disabled&&!confirmations().length,'Mismatched preview accepted')
+  await back();await choose('native-boc')
+  intercept=(p,d)=>p==='/registration-preview'?Response.json({...preview(d,true),statement_summary:{currency:null,transaction_count:2,currency_totals:[multi[0],multi[0]]}}):undefined
+  await file('other.pdf');await until(()=>has('无法读取账单'))
+  check(button().disabled&&!confirmations().length,'Unbalanced summary accepted')
+  intercept=(p,d)=>p==='/registration-confirm'?Response.json({...preview(d,true),account_id:'acct-0005',month:'2025-01'}):undefined
+  await click(find('重试'));await until(()=>!button().disabled);await click(button())
+  await until(()=>has('结果待核实'));check(!saves&&button().disabled,'Bad receipt permitted re-submit')
+ })
+ await scenario('Conflicting directions require explicit review; returning clears the entire draft',async()=>{
+  intercept=(p,d)=>p==='/registration-preview'?Response.json({...preview(d),format_conflicts:[{format_id:'other',name:'Other',fields:['direction']}]}):undefined
+  await choose('sg-hsbc-savings');await file();await select('币种','SGD')
+  await until(()=>has('颠倒收支'));check(button().disabled,'Conflict silently accepted')
+  await click(dialog().querySelector('[role=checkbox]'))
+  check(!button().disabled,'Explicit choice ignored')
+  await back();await choose('sg-hsbc-card')
+  check(!button()&&!has('test.csv')&&!field('币种')&&!confirmations().length,'File reused across accounts')
+ })
+ return cases
+}
+`
+test('Account registration in an isolated browser', { timeout: 60000 }, async t => {
+  const web = fileURLToPath(new URL('../web/', import.meta.url))
+  const executable = process.env.LEDGER_TEST_BROWSER
+  assert.ok(executable, 'Set LEDGER_TEST_BROWSER to an installed Chromium browser')
+  const work = await mkdtemp(path.join(tmpdir(), 'ledger-first-statement-'))
+  const controller = new AbortController()
+  const deadline = setTimeout(() => controller.abort(Error('Account registration browser deadline')), 55000)
+  let server, lifecycle, socket, cdp
+  t.after(async () => {
+    clearTimeout(deadline)
+    await lifecycle?.stop(cdp); cdp?.close(); socket?.close(); await server?.close()
+    await rm(work, { recursive:true, force:true, maxRetries:5 })
+  })
+  server = await createServer({ configFile:false, root:web, cacheDir:path.join(work, 'vite'), logLevel:'error',
+    resolve:{ alias:{ '@':path.join(web, 'src') } }, plugins:[tailwindcss(), {
+      name:'first-statement-recovery', resolveId:id => id === '/first-statement-harness.tsx' ? id : null,
+      load:id => id === '/first-statement-harness.tsx' ? harness : null,
+      configureServer(s) { s.middlewares.use('/first-statement-test', (_req, res) => {
+        res.setHeader('Content-Type', 'text/html')
+        res.end('<div id="root"></div><script type="module" src="/first-statement-harness.tsx"></script>')
+      }) },
+    }], server:{ host:'127.0.0.1', port:0, watch:null, hmr:false } })
+  const { port } = await listenOnRandomPort(server)
+  const browser = spawn(executable, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
+    '--disable-background-networking', '--use-mock-keychain', '--password-store=basic', '--remote-debugging-port=0', '--user-data-dir=' + path.join(work, 'profile'), 'about:blank'],
+    { windowsHide:true, stdio:['ignore', 'ignore', 'pipe'] })
+  const failure = (message, cause) => new Error(message, cause ? { cause } : undefined)
+  lifecycle = ownBrowser(browser, controller.signal, failure)
+  socket = new WebSocket(await lifecycle.endpoint)
+  cdp = connectCdp(socket, controller.signal, failure); await cdp.opened
+  const { targetId } = await cdp.send('Target.createTarget', { url:'about:blank' })
+  const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten:true })
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width:390, height:800, deviceScaleFactor:1, mobile:false }, sessionId)
+  const navigate = await cdp.send('Page.navigate', { url:'http://127.0.0.1:' + port + '/first-statement-test' }, sessionId)
+  assert.ok(!navigate.errorText, navigate.errorText)
+  const evaluate = async expression => {
+    const out = await cdp.send('Runtime.evaluate', { expression, awaitPromise:true, returnByValue:true }, sessionId)
+    assert.ok(!out.exceptionDetails, JSON.stringify(out.exceptionDetails))
+    return out.result.value
+  }
+  for (let i = 0; !await evaluate('typeof window.runCases === "function"'); i++) {
+    assert.ok(i < 100, 'Account registration harness did not load')
+    await new Promise(resolve => setTimeout(resolve, 100))
+  }
+  for (const row of await evaluate('window.runCases()')) await t.test(row.name, () => assert.equal(row.error, undefined, row.error))
+})

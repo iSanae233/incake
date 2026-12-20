@@ -23,7 +23,7 @@ import { Badge } from '../ui/badge'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table'
-import { REVIEW_ROW as ROW, ReviewNote as Note } from './ReviewQueueRows'
+import { REVIEW_ROW as ROW } from './ReviewQueueRows'
 
 export function ReviewBalances({ onWriteGuard, onWriteIssue, month, doc, onSave, readBlocked, reading = false, pendingSave = false, staging = false, stagedValues, period, allowStatementWrites, reloadAfterStatement }: {
   month: string
@@ -193,9 +193,10 @@ export function ReviewBalances({ onWriteGuard, onWriteIssue, month, doc, onSave,
     [month])
   useReadRefresh(() => queueApi.bookBalances(month).then(setBook).catch(() => setBook(null)))
 
+  if (!statement && !doc.manual_rows.length && !doc.auto_rows.length && !confirmationError && !unsavedRows.length) return null
   return (
     <Section id="rv-balances">
-      <SectionHead title={confirmable.length ? uiText("确认期末余额", "Confirm closing balance") : uiText("期末余额", "Closing balance")} meta={period?.phase === 'in_progress' ? '可在月末填写' : undefined}>
+      <SectionHead title={confirmable.length ? uiText("确认期末余额", "Confirm closing balance") : uiText("期末余额", "Closing balance")} meta={period?.phase === 'in_progress' && doc.manual_rows.length ? uiText('可在月末填写','Available at month end') : undefined}>
         {confirmable.length > 0 && <Button variant={doc.counts.unresolved === 0 ? 'default' : 'outline'} size={doc.counts.unresolved === 0 ? 'default' : 'sm'} disabled={confirmationBlocked} loading={confirming === 'balance'} onClick={() => { void confirmExisting() }}>{uiText("确认已填期末余额", "Confirm entered balances")}</Button>}
       </SectionHead>
       <SectionBody>
@@ -218,7 +219,7 @@ export function ReviewBalances({ onWriteGuard, onWriteIssue, month, doc, onSave,
             void onSave(values).then((ok) => setUnsaved(!ok))
           }}>{uiText("保存未提交的余额", "Save pending balances")}</Button>}
         {doc.manual_rows.length === 0
-          ? <Note>{uiText("没有需要手工抄录的账户", "No accounts require manual balances")}</Note>
+          ? null
           : (
             <Table scrollLabel={uiText("月末余额核对", "Month-end reconciliation")}>
               <TableHeader>

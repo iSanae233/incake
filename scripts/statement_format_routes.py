@@ -102,6 +102,38 @@ def register(bp, get_root, workspace, recheck, guard, demo, wallet_error):
             reply.cache_control.no_store = True
             return reply, 201 if confirm else 200
 
+    def registration(root, services, confirm):
+        from core.contracts.statement_csv import StatementError
+        from core.source_upload_state import UploadError
+        if any(len(fields) != 1 for _, fields in request.form.lists()):
+            raise WalletError('请核对提交内容。', 'file')
+        data = file_bytes((8 if 'channel' in request.form else 4) * 1024**2)
+        with services.lock(root):
+            if conflict := recheck():
+                return conflict
+            services.assert_ready(root)
+            services.publication.require(root, write=confirm, settle_stale=False)
+            guard()
+            try:
+                reply = jsonify(services.register_statement(root, request.form.to_dict(),
+                    request.files['file'].filename or '', data, services, confirm=confirm))
+            except StatementError as exc:
+                raise WalletError(str(exc), 'file', 409) from None
+            except UploadError as exc:
+                raise WalletError(str(exc), exc.field, exc.status) from None
+            except OSError:
+                raise WalletError('无法完成账单操作，请刷新并检查账本文件。', 'file', 409) from None
+            reply.cache_control.no_store = True
+            return reply, 201 if confirm else 200
+
+    @route('/registration-preview')
+    def registration_preview(root, services):
+        return registration(root, services, False)
+
+    @route('/registration-confirm')
+    def registration_confirm(root, services):
+        return registration(root, services, True)
+
     @route('/import-preview')
     def import_preview(root, services):
         return csv_import(root, services, False)

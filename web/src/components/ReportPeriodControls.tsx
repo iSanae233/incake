@@ -50,7 +50,7 @@ export function ReportPeriodControls({ state, children, currency, asOf, sources,
     {fixedMonth ? <time dateTime={month} className="text-sm font-bold tnum">{month}</time>
       : <PeriodBar from={from} to={to} onRange={setRange}/>}
     {archivePath && versions.length > 0 && <FilterSelect value={asof}
-      className={english ? 'w-28 max-w-full sm:w-36' : 'w-27 sm:w-36'}
+      className={english ? 'w-36 max-w-full' : 'w-27 sm:w-36'}
       label={uiText('报表版本', 'Report version')} placeholder={uiText('现行口径', 'Current basis')}
       selectedLabel={asof ? archiveVersionLabel(asof, uiText) : undefined}
       items={versions.map(row => ({ value: row.archive, label: archiveVersionLabel(row.archive, uiText) }))}

@@ -206,8 +206,8 @@ function JournalTable({ rows, voucherMap, complete }: {
   </Table>
 }
 
-export function Journal({ months, contextKey, initialAccounts = [], id = 'stmt-journal', actions }: {
-  months: JournalMonth[]; contextKey: string; initialAccounts?: string[]; id?: string; actions?: ReactNode
+export function Journal({ months, contextKey, initialAccounts = [], initialUnit = '', id = 'stmt-journal', actions }: {
+  months: JournalMonth[]; contextKey: string; initialAccounts?: string[]; initialUnit?: string; id?: string; actions?: ReactNode
 }) {
   const { t: uiText } = useI18n()
   const [presentation, setPresentation] = useViewState<'review' | 'complete'>('journal.presentation', 'review')
@@ -239,9 +239,6 @@ export function Journal({ months, contextKey, initialAccounts = [], id = 'stmt-j
     captureReading()
     setPresentation(next)
   }
-  const [filters, setFilters] = useViewState('journal:' + contextKey + ':' + JSON.stringify(initialAccounts), {
-    q: '', accounts: initialAccounts, kind: '', order: 'asc', page: 1, size: 20,
-  })
   const entries = useMemo(() => {
     const occurrences = new Map<string, number>()
     return months.flatMap(month => month.rows.map(row => {
@@ -254,10 +251,19 @@ export function Journal({ months, contextKey, initialAccounts = [], id = 'stmt-j
     .map(e => [e.month + ':' + e.row.entry_id, e.row.voucher])), [entries])
   const accountNames = new Map(entries.map(e => [e.row.acct, journalAccountName(e.row)]))
   const kinds = [...new Set(entries.map(e => e.row.cat).filter(Boolean))]
+  const units = useMemo(() => [...new Set(entries.map(e => e.row.ccy).filter(Boolean))].sort(), [entries])
+  // A cost balance may represent shares. Their posting unit is not the cost currency.
+  const narrow = initialUnit && !entries.some(({row}) => initialAccounts.includes(row.acct)
+    && row.ccy !== initialUnit && isPostingQuantity(row.ccy))
+  const [filters, setFilters] = useViewState('journal:' + contextKey + ':' + JSON.stringify([initialAccounts,initialUnit]), {
+    q: '', accounts: initialAccounts, unit: narrow ? initialUnit : '', kind: '', order: 'asc', page: 1, size: 20,
+  })
+  const unitOptions = filters.unit && !units.includes(filters.unit) ? [filters.unit, ...units] : units
   const query = filters.q.trim().toLocaleLowerCase()
   const filtered = entries.filter(({ row }) =>
     (!filters.accounts.length || filters.accounts.includes(row.acct)) && (!filters.kind || row.cat === filters.kind)
-    && (!query || [row.voucher,row.entry_id,row.date,row.payee_full ?? row.payee,row.narration_full ?? row.narration,row.acct,row.l1,row.l2,row.channel]
+    && (!filters.unit || row.ccy === filters.unit)
+    && (!query || [row.ccy,row.voucher,row.entry_id,row.date,row.payee_full ?? row.payee,row.narration_full ?? row.narration,row.acct,row.l1,row.l2,row.channel]
       .join(' ').toLocaleLowerCase().includes(query)))
     .sort((a,b) => {
       const direction = filters.order === 'asc' ? 1 : -1
@@ -301,7 +307,7 @@ export function Journal({ months, contextKey, initialAccounts = [], id = 'stmt-j
     </div>
     <SectionBody>
       <div className="mb-3 flex flex-wrap items-center gap-2" role="search" aria-label={uiText("序时账筛选", "Filter journal")}>
-        <Input type="search" aria-label={uiText("搜索序时账", "Search journal")} placeholder={uiText("凭证号、对方或摘要", "Entry no., payee or memo")} size="compact"
+        <Input type="search" aria-label={uiText("搜索序时账", "Search journal")} placeholder={uiText("凭证号、对方、摘要或单位", "Entry no., payee, memo or unit")} size="compact"
           value={filters.q} onChange={event => change({q:event.target.value})} className="w-full sm:w-64" />
         <FilterSelect value={filters.accounts.length === 1 ? filters.accounts[0]! : ''}
           className="min-w-24 max-w-full flex-1 sm:max-w-44" label={uiText("科目", "Account")} wrapLabels
@@ -312,6 +318,9 @@ export function Journal({ months, contextKey, initialAccounts = [], id = 'stmt-j
         {filters.accounts.length > 0 && <Button variant="outline" className="text-ink-2" size="sm" onClick={() => change({accounts:[]})}>{uiText("清除科目筛选", "Clear account filter")}</Button>}
         <FilterSelect value={filters.kind} className="min-w-20 max-w-full flex-1 sm:max-w-36" label={uiText("科目类型", "Account type")} placeholder={uiText("类型", "Type")}
           items={kinds.map(value=>({value,label:value}))} onChange={kind=>change({kind})} />
+        {unitOptions.length > 1 && <FilterSelect value={filters.unit} className="w-fit min-w-24 max-w-full"
+          label={uiText("分录单位", "Posting unit")} placeholder={uiText("全部单位", "All units")}
+          items={unitOptions.map(value => ({ value, label: value }))} onChange={unit => change({ unit })} />}
         <FilterSelect value={filters.order} className="w-fit min-w-24 max-w-full sm:w-36" placeholder={uiText("日期顺序", "Date order")}
           items={[{value:'asc',label:uiText('日期从早到晚', 'Oldest first')},{value:'desc',label:uiText('日期从晚到早', 'Newest first')}]}
           onChange={order=>change({order:order||'asc'})} />

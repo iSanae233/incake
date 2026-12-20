@@ -24,7 +24,10 @@ export function BackToTop() {
     <button type="button" aria-label={uiText("回到顶部", "Back to top")} title={uiText("回到顶部", "Back to top")}
             tabIndex={show ? 0 : -1}
             aria-hidden={show ? undefined : true}
-            onClick={() => scrollToTop()}
+            onClick={() => {
+              document.getElementById('app-main')?.focus({ preventScroll: true })
+              scrollToTop()
+            }}
             className={`fixed right-1.5 bottom-[calc(1.5rem+var(--month-nav-bottom,0px))] z-chrome inline-flex size-6 items-center sm:right-6 sm:size-10
                         justify-center rounded-pill border border-line bg-bg text-forest
                         shadow-pop transition-opacity duration-slow

@@ -21,18 +21,23 @@ import { localMonth, MonthInput } from '../MonthInput'
 
 type BindingProps = {
   accountId: string
+  embedded?: boolean
   formats?: boolean
   providers: StatementSourceProvider[]
   disabled: boolean
   onChanged: () => void
 }
 
-export function StatementSourceBinding(props: BindingProps) {
-  const context = useSyncExternalStore(subscribeReads, readContext)
-  const providers = props.providers.filter(row => row.binding
-    ? row.binding.account_id === props.accountId
+export function usableSources(accountId: string, providers: StatementSourceProvider[]) {
+  return providers.filter(row => row.binding
+    ? row.binding.account_id === accountId
     : row.available !== false && !row.local_mapping && row.currencies?.length !== 0
       && (!row.community_csv || Boolean(row.institution)))
+}
+
+export function StatementSourceBinding(props: BindingProps) {
+  const context = useSyncExternalStore(subscribeReads, readContext)
+  const providers = usableSources(props.accountId, props.providers)
   if (!props.accountId) return null
   const linked = providers.find(row => row.binding)
   if (props.formats && (!linked || linked.community_csv || linked.binding && 'format_id' in linked.binding)) {
@@ -46,7 +51,7 @@ export function StatementSourceBinding(props: BindingProps) {
   return <Binding key={JSON.stringify([context, props.accountId, linked?.id, revision, options])} {...props} providers={providers} />
 }
 
-function AccountFormats({ accountId, disabled, onChanged, legacy, native }: BindingProps & {
+function AccountFormats({ accountId, disabled, onChanged, legacy, native, embedded }: BindingProps & {
   legacy?: StatementSourceProvider
   native: StatementSourceProvider[]
 }) {
@@ -61,13 +66,14 @@ function AccountFormats({ accountId, disabled, onChanged, legacy, native }: Bind
   const update = row && available(row) && newerForAccount(row, target)
   const pending = !binding && target?.pending_format
   const button = { mode:'account' as const, accountId, disabled, onChanged }
-  if (!target && legacy) return <Binding accountId={accountId} providers={[legacy]} disabled={disabled} onChanged={onChanged}/>
+  if (!target && legacy) return <Binding accountId={accountId} providers={[legacy]} embedded={embedded} disabled={disabled} onChanged={onChanged}/>
   return <div className="contents">
     <div className={binding ? 'flex w-full min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 pb-1 text-table' : 'text-table'}>
-      {binding && <span className="text-ink-3">{t('账单格式', 'Statement format')}</span>}
+      {binding && !embedded && <span className="text-ink-3">{t('账单格式', 'Statement format')}</span>}
       {!data && !error ? <span>{t('正在读取…', 'Loading…')}</span> : binding ? <>
-        <span className="min-w-0 wrap-anywhere">{binding.confirmed_format || (active ? formatLabel(active, t) : t('原账单格式', 'Previous format'))}</span>
-        <span>{binding.currency}</span>
+        {!embedded && <span className="min-w-0 wrap-anywhere">{binding.confirmed_format || (active ? formatLabel(active, t) : t('原账单格式', 'Previous format'))}</span>}
+        {(!embedded || (target?.currencies.length ?? 0) > 1 && !binding.confirmed_format) && <span>{binding.currency}</span>}
+        {embedded && !binding.stop_month && <span>{t('自动导入','Automatic import')}</span>}
         <span>{t('从 ' + binding.start_month + ' 起', 'From ' + binding.start_month)}</span>
         {binding.stop_month && <span>{t('从 ' + binding.stop_month + ' 起手动记录', 'Manual from ' + binding.stop_month)}</span>}
         {!current && !binding.stop_month && <span className="text-warn">
@@ -85,14 +91,14 @@ function AccountFormats({ accountId, disabled, onChanged, legacy, native }: Bind
       <StatementFormats hidden={!pending} {...button} initial="pending" label={t('预览并关联', 'Preview and link')}/>
       <StatementFormats hidden={!update} {...button} initial="update" label={t('预览新版', 'Preview update')}/>
       <StatementFormats hidden={!(binding && !current)} {...button} initial="check" label={t('检查更新', 'Check for updates')}/>
-      <StatementFormats {...button}/>
+      <StatementFormats {...button} maintenance={embedded} label={embedded ? t('管理账单来源','Manage statement source') : undefined}/>
       <StatementFormats hidden={!(binding && !binding.stop_month)} {...button} initial="stop" label={t('停用自动导入', 'Stop automatic import')}/>
-      {!binding && !legacy && native.length > 0 && <Binding accountId={accountId} providers={native} disabled={disabled} onChanged={onChanged}/>}
+      {!binding && !legacy && native.length > 0 && <Binding accountId={accountId} providers={native} embedded={embedded} disabled={disabled} onChanged={onChanged}/>}
     </div>
   </div>
 }
 
-function Binding({ accountId, providers, disabled, onChanged }: BindingProps) {
+function Binding({ accountId, providers, disabled, onChanged, embedded }: BindingProps) {
   const { t } = useI18n()
   const [editing, setEditing] = useState(false)
   const [providerId, setProviderId] = useState<string | null>(null)
@@ -125,9 +131,9 @@ function Binding({ accountId, providers, disabled, onChanged }: BindingProps) {
     const upload = attached.available === false ? null : appHref(attached.upload_href)
     return <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" data-statement-binding
       data-n26-binding={'iban_confirmed' in binding || undefined}>
-      <span className="min-w-0 wrap-anywhere">{t('已关联', 'Linked')} {name(attached)}</span>
+      {!embedded && <span className="min-w-0 wrap-anywhere">{t('已关联', 'Linked')} {name(attached)}</span>}
       <span className="text-ink-3">{t('首期', 'First month')} {binding.start_month}</span>
-      {'currency' in binding && binding.currency && <span>{binding.currency}</span>}
+      {'currency' in binding && binding.currency && (!embedded || (attached.currencies?.length ?? 0) > 1) && <span>{binding.currency}</span>}
       {attached.available === false &&
         <span className="text-ink-3">{t('自动导入不可用，已收账单保留。', 'Auto-import unavailable. Existing statements kept.')}</span>}
       {'iban_confirmed' in binding && binding.iban_confirmed && binding.iban_tail &&

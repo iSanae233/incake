@@ -7,7 +7,7 @@ import { StatementPreviewPanel, type PreviewSelection } from './StatementPreview
 import { ApiError, publicErrorMessage } from '../../api/errors'
 import { useI18n, type Message } from '../../i18n'
 import { UploadDetailsButton, UploadGuide } from './UploadDetails'
-import { uploadGuide, uploadReadState } from './uploadLanguage'
+import { uploadReadState } from './uploadLanguage'
 import type { IdentifyFile, UnknownFile, UploadChannelRow, UploadOriginal } from '../../api/types'
 import { ConfirmReplacement, RemoveOriginal, type Replacement } from './OriginalActions'
 
@@ -25,9 +25,10 @@ function successText(name: string, replaced: boolean, hadFile: boolean): Message
   return [`已存为 ${name}`, `Saved as ${name}`]
 }
 
-export function ChannelRow({ month, ch, ident, pickers, onChanged }: {
+export function ChannelRow({ month, ch, ident, pickers, onChanged, disabled }: {
   month: string
   ch: UploadChannelRow
+  disabled: boolean
   ident: IdentifyFile | null
 
   pickers: Pickers
@@ -53,6 +54,11 @@ export function ChannelRow({ month, ch, ident, pickers, onChanged }: {
     return () => { pickers.delete(fileName) }
   }, [fileName, pickers])
   const [busy, setBusy] = useState(false)
+  const writing = useRef(false)
+  const locked = busy || disabled
+  const registered = ch.registration_channel
+  const reviewed = !!registered || !!ch.community_csv
+  const formats = registered ? ['.pdf'] : ch.ext.map(ext => ext.startsWith('.') ? ext : '.' + ext)
   const [over, setOver] = useState(false)
 
   const [pending, setPending] = useState<Replacement | null>(null)
@@ -61,6 +67,8 @@ export function ChannelRow({ month, ch, ident, pickers, onChanged }: {
   const [detail, setDetail] = useState(false)
 
   const send = (file: File, replacement?: UploadOriginal) => {
+    if (writing.current || locked || context !== readContext()) return
+    writing.current = true
     const original = replacement ?? ch.file
     const hadFile = ch.uploaded === true
     setBusy(true); setFail(null); setMsg(null)
@@ -83,20 +91,25 @@ export function ChannelRow({ month, ch, ident, pickers, onChanged }: {
           setFail({ detail: publicErrorMessage(failure, t('上传失败，请重试。', 'Upload failed. Retry.')), field: body.field, options: body.options })
         }
       })
-      .finally(() => setBusy(false))
+      .finally(() => {writing.current = false; setBusy(false)})
   }
 
-  const pick = (file: File | null | undefined) => {
-    if (!file || busy || context !== readContext()) return
-    if ((ch.community_csv || ch.upload?.strict_ext) && !acceptsFile(file.name, ch.ext)) {
-      setSelection(null)
-      setPending(null)
-      setMsg(null)
-      setFail({ detail: t(`请选择 ${ch.name} 的 ${fileFormats(ch.ext)} 账单。`, `Select a ${fileFormats(ch.ext)} statement for ${ch.name}.`) })
-      return
-    }
-    if (!ch.community_csv) return send(file)
+  const pick = (file: File | null | undefined, multiple = false) => {
+    if (writing.current || locked || context !== readContext()) return
+    setPending(null)
+    setSelection(null)
     setMsg(null)
+    const reject = (detail: string) => setFail({detail})
+    if (!file || multiple) return reject(t('每次请选择一份账单。','Choose one statement at a time.'))
+    if (!file.size) return reject(t('账单文件为空，请重新选择。','This statement is empty. Choose another file.'))
+    if (formats.length && !acceptsFile(file.name, formats))
+      return reject(t(`请选择 ${ch.name} 的 ${fileFormats(formats)} 账单。`, `Select a ${fileFormats(formats)} statement for ${ch.name}.`))
+    if (!reviewed) return send(file)
+    const limit = registered ? 8 : 4
+    if (file.size > limit*1024*1024)
+      return reject(t(`文件超过 ${limit} MB 上限。`, `The file exceeds the ${limit} MB limit.`))
+    if (registered && (registered !== ch.id || ch.community_csv || !['boc','n26','hsbc','za'].includes(ch.id)))
+      return reject(t('账单来源已变化，请重新读取。','The statement source changed. Reload the account.'))
     if (!ch.account_id) {
       setFail({ detail: t('先关联账单账户。', 'Link the statement account first.') })
       return
@@ -105,11 +118,14 @@ export function ChannelRow({ month, ch, ident, pickers, onChanged }: {
     setDetail(false)
     setSelection({
       sequence: ++previewId.current, file, original, context,
-      request: monthApi.previewStatement(month, ch.id, ch.account_id, file),
+      request: registered ? monthApi.previewRegistered({month,channel:ch.id,accountId:ch.account_id,file})
+        : monthApi.previewStatement(month, ch.id, ch.account_id, file),
     })
   }
 
   const del = ({ name, version }: UploadOriginal) => {
+    if (writing.current || locked || context !== readContext()) return
+    writing.current = true
     setBusy(true); setFail(null); setMsg(null)
     monthApi.deleteUpload(month, name, version)
       .then(() => { setMsg([`已删除 ${name}`, `Removed ${name}`]); onChanged(true) })
@@ -117,48 +133,59 @@ export function ChannelRow({ month, ch, ident, pickers, onChanged }: {
         const error = failure instanceof ApiError ? failure : null
         setFail({ detail: publicErrorMessage(failure, t('删除未完成，请重试。', 'Deletion incomplete. Retry.')), busy: error?.status === 409 })
       })
-      .finally(() => setBusy(false))
+      .finally(() => {writing.current = false; setBusy(false)})
   }
 
   return (
     <div>
-      <div data-upload-row ref={rowEl}
+      <div data-upload-row ref={rowEl} role="group" aria-label={ch.name}
            className={`flex min-h-14 min-w-0 items-start gap-3 rounded-input px-1 py-2.5 ${over ? 'bg-bg-neutral ring-2 ring-inset ring-bright' : ''}`}
-           onDragOver={event => { event.preventDefault(); if (!busy) setOver(true) }}
+           onDragOver={event => {
+             event.preventDefault()
+             const transfer = event.dataTransfer
+             const allowed = !locked && (!transfer?.types.length || transfer.types.includes('Files'))
+             if (transfer) transfer.dropEffect = allowed ? 'copy' : 'none'
+             setOver(allowed)
+           }}
            onDragLeave={event => {
              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(false)
            }}
            onDrop={event => {
              event.preventDefault()
              setOver(false)
-             if (!selection) pick(event.dataTransfer.files[0])
+             const files = event.dataTransfer?.files
+             if (files?.length) pick(files[0], files.length !== 1)
            }}>
-        <input ref={input} type="file" hidden disabled={busy || !!selection} accept={ch.ext.join(',')}
-               onChange={event => { pick(event.target.files?.[0]); event.target.value = '' }} />
+        <input ref={input} type="file" hidden disabled={locked} accept={formats.join(',')}
+               onChange={event => { if (event.target.files?.length) pick(event.target.files[0],event.target.files.length !== 1); event.target.value = '' }} />
         <span aria-hidden="true" className="mt-0.5 shrink-0"><ChannelLogo id={ch.id} label={ch.name} size={30} /></span>
         <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-5 gap-y-2">
           <div className="min-w-0 basis-full space-y-1 sm:basis-64">
             <div data-upload-name className="text-body font-bold text-ink [overflow-wrap:anywhere]">{ch.name}</div>
             <div className="text-min text-ink-3 [overflow-wrap:anywhere]">
-              {ch.community_csv && ch.source ? uploadGuide(ch, t) : original?.name ?? fileFormats(ch.ext)}
+              {original?.name ?? [ch.currencies?.join(' ') || ch.currency, fileFormats(formats)].filter(Boolean).join('  ')}
             </div>
           </div>
           <div data-upload-actions className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
             {busy && <span className="sr-only" role="status">{t('处理中…', 'Working…')}</span>}
             {ident && <span className={`text-min ${unreadable(ident) ? 'text-neg' : 'text-forest'}`}>{uploadReadState(ident.reason.code, t)}</span>}
-            {!ch.uploaded && !selection && <Button type="button" size="sm" variant="outline" data-upload-new
-              loading={busy} onClick={() => input.current?.click()}>{original ? t('替换', 'Replace') : t('选择文件', 'Choose file')}</Button>}
+            {(!ch.uploaded || reviewed) && <Button type="button" size="sm" variant="outline" data-upload-new={!ch.uploaded || undefined}
+              disabled={locked} loading={busy && !selection} onClick={() => input.current?.click()}>
+              {selection || ch.uploaded ? t('更换文件', 'Change file') : original ? t('替换', 'Replace') : t('选择文件', 'Choose file')}
+            </Button>}
             {!selection && (original || (!ch.community_csv && ch.source) || ch.upload?.hint) && <UploadDetailsButton open={detail} files={Boolean(original)} toggle={() => setDetail(open => !open)} />}
           </div>
         </div>
       </div>
       {selection ? <div className={UNDER}>
         <StatementPreviewPanel key={selection.sequence} month={month} channel={ch} selection={selection} current={original}
+          disabled={disabled} onSaving={saving => { writing.current=saving; setBusy(saving) }}
           onCancel={() => setSelection(null)} onRetry={() => pick(selection.file)} onStale={() => onChanged(false)}
           onSaved={result => {
             setSelection(null)
-            setMsg(successText(result.name, result.replaced, !!original))
-            onChanged(!result.unchanged || !original)
+            setMsg(result ? successText(result.name, result.replaced, !!original) : original ?
+              ['已替换账单','Statement replaced'] : ['已接收账单','Statement received'])
+            onChanged(!result?.unchanged || !original)
           }} />
       </div> : ch.community_csv && ch.statement_error
         ? <p className={UNDER + ' text-min text-neg [overflow-wrap:anywhere]'} role="alert">
@@ -169,19 +196,18 @@ export function ChannelRow({ month, ch, ident, pickers, onChanged }: {
         <div className="space-y-2 py-2">
           {original ? <>
             <p className="m-0 flex flex-wrap gap-x-4 gap-y-1 text-min text-ink-3">
-              {ch.community_csv && <bdi className="[overflow-wrap:anywhere]">{original.name}</bdi>}
               <span>{bytes(original.size, locale)}</span><span>{t('收到于', 'Received')} {when(original.mtime, locale)}</span>
             </p>
             <div className="flex flex-wrap items-center gap-2">
-              {ch.uploaded && <Button type="button" size="sm" variant="outline" disabled={busy}
+              {ch.uploaded && !reviewed && <Button type="button" size="sm" variant="outline" disabled={locked}
                 onClick={() => input.current?.click()}>{t('替换', 'Replace')}</Button>}
-              {!pending && <RemoveOriginal month={month} file={original} disabled={busy} onConfirm={del} />}
+              {!pending && <RemoveOriginal month={month} file={original} disabled={locked} onConfirm={del} />}
             </div>
           </> : <UploadGuide row={ch} />}
         </div>
       </Collapse>
       {(pending || msg || fail) && <div className={UNDER}>
-        {pending && <ConfirmReplacement month={month} pending={pending} current={ch.file} busy={busy}
+        {pending && <ConfirmReplacement month={month} pending={pending} current={ch.file} busy={locked}
           onCancel={() => setPending(null)} onConfirm={send} />}
         {msg && <p role="status" className="m-0 text-min text-pos [overflow-wrap:anywhere]">{t(...msg)}</p>}
         {fail && <>

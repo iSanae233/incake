@@ -281,6 +281,9 @@ def build(root,entries,start,end,ccys,*,version,files,currency=None,q='',locale=
     def emit(node):
         by=node['_by'];native=next(iter(by.values())) if len(by)==1 else None
         result.append({k:v for k,v in node.items() if not k.startswith('_')})
+        # Keep 'currency' exclusive to filterable leaves. Subtotals use the
+        # sole proved unit of their native values, never the reporting base.
+        result[-1]['native_currency']=next(iter(by)) if native is not None else None
         result[-1]['native']={f:float(v) for f,v in native.items()} if native is not None else None
         unknown = node.get('_unknown') or node.get('_currency_unknown')
         cny={f:(None if unknown else v.quantize(Decimal('.01'),rounding=ROUND_HALF_UP)) for f,v in node['_cny'].items()}

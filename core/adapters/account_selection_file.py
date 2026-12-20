@@ -1,5 +1,5 @@
 """Read the ordinary account source selection without inherited password fields."""
-from core.adapters.channel_catalogue_file import read_channel_definitions
+from core.adapters.channel_catalogue_file import _read_channel_file
 from core.adapters.setup_document import load
 from core.contracts.channel_schema import needs
 
@@ -8,7 +8,9 @@ def read_visible_assets(root):
     rows = load(root).get("assets") or []
     if not rows:
         return []
-    definitions = read_channel_definitions()
+    # Only bundled channels may declare credential fields in setup.yaml.
+    # CSV bindings are separate records with fixed, non-secret inputs.
+    definitions = _read_channel_file()
     protected = {field["key"]
                  for channel in definitions.get("channels") or []
                  for field in needs(channel) if field.get("secret")}

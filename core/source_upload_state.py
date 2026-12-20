@@ -102,8 +102,9 @@ def _state(root, month, *, reads):
         if c.get('account_statement') and (not acct or statements.bound.get(actual) != (c['id'], acct['id'])):
             f = None
         if f is None:
-            if setup_mod.is_wallet_instance(m):
-                primary = declared.get(setup_mod.asset_accounts(m)[0])
+            if setup_mod.is_wallet_instance(m) or c.get('account_statement'):
+                paths = setup_mod.asset_accounts(m)
+                primary = declared.get(paths[0]) if paths else None
                 if not declaration_in_month(primary, month):
                     continue
             if (acct is not None and acct["status"] in ("closed", "deleted")
@@ -220,6 +221,7 @@ def _community_rows(root, month, present, claimed, statements):
                    mapping_revision=binding['mapping_revision'],
                    name=name, source=channel.get("source") or channel["name"], kind="file",
                    format_id=binding["format_id"], currency=binding["currency"],
+                   **({"currencies": binding["currencies"]} if binding.get("currencies") else {}),
                    ext=list(channel["ext"]), target=target, uploaded=False, file=None)
         if target in present:
             metadata, digest = file_snapshot(present[target])

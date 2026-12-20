@@ -64,59 +64,42 @@ def exercise(root, ui, output):
             def button(zh, eng):
                 return page.get_by_role('button', name=eng if en else zh, exact=True)
 
-            def open_format(name):
-                page.goto(host+'/app/setup', wait_until='networkidle', timeout=45000)
-                button('账单格式', 'Statement formats').click()
-                button('社区 CSV 格式', 'Community CSV formats').click()
-                dialog.get_by_role('searchbox').fill(name)
-                dialog.get_by_text(name, exact=True).click()
-
+            # Existing-account admission remains covered through the pinned API.
+            # New-account UI, read-only exclusions and next-month drop run in first-statement-browser.py.
             def submit(name, label, raw):
-                open_format(name)
-                dialog.locator('[data-csv-example]').wait_for()
-                with page.expect_file_chooser() as picker:
-                    button('选择文件','Choose file').click()
-                picker.value.set_files(dict(name='example.csv', mimeType='text/csv', buffer=raw))
-                dialog.get_by_role('combobox', name='Target account' if en else '目标账户').click()
-                page.get_by_role('option', name=label).click()
-                assert button('账单月份', 'Statement month').inner_text() == MONTH
-                with page.expect_response(lambda r: r.url.endswith('/import-preview')) as preview:
-                    button('预览', 'Preview').click()
-                save = button('确认导入', 'Confirm import')
-                save.wait_for()
-                if preview.value.json().get('format_conflicts'):
-                    assert save.is_disabled()
-                    dialog.locator('[data-format-conflicts]').get_by_role('checkbox').click()
-                assert save.is_enabled()
-                assert dialog.evaluate('d => d.scrollWidth <= d.clientWidth')
-                page.screenshot(path=output/f'{lang}-confirm.png')
-                with page.expect_response(lambda r: r.url.endswith('/import-confirm')) as reply:
-                    save.click()
-                assert reply.value.status == 201, reply.value.text()
-                dialog.wait_for(state='hidden')
-                page.wait_for_url(host+'/app/month/'+MONTH+'?step=1')
-                page.wait_for_load_state('networkidle')
+                from test_confirmed_csv import admit
+                page.goto(host+'/app/setup', wait_until='networkidle', timeout=45000)
+                assert not button('账单格式', 'Statement formats').count()
+                button('添加账户', 'Add account').first.click()
+                dialog.get_by_role('searchbox').wait_for()
+                assert not dialog.locator('[data-bank="trial-firefly-676d752e2435"],[data-bank="trial-firefly-4ad4646276c5"]').count()
+                assert not button('确认导入','Confirm import').count()
+                page.keyboard.press('Escape')
+                is_card = name.endswith('Credit Card')
+                account, = [a for a in client.get('/api/setup?view=accounts').json['accounts']
+                            if a['beancount_accounts']==[CARD if is_card else BANK]]
+                assert account['name']==label
+                receipt = admit(client,account['id'],raw,key='sg-hsbc-card' if is_card else 'sg-hsbc-savings',
+                                product='credit_card' if is_card else 'deposit')
+                page.goto(host+'/app/month/'+MONTH+'?step=1',wait_until='networkidle')
                 page.locator('#up-files').wait_for()
                 assert not button('导入 CSV', 'Import CSV').count()
-                return reply.value.json()
+                page.screenshot(path=output/f'{lang}-confirmed.png')
+                return receipt
 
             def reupload(label, raw):
                 item = page.locator('[data-source-upload-owner]').filter(has_text=label)
-                item.get_by_role('button', name='资料详情', exact=True).click()
                 with page.expect_file_chooser() as picker:
-                    item.get_by_role('button', name='替换', exact=True).click()
+                    item.get_by_role('button', name='更换文件', exact=True).click()
                 picker.value.set_files(dict(name='same.csv', mimeType='text/csv', buffer=raw))
-                with page.expect_response(lambda r: r.url.endswith('/uploads/' + MONTH)
-                                          and r.request.method == 'POST') as reply:
-                    item.get_by_role('button', name='确认替换', exact=True).click()
-                assert reply.value.status == 201, reply.value.text()
-                return reply.value.json()
+                item.get_by_text('本月已接收过这份账单。',exact=True).wait_for()
+                assert not item.get_by_role('button',name='确认替换',exact=True).count()
+                latest=client.get('/api/uploads/'+MONTH).json
+                row,=[c for c in latest['channels'] if c.get('account_id')==receipt['account_id']]
+                assert row['statement_summary']==receipt['statement_summary']
+                return row['file']['version']
 
             try:
-                open_format('DE commerzbank csv-giro' if en else 'NO sparebank1 default')
-                dialog.get_by_text('Preview only. Ambiguous account columns.' if en else '账号列有歧义，仅预览').wait_for()
-                assert not button('确认导入','Confirm import').count()
-                assert not dialog.get_by_role('combobox', name='Target account' if en else '目标账户').count()
                 if en:
                     receipt = submit('SG HSBC Credit Card', 'Synthetic card',
                                      b'04/08/2026,Shop,-100.00\n09/08/2026,Refund,20.00\n24/08/2026,Payment,60.00\n')
@@ -124,7 +107,7 @@ def exercise(root, ui, output):
                     raw = b'24/08/2026,Debit,-60.00,\n'
                     receipt = submit('SG HSBC Savings Account', '合成结算户', raw)
                     repeat = reupload('合成结算户', raw)
-                    assert repeat['unchanged'] and receipt['version'] == repeat['version']
+                    assert receipt['version'] == repeat
                 assert receipt['account_id'] in community_statements.stored(root)
                 page.reload(wait_until='networkidle', timeout=45000)
                 state = client.get('/api/uploads/' + MONTH).json

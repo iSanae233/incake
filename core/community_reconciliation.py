@@ -24,7 +24,7 @@ def _csv_owner(source, txn, month, bindings, product):
                 and meta.get("source_provider") == binding["provider"]
                 and meta.get("source_format_id") == binding["format_id"]
                 and binding.get("product", "deposit") == product
-                and binding["account"] == leg.account and binding["currency"] == leg.units.currency
+                and binding["account"] == leg.account and leg.units.currency in binding.get("currencies", [binding["currency"]])
                 and txn.date.strftime("%Y-%m") == month and meta.get("source_row"))
 
 

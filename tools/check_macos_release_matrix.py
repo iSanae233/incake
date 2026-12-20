@@ -105,7 +105,7 @@ def probe(resources, phase):
     launch(resources)
 
 
-def exercise(builds):
+def exercise(builds, *, fingerprints=None):
     with tempfile.TemporaryDirectory(prefix="incake-upgrade-") as tmp:
         work = Path(tmp).resolve()
         home, app = work / "home", work / "incake.app"
@@ -119,6 +119,8 @@ def exercise(builds):
                 app.rename(work / f"retired-{i}")
             subprocess.run(["/usr/bin/ditto", str(source), str(app)], check=True, timeout=180)
             resources = upgrade.verify_app(app, version)
+            if fingerprints is not None:
+                require(upgrade.app_fingerprint(app) == fingerprints[source], "revision copy changed")
             if not i:
                 upgrade.status(app, home, version, state="uninitialized")
                 upgrade.status(app, home, version, "--initialize")
@@ -145,8 +147,36 @@ def exercise(builds):
             if not i:
                 original = result
             require(result == original, "historical results changed")
+            if fingerprints is not None:
+                require(upgrade.app_fingerprint(app) == fingerprints[source], "revision changed on restart")
             print(json.dumps(dict(start=builds[0][0], version=version, data_sha256=baseline,
                                   **json.loads(session.stdout), **result)), flush=True)
+
+
+def revision_matrix(history, same_version, candidate, version, fingerprints):
+    ""
+    require(sys.platform == "darwin" and platform.machine() == "arm64", "Apple Silicon required")
+    from core.composition.app_updates import version_key
+    require(history and len(same_version) == 2 and version_key(version), "incomplete revision matrix")
+    paths = [*history, *same_version, candidate]
+    require(len(set(paths)) == len(paths) and set(paths) == set(fingerprints)
+            and len(set(fingerprints.values())) == len(paths), "repeated or missing revision")
+    builds = []
+    last = ()
+    for path in paths:
+        label = upgrade.app_version(path)
+        order = version_key(label)
+        if path in history:
+            require(order and last < order < version_key(version), "out-of-order version")
+            last = order
+        else:
+            require(label == version, "wrong revision label")
+        upgrade.verify_app(path, label)
+        require(upgrade.app_fingerprint(path) == fingerprints[path], "revision source changed")
+        builds.append((label, path))
+    exercise(builds, fingerprints=fingerprints)
+    for prior in builds[:-1]:
+        exercise([prior, builds[-1]], fingerprints=fingerprints)
 
 
 def matrix(paths):

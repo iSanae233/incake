@@ -123,7 +123,7 @@ def _adopted(root, month, source, *, index, legacy):
     return inputs.get(name) == file_snapshot(Path(root) / 'imports' / month / name)[1]
 
 
-def _bank_facts(root, month, source, movements, entries, *, queries):
+def _bank_facts(root, month, source, currency, movements, entries, *, queries):
     """Match the full set of posted movements, including duplicates and compensating pairs."""
     from core import community_statements, n26_binding, n26_reconciliation
     from core.contracts.errors import CloseError
@@ -136,6 +136,10 @@ def _bank_facts(root, month, source, movements, entries, *, queries):
             return None, False, str(exc)
         return Decimal(view['bank_closing']), n26_reconciliation.ready(view), n26_reconciliation.issue_reason(view)
     summary = source['statement_summary']
+    # A currency total describes activity, never a closing balance. A later
+    # single-currency statement can only certify the corresponding balance.
+    if summary.get('currency') != currency:
+        return None, False, None
     closing = Decimal(summary['closing']) if summary.get('closing') is not None else None
     if closing is None or not summary['complete']:
         return (-closing if closing is not None and source['product'] == CREDIT_CARD else closing), False, None
@@ -175,7 +179,8 @@ def _evaluate(record, month, source, opening, movements, previous, *, adopted, b
         issue = '请先核实并采用已上传的账单。'
     elif source['mode'] == 'automatic' and not adopted:
         issue = '请先采用账单，或选择本月手动核对。'
-    elif summary and known and summary.get('opening') is not None and sign * Decimal(summary['opening']) != initial:
+    elif (summary and known and summary.get('currency') == record['currency']
+          and summary.get('opening') is not None and sign * Decimal(summary['opening']) != initial):
         issue = '账单期初余额与账面不符，请先核对。'
     if not known:
         state = 'opening_missing'
@@ -212,8 +217,18 @@ def _evaluate(record, month, source, opening, movements, previous, *, adopted, b
     return data, basis
 
 
+def _balances(records):
+    """One monthly source per owner, one independent obligation per declared unit."""
+    for record in records:
+        if 'currencies' not in record:
+            yield record
+            continue
+        for currency in record['currencies']:
+            yield dict(record, currency=currency, opening_balance=record['opening_balances'][currency])
+
+
 def _view(root, month, doc, queries):
-    rows = [r for r in managed_accounts.records(root) if statement_recovery.in_period(r, month)]
+    records = [r for r in managed_accounts.records(root) if statement_recovery.in_period(r, month)]
     response = dict(month=month, accounts=[], manual_only=False, complete=True, blockers=[])
     pending = pending_targets(root, month, queries=queries)
     if pending:
@@ -222,13 +237,19 @@ def _view(root, month, doc, queries):
                      detail=f'{first} 批量补记尚未全部保存，请重新选择原文件并核实剩余记录。')
         response.update(manual_csv_pending=issue, complete=False)
         response['blockers'].append(issue)
-    if not rows:
+    if not records:
         return response, {}
     if queries.observes_apply_status(root):
         issue = dict(code='apply_recovery_required', detail='请先恢复上次入账。')
         return {**response, 'complete': False, 'blockers': [issue]}, {}
     sources = statement_recovery.month_sources(root, month, queries=queries)
-    by_id = {(row['account_id'], row['currency']): row for row in sources}
+    by_id = {source['account_id']: source for source in sources}
+    for record in records:
+        source = by_id.get(record['account_id'])
+        if (not source or len(by_id) != len(sources) or source['account'] != record['account']
+                or source['currency'] != record['currency'] or source.get('currencies') != record.get('currencies')):
+            raise WalletError('无法核实本月账户归属，请检查账户。', 'account_id', 409)
+    rows = list(_balances(records))
     frozen = bool(impacted_closed(root, [month], has_issued=queries.month_reads.has_issued,
                                  list_months=queries.month_reads.known_months))
     st = Path(root).stat()
@@ -239,18 +260,21 @@ def _view(root, month, doc, queries):
         if index is None:
             legacy = queries.source_reads.legacy_recognition(root, month)
     bases = {}
+    adopted_by_id = {owner: _adopted(root, month, source, index=index, legacy=legacy)
+                     for owner, source in by_id.items()}
     with localcontext() as ctx:
         ctx.prec = 48
         entries = queries.load(root).entries
         opening, movements = _ledger_amounts(entries, rows, month)
         for row in rows:
             key = row['account_id'] + ':' + row['currency']
-            source = by_id.get((row['account_id'], row['currency']))
-            if not source or key in bases or source['account'] != row['account']:
+            source = by_id[row['account_id']]
+            if key in bases:
                 raise WalletError('无法核实本月账户归属，请检查账户。', 'account_id', 409)
-            adopted = _adopted(root, month, source, index=index, legacy=legacy)
+            adopted = adopted_by_id[row['account_id']]
             txns = movements[row['account'], row['currency']]
-            bank = _bank_facts(root, month, source, txns, entries, queries=queries) if adopted else (None, False, None)
+            bank = (_bank_facts(root, month, source, row['currency'], txns, entries, queries=queries)
+                    if adopted else (None, False, None))
             saved = doc['accounts'].get(key)
             if saved and saved['subject'] != _scope_key(row['account'], row['currency']):
                 raise WalletError('核对记录不属于当前账户，请恢复本账本的记录。', 'account_id', 409)
@@ -302,7 +326,7 @@ def confirm(root, month, body, *, queries):
         if body['activity'] not in row['allowed_activities']:
             raise WalletError('请核对交易笔数，零笔时请选择无交易。', 'activity')
         record, = (r for r in managed_accounts.records(root) if r['account_id'] == row['account_id'])
-        saved = dict(basis=bases[key], subject=_scope_key(record['account'], record['currency']),
+        saved = dict(basis=bases[key], subject=_scope_key(record['account'], row['currency']),
                      request=digest(body), actual_balance=body['actual_balance'],
                      activity=body['activity'], confirmed_at=stamp())
         saved['proof'] = digest([month, key, saved])

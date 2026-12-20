@@ -165,7 +165,7 @@ export function InstanceFields({ cat, st, accountNames, onSaved, anchorReady = t
                  tabIndex={anchor ? -1 : undefined}
                  id={anchor ? `field-${target}` : undefined}
                  className="flex min-w-0 flex-col gap-3 rounded-input outline-none focus-visible:ring-3 focus-visible:ring-bright">
-              <h3 className="m-0 text-sm font-bold [overflow-wrap:anywhere]">{accountId ? uiText('账单资料', 'Statement settings') : a.display_name || a.label}</h3>
+              {!accountId && <h3 className="m-0 text-sm font-bold [overflow-wrap:anywhere]">{a.display_name || a.label}</h3>}
               <div className="grid min-w-0 max-w-xl grid-cols-1 gap-3 sm:grid-cols-2">
               {(c!.needs ?? []).map((n) => {
 
@@ -214,7 +214,7 @@ export function InstanceFields({ cat, st, accountNames, onSaved, anchorReady = t
                 )
               })}
               </div>
-              {fieldNotes.length > 0 && <DisclosureRow compact title={uiText("填写说明", "Instructions")}>
+              {fieldNotes.length > 0 && (!accountId || open || error?.row === k) && <DisclosureRow compact title={uiText("填写说明", "Instructions")}>
                 <dl className="mt-2 mb-0 grid gap-x-4 gap-y-1 whitespace-pre-wrap text-min text-ink-3 sm:grid-cols-[auto_1fr]">
                   {fieldNotes.map(field => <div key={field.key} className="contents">
                     <dt className="font-bold">{fieldLabel(field)}</dt><dd className="m-0">{field.hint}</dd>
