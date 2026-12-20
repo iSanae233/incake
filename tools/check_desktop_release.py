@@ -65,6 +65,12 @@ def unpack_pair(archive, version, work):
     return work / "LedgerMCP"
 
 
+def check_native_extensions(sdk):
+    for binary in sdk.rglob("*.so"):
+        subprocess.run(["/usr/bin/lipo", binary, "-verify_arch", "arm64"], check=True, timeout=30)
+        subprocess.run(["/usr/bin/codesign", "--verify", "--strict", binary], check=True, timeout=30)
+
+
 def check_pair(app, version, archive):
     res = verify_app(app, version)
     initial = digest(archive)
@@ -91,9 +97,7 @@ def check_pair(app, version, archive):
                 "MCP is using a different desktop or SDK")
         require(not (home/"Library/Application Support/incake").exists(), "MCP setup created desktop data")
         sdk = folder/"releases"/version/"sdk"
-        for binary in sdk.rglob("*.so"):
-            subprocess.run(["/usr/bin/lipo","-verify_arch","arm64",binary], check=True,timeout=30)
-            subprocess.run(["/usr/bin/codesign","--verify","--strict",binary], check=True,timeout=30)
+        check_native_extensions(sdk)
         result = asyncio.run(verify(app,sdk,entry))
         require(result["ok"] and result["app_version"] == version and len(result["entry_checks"]) == 3,
                 "MCP stdio checks missing")
