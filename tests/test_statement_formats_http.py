@@ -131,3 +131,16 @@ def test_changed_file_and_stale_revision_do_not_link(tmp_path,bank):
     post(c,'refresh')
     link(c,account,item,FIRST,token=preview['preview_token'],status=409)
     assert not community_statements.stored(tmp_path)
+
+
+def test_native_lists_skip_optional_csv_discovery(monkeypatch):
+    from core.adapters import community_catalog
+    from core.application import channel_catalogue as channels
+
+    def unexpected():
+        pytest.fail('native lists should not query CSV providers')
+
+    monkeypatch.setattr(community_catalog, 'providers', unexpected)
+    assert channels.enrichment_channels()
+    assert channels.api_channels()
+    assert channels.supported_channels()

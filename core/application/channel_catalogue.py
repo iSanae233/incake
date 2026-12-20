@@ -22,13 +22,13 @@ def owner_of(name):
 
 
 def enrichment_channels():
-    document = read_channel_definitions()
+    document = _read_channel_file()
     return [row for row in document.get("channels") or [] if is_enrichment(row)]
 
 
 def api_channels():
     """Return the bundled metadata for credential-backed sources."""
-    document = read_channel_definitions()
+    document = _read_channel_file()
     return [row for row in document.get("channels") or [] if row.get("kind") == "api"]
 
 
@@ -49,4 +49,4 @@ def supported_channels():
          "instance_mode": instance_mode(c),
          "enriches": c.get("enriches"),
          "multi": is_multi(c)}
-        for c in read_channel_definitions().get("channels") or [] if not c.get("bind_existing")]
+        for c in _read_channel_file().get("channels") or [] if not c.get("bind_existing")]
