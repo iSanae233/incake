@@ -1,6 +1,6 @@
 """Resolve all published Mac builds, verify exact ZIPs and test before approving a candidate."""
 import argparse
-from hashlib import sha256
+from hashlib import file_digest
 import json
 import os
 from pathlib import Path
@@ -8,7 +8,7 @@ import re
 import subprocess
 import sys
 from urllib.request import Request, build_opener, urlopen
-from zipfile import ZipFile
+from zipfile import BadZipFile, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
@@ -70,7 +70,7 @@ def history(candidate, source=None):
 
 def digest(path):
     with path.open("rb") as file:
-        return sha256(file.read()).hexdigest()
+        return file_digest(file, "sha256").hexdigest()
 
 
 def unpack(path, target, version):
@@ -126,12 +126,45 @@ def check(candidate, work, package, native):
     require(digest(companion) == initial_mcp, "MCP ZIP changed during checks")
     report = dict(version=candidate, sha256=initial, mcp=pair_report, history=catalog, native=native,
                   checks=["sequential", "direct", "restart", "rollback"])
+    if native:
+        dmg = package.with_suffix(".dmg")
+        subprocess.run(["/bin/bash", ROOT / "packaging/build_macos_dmg.sh", target, dmg, work], check=True)
+        report["dmg"] = {"name": dmg.name, "sha256": digest(dmg)}
     (work / ("verified.json" if native else "partial.json")).write_text(json.dumps(report, indent=2))
+
+
+def checksum_assets(version, assets):
+    """Allow only the expected delivery files before uploading the whole directory."""
+    base = f"incake-{version}"
+    app = f"{base}-macos-arm64.zip"
+    dmg = f"{base}-macos-arm64.dmg"
+    mcp = f"{base}-mcp-macos-arm64.zip"
+    source = f"{base}-source.zip"
+    names = [app, dmg, mcp, source, "SOURCE_COMMIT", "verified.json"]
+    files = {path.name: path for path in assets.iterdir()}
+    require(files.keys() == set(names) and all(
+        not p.is_symlink() and p.is_file() for p in files.values()), "unexpected release inventory")
+    commit = files["SOURCE_COMMIT"].read_bytes().removesuffix(b"\n")
+    require(re.fullmatch(rb"[0-9a-f]{40}", commit), "invalid source commit")
+    try:
+        with ZipFile(files[source]) as archive:
+            require(archive.comment == commit, "wrong source commit")
+    except BadZipFile as exc:
+        raise RuntimeError("invalid source ZIP") from exc
+    record = json.loads(files["verified.json"].read_bytes())
+    require(record["version"] == version and record["native"] is True, "wrong release receipt")
+    hashes = {name: digest(files[name]) for name in names}
+    require(record["sha256"] == hashes[app], "untested archive")
+    require(record["mcp"]["sha256"] == hashes[mcp], "untested MCP archive")
+    require(record["dmg"] == {"name": dmg, "sha256": hashes[dmg]}, "untested disk image")
+    with (assets / "SHA256SUMS").open("x", encoding="utf-8") as output:
+        for name, checksum in hashes.items():
+            output.write(f"{checksum}  {name}\n")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("prepare", "check", "headless"))
+    parser.add_argument("mode", choices=("prepare", "check", "headless", "checksums"))
     parser.add_argument("version")
     parser.add_argument("work", type=Path)
     parser.add_argument("--cache", type=Path)
@@ -140,6 +173,8 @@ if __name__ == "__main__":
     work = args.work.resolve()
     if args.mode == "prepare":
         prepare(args.version, work, args.cache)
+    elif args.mode == "checksums":
+        checksum_assets(args.version, work)
     else:
         require(args.package is not None, "missing candidate ZIP")
         check(args.version, work, args.package.resolve(), args.mode == "check")

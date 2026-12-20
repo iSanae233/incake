@@ -1,5 +1,7 @@
 """Check the release harness using only synthetic data and launcher replies."""
 import json
+import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 import pytest
@@ -48,3 +50,28 @@ def test_reject_non_fixture_replay(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
     with pytest.raises(RuntimeError, match="fixture"):
         upgrade.replay(Path("incake.app/Contents/Resources"))
+
+
+@pytest.mark.parametrize("change", ["none", "mode", "link", "contents"])
+def test_packaged_bundle_matches_original(tmp_path, change):
+    original = tmp_path.resolve() / "incake Development.app"
+    packaged = tmp_path.resolve() / "mounted.app"
+    for app in (original, packaged):
+        app.mkdir()
+        for name in ("launcher", "copy"):
+            (app / name).write_bytes(b"same bytes")
+            (app / name).chmod(0o755)
+        (app / "current").symlink_to("launcher")
+    if change == "mode":
+        (packaged / "launcher").chmod(0o644)
+    elif change == "link":
+        (packaged / "current").unlink()
+        (packaged / "current").symlink_to("copy")
+    elif change == "contents":
+        (packaged / "launcher").write_bytes(b"changed")
+    result = subprocess.run([sys.executable, "-ISB", upgrade.__file__, "--compare-bundles", original, packaged],
+                            capture_output=True, text=True)
+    if change == "none":
+        assert result.returncode == 0, result.stderr
+    else:
+        assert result.returncode != 0 and "packaged app differs" in result.stderr

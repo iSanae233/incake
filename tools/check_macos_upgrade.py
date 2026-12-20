@@ -202,8 +202,13 @@ def _roundtrip(previous, candidate, previous_version, candidate_version, fingerp
 
 
 if __name__ == "__main__":
-    require(len(sys.argv) == 3, "expected two application paths")
-    if sys.argv[1] == "--replay":
+    if sys.argv[1:2] == ["--compare-bundles"]:
+        require(len(sys.argv) == 4, "expected two application paths")
+        original, packaged = (Path(arg).absolute() for arg in sys.argv[2:])
+        require(app_fingerprint(original) == app_fingerprint(packaged), "packaged app differs from original")
+    elif len(sys.argv) != 3:
+        raise SystemExit("expected two application paths")
+    elif sys.argv[1] == "--replay":
         replay(Path(sys.argv[2]))
     else:
         exercise(*(Path(arg).resolve() for arg in sys.argv[1:]))

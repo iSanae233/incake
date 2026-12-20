@@ -25,7 +25,7 @@ hdiutil verify "$image"
 diskutil image attach --readOnly --nobrowse --mountPoint "$mountpoint" "$image"
 trap 'diskutil eject "$mountpoint"' EXIT
 codesign --verify --strict --deep "$mountpoint/$name.app"
-diff -qr "$app" "$mountpoint/$name.app"
+python3.12 -ISB "$(dirname "$0")/../tools/check_macos_upgrade.py" --compare-bundles "$app" "$mountpoint/$name.app"
 test "$(readlink "$mountpoint/Applications")" = /Applications
 diskutil eject "$mountpoint"
 trap - EXIT

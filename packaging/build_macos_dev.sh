@@ -62,7 +62,7 @@ if [[ $format != dmg ]]; then
     ditto -x -k "$base.zip" "$work/unpacked"
     unpacked="$work/unpacked/$name.app"
     codesign --verify --strict --deep "$unpacked"
-    diff -qr "$app" "$unpacked"
+    "$py" -ISB "$work/src/tools/check_macos_upgrade.py" --compare-bundles "$app" "$unpacked"
     packages+=("$base.zip")
 fi
 if [[ $format != zip ]]; then

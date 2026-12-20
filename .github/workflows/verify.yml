@@ -210,7 +210,8 @@ jobs:
           runtime=$(INCAKE_RELEASES_TOKEN="$catalog_token" python3 -ISB tools/macos_release_gate.py prepare "$version" "$gate")
           out="$RUNNER_TEMP/build"
           assets="$RUNNER_TEMP/assets"
-          mkdir -p "$out" "$assets"
+          mkdir -p "$out"
+          mkdir "$assets"
           "$runtime/bin/python3.12" -IB packaging/mac_release.py build "$runtime" "$out/incake.app" "$version" --release
           git archive --format=zip --prefix="incake-$version/" "$GITHUB_SHA" -o "$assets/incake-$version-source.zip"
           package="$assets/incake-$version-macos-arm64.zip"
@@ -224,7 +225,7 @@ jobs:
           cp "$gate/verified.json" "$assets/verified.json"
           app="$gate/candidate/incake.app"
           codesign --verify --strict --deep "$app"
-          diff -qr "$out/incake.app" "$app"
+          python3 -ISB tools/check_macos_upgrade.py --compare-bundles "$out/incake.app" "$app"
           broker="$app/Contents/Helpers/CSVBroker.app/Contents"
           reader="$broker/XPCServices/io.github.leslieeeth.incake.CSVBroker.Reader.xpc/Contents"
           for binary in "$broker/MacOS/CSVBroker" "$reader/MacOS/Reader" "$app/Contents/Resources/runtime/bin/python3.12"; do
@@ -240,16 +241,7 @@ jobs:
           codesign --verify --strict --deep "$app"
           cd "$RUNNER_TEMP/assets"
           echo "$GITHUB_SHA" > SOURCE_COMMIT
-          python3 -ISB - "$package" <<'PYVERIFY'
-          import hashlib, json, pathlib, sys
-          record = json.loads(pathlib.Path("verified.json").read_bytes())
-          if not record["native"] or record["sha256"] != hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest():
-              raise SystemExit("untested archive")
-          companion = pathlib.Path("incake-" + record["version"] + "-mcp-macos-arm64.zip")
-          if record["mcp"]["sha256"] != hashlib.sha256(companion.read_bytes()).hexdigest():
-              raise SystemExit("untested MCP archive")
-          PYVERIFY
-          shasum -a 256 -- *.zip SOURCE_COMMIT verified.json > SHA256SUMS
+          python3 -ISB "$GITHUB_WORKSPACE/tools/macos_release_gate.py" checksums "$version" "$PWD"
           shasum -a 256 -c SHA256SUMS
           cat SHA256SUMS
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
