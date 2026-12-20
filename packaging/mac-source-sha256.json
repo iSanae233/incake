@@ -1,7 +1,7 @@
 {
   ".gitattributes": "74ce83d3b80d4b89708cc379d50ea9e9e4cf2b1754aede22feb1f38d209981da",
-  ".github/workflows/build-macos.yml": "c4b925add8c1e9c05b6b30c4e35605d504ab10d1664812b4857e95c865454ee9",
-  ".github/workflows/verify.yml": "9d72611b1fd1d8c77a1b2b6c81c74f1822914bc754451521bfdadb6cdfa96321",
+  ".github/workflows/build-macos.yml": "afa01dfe3d96398ebca2c8992f85c8bf752dcf8bc554b5e6c30a1e0b685dbc15",
+  ".github/workflows/verify.yml": "16f61eef613ce21a63edc4048e0a99c7f0f49713b90a06098c189fa03ad43b0a",
   ".gitignore": "5e9d72a3751aef5c011e6e6069db6a6ece04f7bb2398684c6a7260ab2e490c7e",
   "BRANDING.md": "1ecc33816605fb82f40bf3281fe76b2bf7a45b7c6228009dd1c9bfbd967fd79e",
   "LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
