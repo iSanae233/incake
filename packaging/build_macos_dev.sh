@@ -1,0 +1,62 @@
+#!/bin/bash
+# Build only committed sources, without using a previous incake runtime.
+set -euo pipefail
+
+: "${VERSION:?Set VERSION without a v prefix}"
+if [[ ! $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[1-9][0-9]*(\.[0-9]+)?)?$ ]]; then
+    echo "Expected X.Y.Z, X.Y.Z-beta.N or X.Y.Z-beta.N.M" >&2
+    exit 1
+fi
+[[ $(uname -s) == Darwin && $(uname -m) == arm64 ]] || {
+    echo "An Apple Silicon Mac is required" >&2
+    exit 1
+}
+
+cd "$(git rev-parse --show-toplevel)"
+work=$(mktemp -d)
+work=$(cd "$work" && pwd -P)
+echo "Build directory: $work"
+assets="$work/artifacts"
+mkdir "$work/src" "$assets"
+commit=$(git rev-parse HEAD)
+git archive "$commit" | tar -xf - -C "$work/src"
+cd "$work/src"
+
+ARCHIVE="$work/python.tar.gz"
+curl --fail --location --retry 3 --silent --show-error -o "$ARCHIVE" \
+    'https://github.com/astral-sh/python-build-standalone/releases/download/20261026/cpython-3.12.16%2B20261026-aarch64-apple-darwin-install_only_stripped.tar.gz'
+mkdir "$work/python"
+echo "353d5f1b4fd2715e7053f12f068435d5bbad16b91e057006b5d01e0925709a7e  $ARCHIVE" | shasum -a 256 -c -
+tar -xf "$ARCHIVE" --strip-components 1 -C "$work/python"
+(cd web && npm ci --ignore-scripts && npm run build)
+rustup toolchain install 1.90.0 --no-self-update --profile minimal --target wasm32-unknown-unknown
+RUSTUP_TOOLCHAIN=1.90.0 python3.12 -ISB packaging/csv_wasm/build.py
+uv venv --python 3.12 "$work/env"
+py="$work/env/bin/python"
+uv pip install --python "$py" --only-binary :all: PyYAML==6.0.3
+uv build --python "$py" --wheel --out-dir "$work/wheel" vendor/china_bean_importers
+uv pip install --python "$py" --link-mode copy --target "$work/site" --only-binary :all: --no-binary proxy-tools --python-platform aarch64-apple-darwin --python-version 3.12 -r packaging/runtime.txt "$work/wheel/"*.whl
+"$py" -IB packaging/mac_release.py stage "$work/site" "$work/selected"
+"$py" -B packaging/_macos_runtime.py --python-prefix "$work/python" --site-packages "$work/selected" --output "$work/runtime" --check-native
+"$py" -IB tools/check_distribution_deps.py --root . --site-packages "$work/runtime/lib/python3.12/site-packages"
+"$py" -B packaging/mac_release.py build "$work/runtime" "$work/incake.app" "$VERSION"
+
+cd "$assets"
+package="incake-$VERSION-dev-macos-arm64.zip"
+ditto -c -k --keepParent --norsrc "$work/incake.app" "$package"
+ditto -x -k "$package" "$work/unpacked"
+app="$work/unpacked/incake.app"
+codesign --verify --strict --deep "$app"
+diff -qr "$work/incake.app" "$app"
+broker="$app/Contents/Helpers/CSVBroker.app/Contents"
+reader="$broker/XPCServices/io.github.leslieeeth.incake.CSVBroker.Reader.xpc/Contents"
+for binary in "$broker/MacOS/CSVBroker" "$reader/MacOS/Reader" "$app/Contents/Resources/runtime/bin/python3.12"; do
+    lipo -verify_arch arm64 "$binary"
+done
+printf '%s\n' "$commit" > SOURCE_COMMIT
+shasum -a 256 "$package" SOURCE_COMMIT > SHA256SUMS
+shasum -a 256 -c SHA256SUMS
+echo "Development artifacts: $assets"
+if [[ -n ${GITHUB_OUTPUT:-} ]]; then
+    echo "artifacts=$assets" >> "$GITHUB_OUTPUT"
+fi

@@ -1,5 +1,6 @@
 {
   ".gitattributes": "74ce83d3b80d4b89708cc379d50ea9e9e4cf2b1754aede22feb1f38d209981da",
+  ".github/workflows/build-macos.yml": "b50ed15015375fc35857285291e709207b1a4e8d16a7c44b0e9a541174c13ab7",
   ".github/workflows/verify.yml": "178bb059ded32d7c3873d1d97e9a09792260fe4be844ca0b650685f37be40abb",
   ".gitignore": "5e9d72a3751aef5c011e6e6069db6a6ece04f7bb2398684c6a7260ab2e490c7e",
   "BRANDING.md": "1ecc33816605fb82f40bf3281fe76b2bf7a45b7c6228009dd1c9bfbd967fd79e",
@@ -542,7 +543,7 @@
   "core/workflow_rules.py": "33d97293bd6d556c67e9012ae39a609844cf7ac534ab615853b9eb82be092ee5",
   "core/workspaces.py": "cc7dc2ca832cd8e267b81b535c6215030b2140a5c8c34f00258548ccd6bd2381",
   "docs/README.en.md": "460a613595d78014bd32b0154327b41960c0d430e99672500a471102f84e46cd",
-  "docs/build.md": "aaa1b60125e00a6b7595e843e1c1c3a0dc5ba4a780e5d8cb3c3a44c43313e2ca",
+  "docs/build.md": "62fe5a4ac8e16ed50b9b635726dec7f9cb94656f5dd00c7fc02cd8225d26b349",
   "docs/install.md": "b86a4a4d6b4304111a76ea903275382274d2f3ec3b9d397edb601f62e38ac5f1",
   "docs/interfaces/local-mcp.md": "5a68e4b4a99596f01fcad055b2e349be56ad9fbc2eaa8bcf1dc6fe446714dafa",
   "docs/release-pair.md": "252ea7eca83c05f313a4a905d519a816c9bb5b6c8729a1ac4af5eb1522361e2a",
@@ -656,6 +657,7 @@
   "packaging/_macos_runtime.py": "ed9b51ac325e0631d86c7a73bd1177984634901b531e149e5ce6a7d64f15ff12",
   "packaging/build_local_mcp.py": "963a1332673524e70014998c59b166fff75c55949ccbb65ab21e373241c087e7",
   "packaging/build_macos.py": "365ffd257eb6487d1ba0b54d13d65b4465a0ca324f0727166d75e4f5409d8d78",
+  "packaging/build_macos_dev.sh": "b1e7029fba0f14f57ec49e3f37e020567e446b51ed6bdf9a8c725dadc07e26a0",
   "packaging/build_portable.py": "0bd9244a91b7d6b38ade9644bfe5ec15d1fa289163435a54c4354c462707c272",
   "packaging/csv_wasm/Cargo.lock": "8454e981a5401302fbb1dfa0a41e3de6500be288c0e21e72882dbba8fa5fd540",
   "packaging/csv_wasm/Cargo.toml": "663ad7e8a983a00e3f26fd3fbc5a613456bb7496716d0fc2cd03b5ba51b7a9e6",

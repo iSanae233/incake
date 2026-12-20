@@ -1,0 +1,36 @@
+name: Build Apple Silicon development app
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Development version without v
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        with:
+          node-version: '24.18.1'
+      - run: python3.12 -m pip install --only-binary=uv uv==0.14.0
+      - name: Build and verify the development ZIP
+        id: package
+        env:
+          VERSION: ${{ inputs.version }}
+        run: bash packaging/build_macos_dev.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: incake-dev-arm64-${{ github.sha }}
+          path: ${{ steps.package.outputs.artifacts }}
+          if-no-files-found: error
+          retention-days: 7
