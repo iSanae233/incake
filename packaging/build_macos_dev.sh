@@ -58,7 +58,7 @@ verify_app() {
 broker="$app/Contents/Helpers/CSVBroker.app/Contents"
 reader="$broker/XPCServices/io.github.leslieeeth.incake.CSVBroker.Reader.xpc/Contents"
 for binary in "$broker/MacOS/CSVBroker" "$reader/MacOS/Reader" "$app/Contents/Resources/runtime/bin/python3.12"; do
-    lipo -verify_arch arm64 "$binary"
+    lipo "$binary" -verify_arch arm64
 done
 packages=()
 if [[ $format != dmg ]]; then
