@@ -13,9 +13,9 @@ VERSION=0.1.0-beta.4.2 FORMAT=both bash packaging/build_macos_dev.sh
 ~~~
 
 Choose `FORMAT=zip` (local default), `FORMAT=dmg` or `FORMAT=both`.
-The ZIP contains `incake.app`. To avoid replacing a release build, open the
-DMG and drag `incake Development.app` to the Applications shortcut instead.
-Both formats use the same signed application.
+Both formats contain the same signed `incake Development.app`, so you can
+install it alongside the release build. Extract the ZIP or open the DMG,
+then drag `incake Development.app` to Applications.
 
 The script exports Git HEAD to a temporary directory, so commit any changes
 you want to test first. It downloads and verifies the standalone Python

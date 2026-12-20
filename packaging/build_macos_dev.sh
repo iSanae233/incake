@@ -44,11 +44,12 @@ uv pip install --python "$py" --link-mode copy --target "$work/site" --only-bina
 "$py" -IB packaging/mac_release.py stage "$work/site" "$work/selected"
 "$py" -B packaging/_macos_runtime.py --python-prefix "$work/python" --site-packages "$work/selected" --output "$work/runtime" --check-native
 "$py" -IB tools/check_distribution_deps.py --root . --site-packages "$work/runtime/lib/python3.12/site-packages"
-"$py" -B packaging/mac_release.py build "$work/runtime" "$work/incake.app" "$VERSION"
+name="incake Development"
+app="$work/$name.app"
+"$py" -B packaging/mac_release.py build "$work/runtime" "$app" "$VERSION"
 
 cd "$assets"
 base="incake-$VERSION-dev-macos-arm64"
-app="$work/incake.app"
 verify_app() {
     codesign --verify --strict --deep "$1"
     diff -qr "$app" "$1"
@@ -63,11 +64,10 @@ packages=()
 if [[ $format != dmg ]]; then
     ditto -c -k --keepParent --norsrc "$app" "$base.zip"
     ditto -x -k "$base.zip" "$work/unpacked"
-    verify_app "$work/unpacked/incake.app"
+    verify_app "$work/unpacked/$name.app"
     packages+=("$base.zip")
 fi
 if [[ $format != zip ]]; then
-    name="incake Development"
     mkdir "$work/image"
     ditto "$app" "$work/image/$name.app"
     ln -s /Applications "$work/image/Applications"
