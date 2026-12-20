@@ -7,6 +7,11 @@ if [[ ! $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[1-9][0-9]*(\.[0-9]+)?)?$ ]];
     echo "Expected X.Y.Z, X.Y.Z-beta.N or X.Y.Z-beta.N.M" >&2
     exit 1
 fi
+format=${FORMAT-zip}
+case "$format" in
+    zip|dmg|both) ;;
+    *) echo "Expected FORMAT=zip, dmg or both" >&2; exit 1 ;;
+esac
 [[ $(uname -s) == Darwin && $(uname -m) == arm64 ]] || {
     echo "An Apple Silicon Mac is required" >&2
     exit 1
@@ -42,19 +47,43 @@ uv pip install --python "$py" --link-mode copy --target "$work/site" --only-bina
 "$py" -B packaging/mac_release.py build "$work/runtime" "$work/incake.app" "$VERSION"
 
 cd "$assets"
-package="incake-$VERSION-dev-macos-arm64.zip"
-ditto -c -k --keepParent --norsrc "$work/incake.app" "$package"
-ditto -x -k "$package" "$work/unpacked"
-app="$work/unpacked/incake.app"
-codesign --verify --strict --deep "$app"
-diff -qr "$work/incake.app" "$app"
+base="incake-$VERSION-dev-macos-arm64"
+app="$work/incake.app"
+verify_app() {
+    codesign --verify --strict --deep "$1"
+    diff -qr "$app" "$1"
+}
+
 broker="$app/Contents/Helpers/CSVBroker.app/Contents"
 reader="$broker/XPCServices/io.github.leslieeeth.incake.CSVBroker.Reader.xpc/Contents"
 for binary in "$broker/MacOS/CSVBroker" "$reader/MacOS/Reader" "$app/Contents/Resources/runtime/bin/python3.12"; do
     lipo -verify_arch arm64 "$binary"
 done
+packages=()
+if [[ $format != dmg ]]; then
+    ditto -c -k --keepParent --norsrc "$app" "$base.zip"
+    ditto -x -k "$base.zip" "$work/unpacked"
+    verify_app "$work/unpacked/incake.app"
+    packages+=("$base.zip")
+fi
+if [[ $format != zip ]]; then
+    name="incake Development"
+    mkdir "$work/image"
+    ditto "$app" "$work/image/$name.app"
+    ln -s /Applications "$work/image/Applications"
+    hdiutil create -srcfolder "$work/image" -volname "$name" -format UDZO "$base.dmg"
+    hdiutil verify "$base.dmg"
+    mountpoint="$work/mounted"
+    hdiutil attach -readonly -nobrowse -mountpoint "$mountpoint" "$base.dmg"
+    trap 'hdiutil detach "$mountpoint"' EXIT
+    verify_app "$mountpoint/$name.app"
+    test "$(readlink "$mountpoint/Applications")" = /Applications
+    hdiutil detach "$mountpoint"
+    trap - EXIT
+    packages+=("$base.dmg")
+fi
 printf '%s\n' "$commit" > SOURCE_COMMIT
-shasum -a 256 "$package" SOURCE_COMMIT > SHA256SUMS
+shasum -a 256 "${packages[@]}" SOURCE_COMMIT > SHA256SUMS
 shasum -a 256 -c SHA256SUMS
 echo "Development artifacts: $assets"
 if [[ -n ${GITHUB_OUTPUT:-} ]]; then

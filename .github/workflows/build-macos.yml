@@ -6,6 +6,12 @@ on:
         description: Development version without v
         required: true
         type: string
+      format:
+        description: Development package format
+        required: true
+        type: choice
+        default: both
+        options: [zip, dmg, both]
 permissions:
   contents: read
 jobs:
@@ -23,9 +29,10 @@ jobs:
         with:
           node-version: '24.18.1'
       - run: python3.12 -m pip install --only-binary=uv uv==0.14.0
-      - name: Build and verify the development ZIP
+      - name: Build and verify development packages
         id: package
         env:
+          FORMAT: ${{ inputs.format }}
           VERSION: ${{ inputs.version }}
         run: bash packaging/build_macos_dev.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
