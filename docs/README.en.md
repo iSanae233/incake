@@ -4,9 +4,9 @@
 
 incake is an open-source personal finance app that runs on your Mac. Reconcile each account in its own currency, see your net worth in one currency and separate spending from investment returns and exchange rate changes.
 
-[**Download for Mac**](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-r1-macos-arm64.zip)　[Installation](install.md#english)　[Import and preview](#imports)　[User guide](https://guide.incake.app/en)　[中文](../README.md)
+[**Download for Mac**](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-r1-macos-arm64.zip)　[Installation](install.md#english)　[Quick start](#quick-start)　[Supported statements](#imports)　[中文](../README.md)
 
-Beta 4.2 requires Apple Silicon. This build has an ad hoc signature and has not been notarized by Apple.
+Beta 4.2 r1 requires an Apple Silicon Mac. Check the [SHA-256 digest](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-r1-SHA256SUMS) before installing. The app is ad hoc signed and has not been notarized by Apple.
 
 ![July overview in the demo ledger showing book net worth, daily valuations and cash activity](screenshots/overview-en.png)
 
@@ -23,49 +23,44 @@ For example, transferring $3,800 to your brokerage account reduces your bank bal
 
 </details>
 
+## Quick start
+
+On the **Create a ledger** screen, choose **Try the demo ledger** and open **July 2026** to explore the figures above.
+
+For your own ledger, choose CNY, HKD, USD or EUR as the functional currency. This choice is fixed when you confirm setup. Reconcile balances in their original currencies and view totals in the functional currency. You can leave the account list empty during setup.
+
+1. **Import your first statement.** In **Accounts → Add account**, search for your bank and choose the matching region and account type. Click **Choose first statement** or drop the file into the window. Check the account name, month, currencies and transaction signs, then click **Add account and import**.
+2. **Review and post.** Go to **Month-end close → Review and post**. Check transfers, refunds, possible duplicates and closing balances before posting. Close the month to issue the balance sheet, income statement, cash flow statement, statement of changes in equity and notes. In **Reports**, trace amounts to journal entries or export to Excel.
+3. **Import the next statement.** In **Month-end close → Statements and sources**, select the month. Drop the file on the account row or click **Choose file**. incake uses the format saved for that account.
+
+[First statements and currencies](statements.md#english)　[User guide](https://guide.incake.app/en)
+
 <a id="imports"></a>
 
 ## Which statements can I import?
 
-**Import 178 community CSV layouts after review**, including HSBC Singapore, Chase and N26 Germany. Dedicated readers also accept specific PDF statements such as HSBC One from Hong Kong.
-
-### Import, review and post
-
-Select a file or online source for each account under **Month-end close → Statements and sources**.
-
-| Source | File or connection |
+| Account or source | File or connection |
 | --- | --- |
+| HSBC Singapore, Chase, N26 Germany and others | [Find your bank among 178 community CSV layouts](https://github.com/leslieeeth/incake-connectors#directory). These layouts work offline |
 | Bank of China | Debit card transaction PDF requested through mobile banking |
 | HSBC Hong Kong | HSBC One monthly PDF |
 | ZA Bank | Consolidated monthly PDF for a bank account or the separate investment account monthly PDF |
-| N26 | Italian-language EUR monthly PDF for a linked main account |
+| N26 | Italian-language EUR monthly PDF for the main account |
 | Alipay, WeChat Pay, AlipayHK | Alipay transaction CSV, WeChat Pay XLSX or AlipayHK Transaction Record Certificate PDF |
-| Wise | English statement CSV or the original Wise multi-currency ZIP. Keep the original filenames. You can also connect your account to sync activity |
+| Wise | English statement CSV or original multi-currency ZIP. Keep the filenames intact. You can also sync a connected account. Transaction history CSVs supply funding details |
 | Interactive Brokers (IBKR), Kraken | Connect via IBKR Flex or Kraken to retrieve trades and holdings |
 
-Wise transaction history CSVs provide additional funding details only. They cannot replace a statement.
+**Choosing a file.** If your bank offers several CSV exports, choose **View example** to compare the column order. Decrypt a password-protected PDF on your Mac before using it as your first statement.
 
-### Community CSV files
+**Checking currencies.** incake groups amounts by settlement currency. If your file omits the currency, select the account currency when prompted.
 
-Open **Accounts → Add account**, find your bank and choose your first statement. Check the name, currencies and transactions, then choose **Add account and import**. For later months, drop the statement on its account row in **Month-end close → Statements and sources** or use **Choose file**. [Statements and currencies](statements.md#english).
-
-### What if my export is different?
-
-Download the [CSV template](statements.md#english) under **Cash activity → Add from CSV**. Fill in **Date, Description, Amount** for up to 100 entries per account, currency and month per file. [Request a format](https://github.com/leslieeeth/incake-connectors/issues/new?template=format.yml)
+**No matching format?** Choose **Add another bank or institution** in the bank list. Once the account exists, go to **Cash activity → Add from CSV → Download template**. Fill in Date, Description and Amount for up to 100 transactions per file, covering one account, currency and month. [Request a format](https://github.com/leslieeeth/incake-connectors/issues/new?template=format.yml)
 
 ## Query your ledger with AI
 
-[Download the optional MCP companion](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-r1-mcp-macos-arm64.zip)　[Setup and access](interfaces/local-mcp.md#english)　[Checksum](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-r1-SHA256SUMS)
+[Download the optional MCP companion](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-r1-mcp-macos-arm64.zip)　[Setup and access](interfaces/local-mcp.md#english)
 
-The local MCP server uses the desktop engine and defaults to read-only access to your main ledger. A remote model may receive tool results. Reconnect after updating the app.
-
-## Quick start
-
-After installation, select **Try the demo ledger** on the **Create a ledger** screen. Choose **July 2026** to explore the overview and reports.
-
-1. **Set up your ledger.** Add accounts and opening balances. Choose CNY, HKD, USD or EUR as the functional currency. This choice is fixed after setup. Reconcile each account in its original currency.
-2. **Reconcile.** Record payments in **Cash activity** or import files under **Month-end close → Statements and sources**. Review transfers, refunds and possible duplicates. Check each closing balance before posting.
-3. **Explore reports.** Close the month to issue a balance sheet, income statement, cash flow statement, statement of changes in equity and notes. Trace amounts to journal entries or export reports to Excel.
+The local MCP server defaults to read-only access to your main ledger. It stays on that ledger when you switch ledgers in the desktop app. A remote model may receive query results.
 
 Your ledger and statements stay on your Mac. Connecting online accounts or checking for format updates contacts the relevant service. [Data and privacy](../SECURITY.md)
 

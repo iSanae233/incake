@@ -4,9 +4,9 @@
 
 incake 是一款在 Mac 上本地运行的开源个人财务软件。按原币核对不同账户，用一种货币看清净资产。每个月，你都可以分开查看日常收支、投资盈亏和汇率变动的影响。
 
-[**下载 Mac 版**](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-r1-macos-arm64.zip)　[安装指南](docs/install.md)　[账单导入与预览](#imports)　[使用指南](https://guide.incake.app/)　[English](docs/README.en.md)
+[**下载 Mac 版**](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-r1-macos-arm64.zip)　[安装指南](docs/install.md)　[快速上手](#快速上手)　[支持的账单](#imports)　[English](docs/README.en.md)
 
-Beta 4.2 适用于 Apple 芯片 Mac，采用本地临时签名，未经 Apple 公证。
+Beta 4.2 r1 适用于 Apple 芯片 Mac。安装前请核对 [SHA-256](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-r1-SHA256SUMS)。应用采用本地临时签名，未经 Apple 公证。
 
 ![演示账本的七月总览，显示账面净资产、每日估值和实际收付](docs/screenshots/overview-zh.png)
 
@@ -23,51 +23,46 @@ Beta 4.2 适用于 Apple 芯片 Mac，采用本地临时签名，未经 Apple �
 
 </details>
 
+## 快速上手
+
+想先看看效果？在“创建账本”页点**试用演示账本**，选择 **2026 年 7 月**，对照上图查看总览和报表。
+
+创建自己的账本时，选择人民币、港币、美元或欧元作为记账本位币。确认建账后，本位币固定。各账户按原币核对余额，报表用本位币汇总。账户可以在建账后添加。
+
+1. **导入首份账单**　在**账户 → 添加账户**搜索银行，选择对应的地区和账户类型。点**选择首份账单**或直接拖入文件。核对账户名称、月份、币种和收支方向，点**添加账户并导入**。
+2. **核对并入账**　在**月结 → 核对与入账**检查转账、退款和重复记录，核对余额后入账。完成**月末结账**后，可在**报表**查看资产负债表、利润表、现金流量表、所有者权益变动表及附注，追溯凭证或导出 Excel。
+3. **导入下个月的账单**　在**月结 → 账单与取数**选好月份，把文件拖到对应账户行，或点**选择文件**。incake 会按这个账户的格式读取。
+
+[账单与币种说明](docs/statements.md)　[使用指南](https://guide.incake.app/)
+
 <a id="imports"></a>
 
 ## 哪些账单可以导入？
 
-**178 种社区 CSV 格式可在核对后导入**，包括汇丰新加坡、Chase 和德国 N26。汇丰香港 One 等账户也可以直接使用指定的 PDF 结单。
-
-### 可以导入，核对后入账
-
-在“月结 → 账单与取数”按账户选择文件或在线来源。
-
-| 来源 | 选择哪种文件或连接 |
+| 账户或来源 | 文件或连接方式 |
 | --- | --- |
+| 汇丰新加坡、Chase、德国 N26 等 | [查询 178 种社区 CSV 格式](https://github.com/leslieeeth/incake-connectors#directory)，可在添加账户时离线读取 |
 | 中国银行 | 手机银行申请的借记卡交易流水 PDF |
 | 汇丰香港 | HSBC One 月结单 PDF |
 | 众安银行（ZA Bank） | 银行账户用综合月结单 PDF，投资账户用投资月结单 PDF |
-| N26 | 主账户意大利语欧元月结单 PDF，需先关联账户 |
+| N26 | 主账户的意大利语欧元月结单 PDF |
 | 支付宝、微信支付、AlipayHK | 支付宝交易记录 CSV、微信支付账单 XLSX、AlipayHK 交易记录证明 PDF |
-| Wise | 英文期间结单 CSV 或 Wise 原始多币种 ZIP，保留原文件名。也可连接账户同步明细 |
-| 盈透证券（IBKR）、Kraken | 分别通过 IBKR Flex 和 Kraken 账户连接获取交易及持仓 |
+| Wise | 英文期间结单 CSV 或原始多币种 ZIP，保留原文件名。也可连接账户同步。交易明细 CSV 用于补充出资信息 |
+| 盈透证券（IBKR）、Kraken | 通过 IBKR Flex 或 Kraken 连接获取交易及持仓 |
 
-Wise 的“交易明细”CSV 只用于补充出资信息，不能替代期间结单。
+**选文件前**　同一家银行有多种 CSV 格式时，点**查看示例**比对列顺序。首次添加银行账户时，加密的 PDF 需先在本机解密。
 
-### 社区 CSV
+**核对币种**　账单含多个结算币种时，incake 会分币种列出金额。文件缺少币种时，按提示选择账户币种。
 
-在“账户 → 添加账户”搜索银行，选择首份账单，核对账户名称、币种和交易，点“添加账户并导入”。无法明确收支方向时，请对照原件确认。以后的账单直接拖到“月结 → 账单与取数”中对应的账户行，也可点“选择文件”。[查看账单与币种说明](docs/statements.md)。
-
-### 其他格式如何补记？
-
-在“收支 → 批量补记”下载[标准 CSV 模板](docs/statements.md)，填写日期、摘要、金额。每份限一个账户、一个币种、一个月份，最多 100 笔。[申请新格式](https://github.com/leslieeeth/incake-connectors/issues/new?template=format.yml)
+**没有匹配的格式？** 在银行列表点**添加其他银行或机构**。建好账户后，从**收支 → 批量补记 → 下载标准表**获取模板，填写日期、摘要、金额。每份限一个账户、一个币种、一个月份，最多 100 笔。[申请新格式](https://github.com/leslieeeth/incake-connectors/issues/new?template=format.yml)
 
 ## 用 AI 查询账本
 
-[下载可选的 MCP 包](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-r1-mcp-macos-arm64.zip)　[安装与权限](docs/interfaces/local-mcp.md)　[校验值](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-r1-SHA256SUMS)
+[下载配套 MCP 包](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-r1-mcp-macos-arm64.zip)　[安装与权限](docs/interfaces/local-mcp.md)
 
-本地 MCP 与桌面应用共用财务引擎，默认只读主账本。使用云端模型时，查询结果可能发送到模型服务商。更新应用后，请重新连接客户端。
+本地 MCP 默认只读主账本。切换桌面账本时，AI 查询的仍是主账本。使用云端模型时，查询结果可能发送给模型服务商。
 
-## 快速上手
-
-安装后，在“创建账本”选择“试用演示账本”，切到 **2026 年 7 月**，就能查看总览和报表中的示例数据。
-
-1. **建账**　添加账户，填写期初余额。建账时选定人民币、港币、美元或欧元作为记账本位币，确认后固定。账户仍按原币对账。
-2. **核对**　平时在“收支”记一笔，月底在“月结 → 账单与取数”导入账单。核对转账、退款和重复记录，逐户确认期末余额后入账。
-3. **查看报表**　结账后可以查看资产负债表、利润表、现金流量表、所有者权益变动表及附注，追溯原始凭证，或导出 Excel。
-
-账本和账单保存在本机。连接在线账户和检查社区格式更新时会访问相应服务。[数据与隐私](SECURITY.md)
+账本和账单保存在本机。连接在线账户和检查格式更新会访问相应服务。[数据与隐私](SECURITY.md)
 
 [官网](https://incake.app/)　[贡献账单格式](https://github.com/leslieeeth/incake-connectors#contribute)　[反馈问题](https://github.com/leslieeeth/incake/issues)　[从源码构建](docs/build.md)
 
