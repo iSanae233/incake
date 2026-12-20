@@ -2,6 +2,39 @@
 
 Use a new working copy with Python 3.12, uv, Node 24.18.1 or newer, rustup and macOS
 developer tools. Run in a disposable environment without personal data.
+
+## Development packages
+
+From the repository root, set `VERSION` to the intended version without a
+leading v. For example, run the following to build the current commit.
+
+~~~sh
+VERSION=0.1.0-beta.4.2 FORMAT=both bash packaging/build_macos_dev.sh
+~~~
+
+Choose `FORMAT=zip` (local default), `FORMAT=dmg` or `FORMAT=both`.
+The ZIP contains `incake.app`. To avoid replacing a release build, open the
+DMG and drag `incake Development.app` to the Applications shortcut instead.
+Both formats use the same signed application.
+
+The script exports Git HEAD to a temporary directory, so commit any changes
+you want to test first. It downloads and verifies the standalone Python
+archive and builds the app without an earlier incake installation. It checks
+the arm64 binaries, verifies each packaged app against the original and
+mounts any DMG read-only to check its contents and Applications link. The
+printed artifact directory contains the selected packages, SOURCE_COMMIT
+and SHA256SUMS. Run `shasum -a 256 -c SHA256SUMS`
+there to check the files. Remove the temporary build directory after saving
+the artifacts.
+
+On GitHub, choose **Actions → Build Apple Silicon development app → Run workflow**,
+select the branch, version and format (default `both`). Download the artifact from the run
+within seven days. This manual workflow uses the same script. The ad hoc
+signed app uses the separate `incake Development` data folder. It does not
+include the optional MCP companion or qualify as a paired release.
+
+## Manual build steps
+
 Use the stripped arm64 CPython 3.12.16 archive from the 20261026 release
 listed in [source locations](../packaging/notice_sources/SOURCE-LOCATIONS.txt). Verify its SHA-256
 before extracting. Set `ARCHIVE` to its absolute file path. Run these commands in Bash from the repository root.
