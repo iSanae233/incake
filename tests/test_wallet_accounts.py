@@ -410,24 +410,31 @@ def test_legacy_get_setup_account_ids_roundtrip_to_the_same_paths(root,monkeypat
     assert {a['account_id']:a['accounts'] for a in after['assets']}==paths
     assert not any(':Wallets:' in a for values in paths.values() for a in values)
     new_asset = dict(channel='boc', tail='8964', label='Salary', account_note='Monthly payroll')
-    response = client.put('/api/setup', json=dict(assets=[*selected, new_asset], create_accounts=True,
-                                                   opened_on='2020-01-01'))
+    creation = dict(assets=[*selected, new_asset], create_accounts=True, opened_on='2020-01-01')
+    response = client.put('/api/setup', json=creation)
     assert response.status_code == 200, response.json
     boc = next(a for a in response.json['assets'] if a['channel'] == 'boc')
     account = next(r for r in registry.load(root) if r['id'] == boc['account_id'])
     assert account['note'] == 'Monthly payroll'
     assert account['beancount_accounts'] == ['Assets:CN:BOC:8964']
     assert 'Monthly payroll' not in (root/'config/setup.yaml').read_text()
+    saved_files = hashes(root)
+    replay = client.put('/api/setup', json=creation)
+    assert replay.status_code == 200, replay.json
+    assert replay.json['assets'] == response.json['assets']
+    assert replay.json['accounts']['mode'] == 'unchanged'
+    assert replay.json['accounts']['created'] == []
+    assert hashes(root) == saved_files
+
     submitted_boc = {k:v for k,v in boc.items() if k in ('channel','tail','label','account_id')}
-    for creating in (True, False):
-        attempt = client.put('/api/setup', json=dict(assets=[*selected, {**submitted_boc, 'account_note':'Bad write'}],
+    for creating, note in ((True, 'Bad write'), (False, 'Monthly payroll')):
+        attempt = client.put('/api/setup', json=dict(assets=[*selected, {**submitted_boc, 'account_note': note}],
                                                      create_accounts=creating, opened_on='2020-01-01'))
         assert attempt.status_code == 400 and attempt.json['field'] == 'note'
     assert 'Bad write' not in (root/'config/setup.yaml').read_text()
     assert next(r for r in registry.load(root) if r['id'] == boc['account_id'])['note'] == 'Monthly payroll'
     assert client.put('/api/setup', json={'assets': selected}).status_code == 200
-    retained = client.put('/api/setup', json=dict(assets=[*selected, {**new_asset, 'account_note':'Replacement note'}],
-                                                 create_accounts=True, opened_on='2020-01-01'))
+    retained = client.put('/api/setup', json=creation)
     assert retained.status_code == 400 and retained.json['field'] == 'note'
     assert next(r for r in registry.load(root) if r['id'] == boc['account_id'])['note'] == 'Monthly payroll'
     bad=[dict(x) for x in selected];bad[0]['account_id']=selected[1]['account_id']

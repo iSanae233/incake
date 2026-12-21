@@ -1751,8 +1751,11 @@ def _put_setup(root):
                 initial_notes[setup_mod.instance_key(asset)] = note
         if initial_notes:
             registered = accounts_registry.index_by_instance(accounts_registry.generate(root))
-            if initial_notes.keys() & registered.keys():
-                raise accounts_registry.RegistryError("请在账户详情中修改已有账户的备注。", "note")
+            selected = {setup_mod.instance_key(asset) for asset in setup_mod.valid_assets(root)}
+            for key in initial_notes.keys() & registered.keys():
+                if key not in selected or initial_notes[key] != registered[key].get("note"):
+                    raise accounts_registry.RegistryError("请在账户详情中修改已有账户的备注。", "note")
+                del initial_notes[key]
     except accounts_registry.RegistryError as e:
         return jsonify(error="Bad Request", detail=str(e), field=e.field), 400
 
