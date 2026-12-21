@@ -52,12 +52,16 @@ def test_reject_non_fixture_replay(tmp_path, monkeypatch):
         upgrade.replay(Path("incake.app/Contents/Resources"))
 
 
-@pytest.mark.parametrize("change", ["none", "mode", "link", "contents"])
+@pytest.mark.parametrize("change", ["none", "mode", "link", "contents", "extra-empty", "missing-empty",
+                                    "directory-mode", "root-mode"])
 def test_packaged_bundle_matches_original(tmp_path, change):
     original = tmp_path.resolve() / "incake Development.app"
     packaged = tmp_path.resolve() / "mounted.app"
     for app in (original, packaged):
-        app.mkdir()
+        resources = app / "Contents/Resources"
+        (resources / "empty").mkdir(parents=True)
+        app.chmod(0o755)
+        resources.chmod(0o755)
         for name in ("launcher", "copy"):
             (app / name).write_bytes(b"same bytes")
             (app / name).chmod(0o755)
@@ -69,6 +73,17 @@ def test_packaged_bundle_matches_original(tmp_path, change):
         (packaged / "current").symlink_to("copy")
     elif change == "contents":
         (packaged / "launcher").write_bytes(b"changed")
+    elif change == "extra-empty":
+        (packaged / "Contents/Resources/extra-empty").mkdir()
+    elif change == "missing-empty":
+        (packaged / "Contents/Resources/empty").rmdir()
+    elif change == "directory-mode":
+        (packaged / "Contents/Resources").chmod(0o700)
+    elif change == "root-mode":
+        packaged.chmod(0o700)
+    if change in {"extra-empty", "missing-empty", "directory-mode", "root-mode"}:
+        # Published revision fingerprints intentionally exclude directory metadata.
+        assert upgrade.app_fingerprint(original) == upgrade.app_fingerprint(packaged)
     result = subprocess.run([sys.executable, "-ISB", upgrade.__file__, "--compare-bundles", original, packaged],
                             capture_output=True, text=True)
     if change == "none":
