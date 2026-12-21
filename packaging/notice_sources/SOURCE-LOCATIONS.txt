@@ -253,9 +253,9 @@ rolldown 1.2.19
 https://registry.npmjs.org/rolldown/-/rolldown-1.2.19.tgz
 sha512-QIiV1J9d0pzN4jeeTH4sjPy0AZ6cAy2cG0ExeoE1+U8Rvj+hR3gYkokx0YbeUNGlZqiQJJ2utcETe0oKXwzsuA==
 
-vite 8.2.4
-https://registry.npmjs.org/vite/-/vite-8.2.4.tgz
-sha512-lfauXnrf2x0p+UoA+wXh0dgFWnUjCyG6Js95KBkgaCwUU9k0DAHI4W6Q0WCx+h+5g+Alce1y4Zi2QjjK0UvGBw==
+vite 8.2.6
+https://registry.npmjs.org/vite/-/vite-8.2.6.tgz
+sha512-+4YoQBpUCk8NeFrUV/sgmJA/5RFoj+IFkDazfvidLg/wrP8h1ujnCfg9+IS8TLPaP4O5BDPJehyi9mDSrrzezQ==
 
 shadcn/ui - adapted UI components
 https://github.com/shadcn-ui/ui
