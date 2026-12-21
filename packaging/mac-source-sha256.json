@@ -749,7 +749,7 @@
   "tests/fixtures/instance_setup.py": "53a4f39c75c35cd8d85ff9d98f2e9f1c5030e9a9e85daefbee3a26994289ad14",
   "tests/fixtures/pdf_writer.py": "df5cc1a5cf05538cad03825fcc3f8e5c0e6bdf66ff44a7c73bf64f85a9089636",
   "tests/frontend_alipayhk_runner.mjs": "3ae11f40b2de0ef9016754fd5ccdae69a85e4b366e26b4e665aedcb7b3af2e2b",
-  "tests/frontend_first_statement.test.mjs": "b671384dd0841c9039467780d9e9939ca0bada2c0d05b94f94c60a7a3cbea1d9",
+  "tests/frontend_first_statement.test.mjs": "dc0cecf2e5895046cdcc51089570e022550028b933fbab7579091a511f3be728",
   "tests/frontend_statement_formats.test.mjs": "06141d048c57e5b5d97d1eac320b9e9e17fb76188f41d719c98ad6c54abd2dfc",
   "tests/month_workflow_fixture.py": "2b1eed3280bb01fe02e18a110e46c9b68c1368f5bee7da7e6c1c9c8b2a5c9945",
   "tests/test_account_reconciliation.py": "aecc0c232be852f3a4dae36746e6cfcaf532aed6f0f3f36d51be1b9ede42b159",

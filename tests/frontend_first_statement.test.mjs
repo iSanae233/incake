@@ -215,3 +215,5 @@ test('Account registration in an isolated browser', { timeout: 60000 }, async t 
   }
   for (const row of await evaluate('window.runCases()')) await t.test(row.name, () => assert.equal(row.error, undefined, row.error))
 })
+
+// CI scope fixture
