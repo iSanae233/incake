@@ -79,12 +79,23 @@ Each Mac release must include a matching optional MCP companion. Follow the [pai
 
 ## Continuous integration
 
-**CI** runs on pull requests, pushes to `main` and manual dispatch.
-**Frontend Tests** builds the web app and runs the account registration and
-statement format tests in Chrome. **Backend Tests** runs selected journal,
-reconciliation, upload and enrichment tests with synthetic data. **CI Gate**
-requires both jobs to pass. Run **Release Verification** separately for the
-full CSV trials, native isolation and upgrade checks.
+**CI** checks the tracked files against `packaging/mac-source-sha256.json` on
+every pull request, push to `main` and manual run. Update the affected entries
+when changing tracked files. For pull requests, the selected jobs depend on the
+changed paths (excluding the checksum file).
+
+| Changes | Required tests |
+| --- | --- |
+| Only `README.md` or `docs/` | Source checks only |
+| Only `web/` or `tests/frontend_*.test.mjs`, optionally with docs | Frontend Tests |
+| Other changes, checksum-only updates, pushes to `main` and manual runs | Frontend Tests, Backend Tests and macOS Native Tests |
+
+The frontend job builds the app and runs Chrome tests. The backend job runs
+pytest on Linux with synthetic PDFs. The Apple Silicon job builds the signed
+CSV service and tests XPC isolation, desktop recovery, statement imports and
+MCP binding. **CI Gate** fails if a required job fails or is skipped.
+Run **Release Verification** separately for the upstream CSV trials,
+Intel reader checks and full upgrade and rollback matrix.
 
 ## Synthetic checks
 
