@@ -4,7 +4,6 @@ import hashlib
 import json
 
 from core import accounts_registry as registry
-from core.account_identity import clean_note
 from core.application import account_setup as setup
 from core.application import account_booking as booking
 from core.contracts.errors import WalletError
@@ -24,7 +23,7 @@ def create(files, body, *, lock, active_run, supported_channels, channel_name, q
     if not isinstance(body,dict) or set(body)-allowed:
         raise WalletError('添加账户的信息不完整或格式不正确', 'channel')
     try:
-        note = clean_note(body.get('note', ''))
+        note = registry.clean_note(body.get('note', ''))
     except registry.RegistryError as e:
         raise WalletError(str(e), e.field) from None
     key=body.get('idempotency_key')

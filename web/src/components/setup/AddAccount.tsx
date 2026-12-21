@@ -105,11 +105,11 @@ function AddDialog({cat,st,onAdded}:AddAccountProps) {
       return
     }
     if (!chosen) return
+    const label = (fields.label ?? '').trim()
     const note = (fields.note ?? '').trim()
     setBusy(true)
     setErr(null)
     if (chosen.channel.instance_mode === 'multiple') {
-      const label = (fields.label ?? '').trim()
       const intent = { channel: chosen.channel.id, opened_on: fields.opened_on!, ...(label ? { label } : {}), ...(note ? { note } : {}),
         ...(acceptsFunding && fields.funding_account_id ? { funding_account_id: fields.funding_account_id,
           ...(fields.funding_sub_account ? { funding_sub_account: fields.funding_sub_account } : {}) } : {}) }
@@ -139,7 +139,6 @@ function AddDialog({cat,st,onAdded}:AddAccountProps) {
       const v = (fields[n.key] ?? '').trim()
       if (v || !n.optional) one[n.key] = v
     }
-    const label = (fields.label ?? '').trim()
     if (label) one.label = label
     if (note) one.account_note = note
 

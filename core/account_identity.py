@@ -30,7 +30,7 @@ class RegistryError(Exception):
 
 
 def clean_note(value):
-    if not isinstance(value, str) or (value and not value.isprintable()) or len(value.strip()) > 200:
+    if not isinstance(value, str) or not value.isprintable() or len(value.strip()) > 200:
         raise RegistryError("账户备注须为单行文字，最多 200 个字符。", "note")
     return value.strip()
 

@@ -17,12 +17,10 @@ type Capabilities = Pick<ManagedAccountOptions, 'products' | 'currencies' | 'ins
 export type ManagedValues = Omit<ManagedAccountDraft, 'product' | 'draft_id'> & { product: ManagedProduct | ''; note?: string }
 export function useOtherAccount(start: string) {
   const [manual, setManual] = useState<ManagedValues | null>(null)
-  const [picked, setPicked] = useState<ManagedInstitution>()
+  const [{ picked, bankKey }, setSource] = useState<{ picked?: ManagedInstitution; bankKey?: string }>({})
   const { t } = useI18n()
-  const bankKey = useRef<string | undefined>(undefined)
   const chooseFormat = (format: ManagedInstitution) => {
-    bankKey.current = undefined
-    setPicked(format)
+    setSource({ picked: format })
     setManual({ product: format.product, name: t(format.name, format.name_en),
       currency: '', start_date: start, opening_balance: null, statement_format: choiceOf(format) })
   }
@@ -32,15 +30,14 @@ export function useOtherAccount(start: string) {
     const resume = bank ? bank.key === saved?.bankKey
       : !saved?.bankKey && (!name || name === saved?.values.name.trim())
     const defaults = { name, start_date: bank?.start_date ?? start, note: bank?.note }
-    bankKey.current = bank?.key
-    setPicked(undefined)
+    setSource({ bankKey: bank?.key })
     setManual(saved && resume ? { ...saved.values, ...(bank ? defaults : {}), statement_format: null } :
       { ...defaults, product: '', currency: '', opening_balance: null })
   }
   return {
-    manual, setManual, choose, chooseFormat, picked, bankKey: bankKey.current,
-    back: () => { previous.current = manual && { values: manual, bankKey: bankKey.current }; setManual(null) },
-    reset: () => { previous.current = null; bankKey.current = undefined; setManual(null); setPicked(undefined) },
+    manual, setManual, choose, chooseFormat, picked, bankKey,
+    back: () => { previous.current = manual && { values: manual, bankKey }; setManual(null) },
+    reset: () => { previous.current = null; setSource({}); setManual(null) },
   }
 }
 

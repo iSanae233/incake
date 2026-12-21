@@ -1731,6 +1731,7 @@ def _put_setup(root):
     if "revision" in body and body["revision"] != _workspace_routes().revision(root):
         return jsonify(error="Conflict", detail="账户资料已更改，请刷新后核对。", field="revision"), 409
     raw = body.get("assets") or []
+    create_accounts = body.get("create_accounts")
     try:
         prepared = setup_mod.prepare(root, raw, read_setup=_workspace_routes().read_setup,
                                      currencies=_workspace_routes().queries.report_files.policy_files.currencies)
@@ -1743,7 +1744,7 @@ def _put_setup(root):
             asset.pop("account_note", None)
             if "account_note" not in submitted:
                 continue
-            if not body.get("create_accounts"):
+            if not create_accounts:
                 raise accounts_registry.RegistryError("请在账户详情中修改备注。", "note")
             note = accounts_registry.clean_note(submitted["account_note"])
             if note:
@@ -1756,7 +1757,7 @@ def _put_setup(root):
         return jsonify(error="Bad Request", detail=str(e), field=e.field), 400
 
     plan = None
-    if body.get("create_accounts"):
+    if create_accounts:
         decls = setup_mod.account_decls_for(prepared[0],
                                             body.get("opened_on") or "")
         try:
@@ -1771,10 +1772,10 @@ def _put_setup(root):
                 field=e.field, options=[bad] if bad else []), 400
 
     try:
-        saved = setup_mod.save(root, raw, prepared=prepared,
-                               read_setup=_workspace_routes().read_setup, write_setup=_workspace_routes().write_setup,
-                               currencies=_workspace_routes().queries.report_files.policy_files.currencies,
-                               add_secrets=_workspace_routes().credential_add_needs)
+        setup_mod.save(root, raw, prepared=prepared,
+                       read_setup=_workspace_routes().read_setup, write_setup=_workspace_routes().write_setup,
+                       currencies=_workspace_routes().queries.report_files.policy_files.currencies,
+                       add_secrets=_workspace_routes().credential_add_needs)
     except setup_mod.SetupError as e:
         return jsonify(error="Bad Request", detail=str(e), field=e.field), 400
 
