@@ -77,6 +77,18 @@ A logged-in desktop session is required to exercise the signed XPC service.
 
 Each Mac release must include a matching optional MCP companion. Follow the [paired release checklist](release-pair.md). Both packages must pass the same release gate before publication.
 
+## CSV and release verification
+
+Run **Actions → CSV Verification** to check the CSV reader without supplying
+a release version or building the desktop distribution. Linux and Apple
+Silicon replay all 180 formats against synthetic ledgers. The Intel Mac job
+uses the same verified WebAssembly module to check the signed reader.
+
+Run **Actions → Release Verification** with the candidate version without
+the leading `v` for full acceptance. It calls CSV Verification at the same
+commit, reuses its reader module and checks the packaged service again.
+The release gate requires both workflows to succeed. Neither publishes a release.
+
 ## Synthetic checks
 
 In a separate clean source copy, set up a Python 3.12 environment and run
