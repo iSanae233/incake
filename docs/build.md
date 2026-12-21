@@ -27,7 +27,7 @@ and SHA256SUMS. Run `shasum -a 256 -c SHA256SUMS`
 there to check the files. Remove the temporary build directory after saving
 the artifacts.
 
-On GitHub, choose **Actions → Build Apple Silicon development app → Run workflow**,
+On GitHub, choose **Actions → macOS Development Build → Run workflow**,
 select the branch, version and format (default `both`). Download the artifact from the run
 within seven days. This manual workflow uses the same script. The ad hoc
 signed app uses the separate `incake Development` data folder. It does not
@@ -76,6 +76,15 @@ A logged-in desktop session is required to exercise the signed XPC service.
 ## Release checks
 
 Each Mac release must include a matching optional MCP companion. Follow the [paired release checklist](release-pair.md). Both packages must pass the same release gate before publication.
+
+## Continuous integration
+
+**CI** runs on pull requests, pushes to `main` and manual dispatch.
+**Frontend Tests** builds the web app and runs the account registration and
+statement format tests in Chrome. **Backend Tests** runs selected journal,
+reconciliation, upload and enrichment tests with synthetic data. **CI Gate**
+requires both jobs to pass. Run **Release Verification** separately for the
+full CSV trials, native isolation and upgrade checks.
 
 ## Synthetic checks
 

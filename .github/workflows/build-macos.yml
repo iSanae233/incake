@@ -1,4 +1,4 @@
-name: Build Apple Silicon development app
+name: macOS Development Build
 on:
   workflow_dispatch:
     inputs:
@@ -16,6 +16,7 @@ permissions:
   contents: read
 jobs:
   build:
+    name: Build Packages (Apple Silicon)
     runs-on: macos-15
     timeout-minutes: 45
     steps:
