@@ -27,7 +27,7 @@ and SHA256SUMS. Run `shasum -a 256 -c SHA256SUMS`
 there to check the files. Remove the temporary build directory after saving
 the artifacts.
 
-On GitHub, choose **Actions → Build Apple Silicon development app → Run workflow**,
+On GitHub, choose **Actions → macOS Development Build → Run workflow**,
 select the branch, version and format (default `both`). Download the artifact from the run
 within seven days. This manual workflow uses the same script. The ad hoc
 signed app uses the separate `incake Development` data folder. It does not
@@ -102,7 +102,7 @@ desktop recovery, statement imports and MCP binding. See
 Unclassified paths, manifest-only changes, pushes to `main` and manual runs
 select all checks.
 
-Run `verify.yml` separately for the upstream CSV trials,
+Run **Release Verification** separately for the upstream CSV trials,
 Intel reader checks and full upgrade and rollback matrix.
 
 ## Synthetic checks

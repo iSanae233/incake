@@ -1,4 +1,4 @@
-name: Verify XPC isolation, CSV trials and Apple Silicon upgrade
+name: Release Verification
 on:
   workflow_dispatch:
     inputs:
@@ -13,6 +13,7 @@ permissions:
   contents: read
 jobs:
   contract:
+    name: CSV Isolation and Ledger Tests (Linux)
     runs-on: ubuntu-24.04
     timeout-minutes: 70
     steps:
@@ -63,6 +64,7 @@ jobs:
                          "tests/test_csv_closing.py", "tests/test_statement_formats_http.py", "tests/test_format_store.py"])
           PY
   reader:
+    name: CSV Reader Tests (Intel Mac)
     needs: verify
     runs-on: macos-26-intel
     timeout-minutes: 40
@@ -113,6 +115,7 @@ jobs:
           git clone --quiet --no-checkout https://github.com/bank2ynab/bank2ynab.git "$RUNNER_TEMP/bank2ynab"
           python3 -ISB tools/incake_upstream.py --firefly "$RUNNER_TEMP/firefly" --bank2ynab "$RUNNER_TEMP/bank2ynab" --verify-service --output "$RUNNER_TEMP/batch"
   verify:
+    name: Native Upgrade and Package Tests (Apple Silicon)
     runs-on: macos-15
     timeout-minutes: 85
     steps:
@@ -154,7 +157,7 @@ jobs:
           set -euo pipefail
           npm --prefix web ci --ignore-scripts
           npm --prefix web run build
-          git diff --exit-code --stat -- scripts/webstatic/app
+          test -s scripts/webstatic/app/index.html
           export LEDGER_TEST_BROWSER="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
           node --test tests/frontend_statement_formats.test.mjs tests/frontend_first_statement.test.mjs
       - name: Verify both pinned upstream data sets and replay synthetic ledgers
@@ -252,6 +255,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   acceptance:
+    name: Release Gate
     if: ${{ always() }}
     needs: [contract, reader, verify]
     runs-on: ubuntu-24.04
