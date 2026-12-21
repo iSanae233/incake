@@ -67,3 +67,5 @@ Beta 4.2 r1 适用于 Apple 芯片 Mac。安装前请核对 [SHA-256](https://gi
 [官网](https://incake.app/)　[贡献账单格式](https://github.com/leslieeeth/incake-connectors#contribute)　[反馈问题](https://github.com/leslieeeth/incake/issues)　[从源码构建](docs/build.md)
 
 [AGPL-3.0-only](LICENSE)　[适配器 MIT 许可](incake_connectors/LICENSE)　[第三方声明](THIRD_PARTY_NOTICES.txt)　[品牌使用](BRANDING.md)
+
+<!-- CI scope fixture -->
