@@ -1,6 +1,6 @@
 {
   ".gitattributes": "74ce83d3b80d4b89708cc379d50ea9e9e4cf2b1754aede22feb1f38d209981da",
-  ".github/workflows/build-macos.yml": "afa01dfe3d96398ebca2c8992f85c8bf752dcf8bc554b5e6c30a1e0b685dbc15",
+  ".github/workflows/build-macos.yml": "445f7a3bebd844f6cd9f68072febd8162f3e5757ab424356ed91b47add23b8a6",
   ".github/workflows/verify.yml": "0aaccec7af8ee32d929e78c44f88a935ee1cd61c857f23e5e787350a9889593b",
   ".gitignore": "5e9d72a3751aef5c011e6e6069db6a6ece04f7bb2398684c6a7260ab2e490c7e",
   "BRANDING.md": "1ecc33816605fb82f40bf3281fe76b2bf7a45b7c6228009dd1c9bfbd967fd79e",
@@ -543,7 +543,7 @@
   "core/workflow_rules.py": "33d97293bd6d556c67e9012ae39a609844cf7ac534ab615853b9eb82be092ee5",
   "core/workspaces.py": "cc7dc2ca832cd8e267b81b535c6215030b2140a5c8c34f00258548ccd6bd2381",
   "docs/README.en.md": "460a613595d78014bd32b0154327b41960c0d430e99672500a471102f84e46cd",
-  "docs/build.md": "3f090a72d377ca97a0e7734a0387d26ab1aa7f72370b6aa2439721c1eb672cba",
+  "docs/build.md": "d061f232b16edaebc27fc438f51d7847b928c63c01cb3e5e2db752f035d6c5f7",
   "docs/install.md": "e6192ba7a7cb43338c272a86bfb363ef2eb9394eceb76e89990524c104f213c1",
   "docs/interfaces/local-mcp.md": "98a9a897f5ec503911149b467b4bd2a27f67e499d8e48f7c14d5e94f68ab7672",
   "docs/release-pair.md": "dbd0387626831ef2d90545925564705356ec789eaa88c0f9b8fb18379dd8d6bc",

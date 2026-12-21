@@ -33,6 +33,13 @@ within seven days. This manual workflow uses the same script. The ad hoc
 signed app uses the separate `incake Development` data folder. It does not
 include the optional MCP companion or qualify as a paired release.
 
+To enable automatic development DMGs, set the repository Actions variable
+`INCAKE_DEV_VERSION` to the intended version without a leading v, such as
+`0.1.0-beta.4.2`. Pushes to `main` build a DMG when the version is set.
+Pushes limited to the README, docs, tests or the source manifest are ignored.
+Use the workflow artifact's commit SHA and `SOURCE_COMMIT` to identify the
+source revision. Manual runs use the version and package format you enter.
+
 ## Manual build steps
 
 Use the stripped arm64 CPython 3.12.16 archive from the 20261026 release

@@ -1,5 +1,12 @@
 name: Build Apple Silicon development app
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'README.md'
+      - 'docs/**'
+      - 'tests/**'
+      - 'packaging/mac-source-sha256.json'
   workflow_dispatch:
     inputs:
       version:
@@ -16,6 +23,7 @@ permissions:
   contents: read
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || vars.INCAKE_DEV_VERSION != ''
     runs-on: macos-15
     timeout-minutes: 45
     steps:
@@ -32,8 +40,8 @@ jobs:
       - name: Build and verify development packages
         id: package
         env:
-          FORMAT: ${{ inputs.format }}
-          VERSION: ${{ inputs.version }}
+          FORMAT: ${{ inputs.format || 'dmg' }}
+          VERSION: ${{ inputs.version || vars.INCAKE_DEV_VERSION }}
         run: bash packaging/build_macos_dev.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
