@@ -35,6 +35,7 @@ export function useLocalDirectory(enabled: boolean) {
   return {catalog,failed,retry:()=>{setFailed(false);setAttempt(n=>n+1)}}
 }
 
+const englishRegionNames = new Intl.DisplayNames('en', { type: 'region' })
 const norm = (s:string) => s.normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
 export function bankTitle(f:Trial,t:Translate) {
   const raw = f.name.replace(/ · default$/,'').replaceAll(' · ',' ')
@@ -42,7 +43,7 @@ export function bankTitle(f:Trial,t:Translate) {
   if (!info) return {name:raw,detail:'',aliases:[f.name,f.locator],category:undefined,product:'' as const}
   const [bank,region,kind,aliases,category,suggestedProduct] = info
   const code = raw.match(/^([A-Z]{2}) /)?.[1]
-  const place = code ? new Intl.DisplayNames('en',{type:'region'}).of(code==='UK'?'GB':code) : ''
+  const place = code ? englishRegionNames.of(code==='UK'?'GB':code) : ''
   const english = raw.replace(/^[A-Z]{2} /,'')
   const detail = [region,kind].filter(Boolean).join(' ')
   return {name:t(bank,english),detail:t(detail,place??''),category,product:suggestedProduct??('' as const),
@@ -75,7 +76,7 @@ export function AccountBanks({native,installed,catalog,position,choose,chooseLoc
     else input.current?.focus({preventScroll:true})
   },[position])
   const words=query.trim().split(/[\s,，]+/).map(norm)
-  const institutions=[
+  const items=[
     ...native.map(item=>{
       const c=item.channel
       const suffix=item.slot?c.slots?.find(s=>s.key===item.slot)?.name:''
@@ -91,8 +92,7 @@ export function AccountBanks({native,installed,catalog,position,choose,chooseLoc
         logo:null,category,open:()=>chooseInstalled(item)}
     }),
     ...catalog.formats.map(item=>({...bankTitle(item,t),id:item.format_id,logo:null,open:()=>chooseLocal(item)}))
-  ]
-  const items=institutions.filter(item=>(category==='all'||category===item.category)
+  ].filter(item=>(category==='all'||category===item.category)
     && words.every(term=>[item.name,item.detail,...item.aliases].some(v=>norm(v).includes(term))))
   return <div className="flex min-h-0 min-w-0 flex-col gap-3">
     <div className="relative mx-1 mt-1">
@@ -127,7 +127,7 @@ export function AccountBanks({native,installed,catalog,position,choose,chooseLoc
       else li?.nextElementSibling?.querySelector('button')?.focus()
     }}>
       {items.map(({id,name,detail,logo,category:tag,open})=>{
-        const Icon=tag?categories[tag].icon:Landmark
+        const {icon:Icon,label} = categories[tag ?? 'bank']
         return <li key={id}>
           <button data-bank={id} type="button" onClick={()=>{
             Object.assign(position,{query,id,offset:box.current?.scrollTop});open()
@@ -136,7 +136,7 @@ export function AccountBanks({native,installed,catalog,position,choose,chooseLoc
               <span className="grid size-9 shrink-0 place-items-center rounded-input bg-chip-1 text-chip-1-ink"><Icon className="size-5" aria-hidden="true"/></span>}
             <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5 wrap-anywhere">
               <strong className="text-body">{name}</strong>{detail&&<span className="text-table text-ink-2">{detail}</span>}
-              {category==='all'&&tag&&<Badge variant="outline">{t(categories[tag].label[0],categories[tag].label[1])}</Badge>}
+              {category==='all'&&tag&&<Badge variant="outline">{t(label[0],label[1])}</Badge>}
             </span>
             <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-ink-3"/>
           </button>

@@ -3,7 +3,6 @@ import type { ManagedProduct } from '../../api/accountRegistration'
 export type AccountCategory = 'wallet' | 'bank' | 'card' | 'investment'
 
 export const nativeAccountCategories: Partial<Record<string, AccountCategory>> = {
-  n26: 'bank',
   alipay_cn: 'wallet',
   wechat: 'wallet',
   boc: 'bank',
