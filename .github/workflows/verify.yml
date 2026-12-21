@@ -41,27 +41,7 @@ jobs:
           git clone --quiet --no-checkout https://github.com/firefly-iii/import-configurations.git "$RUNNER_TEMP/firefly"
           git clone --quiet --no-checkout https://github.com/bank2ynab/bank2ynab.git "$RUNNER_TEMP/bank2ynab"
           python3 -ISB tools/incake_upstream.py --firefly "$RUNNER_TEMP/firefly" --bank2ynab "$RUNNER_TEMP/bank2ynab" --verify-service --output "$INCAKE_BATCH"
-          python3 -B - <<'PY'
-          from concurrent.futures import ThreadPoolExecutor
-          import json, os, subprocess, sys, xml.etree.ElementTree as ET
-          from pathlib import Path
-          cases = json.loads(Path("core/adapters/csv_trials.json").read_bytes())["formats"]
-          assert len({case["format_id"] for case in cases}) == len(cases) == 180
-          def test(name, args):
-              report = Path(os.environ["RUNNER_TEMP"]) / (name + ".xml")
-              subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
-                              "--junitxml", str(report), *args], check=True)
-              tests = ET.parse(report).findall(".//testcase")
-              assert tests and all(t.find("skipped") is None for t in tests)
-              return len(tests)
-          def verify(k):
-              names = ["tests/test_csv_trials.py::test_trial_and_closing["+f["format_id"]+"]" for f in cases[k::4]]
-              assert test("batch-"+str(k), names) == len(names)
-          with ThreadPoolExecutor(4) as pool:
-              list(pool.map(verify, range(4)))
-          test("other", ["-k", "not trial_and_closing", "tests/test_confirmed_csv.py", "tests/test_csv_service.py", "tests/test_macos_upgrade.py", "tests/test_csv_trials.py",
-                         "tests/test_csv_closing.py", "tests/test_statement_formats_http.py", "tests/test_format_store.py"])
-          PY
+          python3 -B tools/check_csv_compatibility.py
   reader:
     needs: verify
     runs-on: macos-26-intel
@@ -171,27 +151,7 @@ jobs:
           git clone --quiet --no-checkout https://github.com/bank2ynab/bank2ynab.git "$RUNNER_TEMP/bank2ynab"
           python3 -ISB tools/incake_upstream.py --firefly "$RUNNER_TEMP/firefly" --bank2ynab "$RUNNER_TEMP/bank2ynab" --verify-service --output "$INCAKE_BATCH"
           python3 -m pip install -q -r requirements-test.txt ./vendor/china_bean_importers pandas==2.3.3
-          python3 -B - <<'PY'
-          from concurrent.futures import ThreadPoolExecutor
-          import json, os, subprocess, sys, xml.etree.ElementTree as ET
-          from pathlib import Path
-          cases = json.loads(Path("core/adapters/csv_trials.json").read_bytes())["formats"]
-          assert len({case["format_id"] for case in cases}) == len(cases) == 180
-          def test(name, args):
-              report = Path(os.environ["RUNNER_TEMP"]) / (name + ".xml")
-              subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
-                              "--junitxml", str(report), *args], check=True)
-              tests = ET.parse(report).findall(".//testcase")
-              assert tests and all(t.find("skipped") is None for t in tests)
-              return len(tests)
-          def verify(k):
-              names = ["tests/test_csv_trials.py::test_trial_and_closing["+f["format_id"]+"]" for f in cases[k::4]]
-              assert test("batch-"+str(k), names) == len(names)
-          with ThreadPoolExecutor(4) as pool:
-              list(pool.map(verify, range(4)))
-          test("other", ["-k", "not trial_and_closing", "tests/test_confirmed_csv.py", "tests/test_csv_service.py", "tests/test_macos_upgrade.py", "tests/test_csv_trials.py",
-                         "tests/test_csv_closing.py", "tests/test_statement_formats_http.py", "tests/test_format_store.py"])
-          PY
+          python3 -B tools/check_csv_compatibility.py
       - name: Verify first statements and same-version revision guards
         run: |
           python3 -B tests/fixtures/build_pdfs.py
