@@ -31,13 +31,20 @@ def test_invalid_inventory(cases):
         csv.replay(cases)
 
 
-@pytest.mark.parametrize("body", ["", "<testcase><skipped/></testcase>", "<testcase/>"])
-def test_incomplete_reports_fail(tmp_path, monkeypatch, body):
+@pytest.mark.parametrize(
+    "body,expected,error",
+    [
+        pytest.param("", None, "missing or skipped tests", id="empty-report"),
+        pytest.param("<testcase><skipped/></testcase>", 1, "missing or skipped tests", id="skipped"),
+        pytest.param("<testcase/>", 2, "expected 2 tests, got 1", id="wrong-count"),
+    ],
+)
+def test_incomplete_reports_fail(tmp_path, monkeypatch, body, expected, error):
     monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
     monkeypatch.setattr(subprocess, "run", lambda *args, **kwargs: None)
     (tmp_path / "batch.xml").write_text(f"<testsuite>{body}</testsuite>")
-    with pytest.raises(RuntimeError):
-        csv.run_tests("batch", [], expected=2)
+    with pytest.raises(RuntimeError, match=error):
+        csv.run_tests("batch", [], expected=expected)
 
 
 def test_worker_failure_propagates(monkeypatch, tmp_path):

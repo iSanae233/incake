@@ -769,7 +769,7 @@
   "tests/test_confirmed_csv.py": "f7419df9ea81de58c369e85f1234e460f9690a1840317a0358783682a205167e",
   "tests/test_continuity_reissue.py": "c6d9857e955fb2471344062188299fde864b0461f030375292d9db2dfe0898e1",
   "tests/test_csv_closing.py": "0fae7e34f4983317ed2d8c22c0ad87862b1723133d00062802898deddd1c8be6",
-  "tests/test_csv_compatibility.py": "68fbbb520aca676b92b8b00d768d8722657efe7da9941f0ba85f322801dbaf18",
+  "tests/test_csv_compatibility.py": "3cc898617c2d155325e16af89524a44d85c8776e68beda34c2017434a8969a7b",
   "tests/test_csv_service.py": "92f542ecac7f80861ff00aa08ebb39c3714728ec3b61e415d37c401b192f0eb0",
   "tests/test_csv_trials.py": "9f6c6691031a3c2e409b2b071f9ac88740140d8c8e86c2876c60d3ea072bbe91",
   "tests/test_desktop_continuity.py": "2f1a04ca681ec030de44f5b2d01314011a1bc36305a12c334e5b385ae88491a3",
