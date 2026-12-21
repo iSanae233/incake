@@ -19,6 +19,7 @@ _HIDDEN_FILES = frozenset({
     ".gitattributes",
     ".gitignore",
     ".github/workflows/build-macos.yml",
+    ".github/workflows/verify-csv.yml",
     ".github/workflows/verify.yml",
     ".node-version",
     "web/.node-version",
