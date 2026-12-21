@@ -16,6 +16,7 @@ import { createRoot } from 'react-dom/client'
 import { AppearanceProvider } from '/src/i18n.tsx'
 
 import { AddAccount } from '/src/components/setup/AddAccount.tsx'
+import { bankTitle } from '/src/components/setup/AccountBanks.tsx'
 import { SettingsMenu } from '/src/components/layout/SettingsMenu.tsx'
 const bundled=${JSON.stringify(JSON.parse(readFileSync(new URL('../core/adapters/csv_trials.json',import.meta.url),'utf8')).formats)}
 for(const row of bundled) row.can_import=row.template.columns.identity_check==null
@@ -140,6 +141,16 @@ window.runCases=async()=>{
    check(category(label).getAttribute('aria-pressed')==='true','Filter is not selected')
   }
   const row = id => [...list()].find(item => item.dataset.bank===id)
+  const english = (_zh, en) => en
+  for(const format of bundled.filter(item=>item.can_import)){
+   check(Boolean(bankTitle(format,english).category),'Missing category for '+format.format_id)
+  }
+  const hsbc = bundled.find(format=>format.format_id==='sg-hsbc-card')
+  const renamed = bankTitle({...hsbc,name:'SG statement export'},english)
+  check(renamed.category==='card'&&renamed.product==='credit_card','Renaming the format changed its classification')
+  const unknown = bankTitle({...hsbc,format_id:'future-format',name:'New credit card'},english)
+  check(!unknown.category&&!unknown.product,'An untagged format was categorized from its name')
+  check(row('trial-firefly-7e52bda489dd')?.querySelector('[data-slot="badge"]'),'Missing Capital One category badge')
   await filter('支付钱包')
   check(row('native-alipay_cn')?.querySelector('.lucide-wallet')&&!row('native-boc'),'Wallet filter or icon is incorrect')
   check(row('trial-bank2ynab-0aec3eab7799')?.querySelector('.lucide-wallet'),'NETELLER is missing from payment wallets')
@@ -151,8 +162,12 @@ window.runCases=async()=>{
   await filter('信用卡')
   check(row('trial-firefly-425277d6f1ea')?.querySelector('.lucide-credit-card'),'DKB legacy credit card was misclassified')
   check(!row('trial-firefly-71193c996ae0'),'DKB checking was classified as a credit card')
+  const search = field('银行或机构')
+  await type(search,'Capital One')
+  check(row('trial-firefly-7e52bda489dd')?.querySelector('.lucide-credit-card'),'Capital One Canada is missing from credit cards')
+  await type(search,'')
   await filter('投资与加密')
-  await type(field('银行或机构'),'新加坡 汇丰')
+  await type(search,'新加坡 汇丰')
   check(has('没有匹配的机构')&&find('添加其他银行或机构'),'No-match state removed the manual entry')
   await filter('信用卡')
   check(list().length===1&&list()[0].dataset.bank==='sg-hsbc-card','Credit card search included deposits')
@@ -169,8 +184,8 @@ window.runCases=async()=>{
   check(list().length===2,'All did not restore both matches')
   check(calls.every(c=>c.path==='/trials'),'Browsing triggered an unexpected request')
  },[native,
-    {...native,id:'alipay_cn',name:'支付宝',name_en:'Alipay',group_en:'Daily spending'},
-    {...native,id:'kraken',name:'Kraken',group_en:'Investments and crypto',kind:'api'}])
+    {...native,id:'alipay_cn',name:'支付宝',name_en:'Alipay'},
+    {...native,id:'kraken',name:'Kraken',kind:'api'}])
  await scenario('Currency selection, fresh preview and explicit one-step create',async()=>{
   await choose('sg-hsbc-savings');await file()
   check(button()?.disabled&&field('币种')&&!field('目标账户'),'Single currency not required')

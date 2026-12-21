@@ -3,13 +3,14 @@ import { ChartNoAxesCombined, ChevronRight, CreditCard, Landmark, LayoutGrid, Pl
 import { type Translate, useI18n } from '../../i18n'
 import { requestJson } from '../../api/transport'
 import { directoryPath } from '../../api/statementFormats'
-import type { ManagedInstitution, ManagedProduct } from '../../api/accountRegistration'
+import type { ManagedInstitution } from '../../api/accountRegistration'
 import type { Institution } from './InstitutionPicker'
-import { bankNames } from './bankNames'
+import { bankNames, nativeAccountCategories, type AccountCategory } from './bankNames'
 import { type Trial, canImport } from './TrialLayout'
 import { ChannelLogo } from '../ChannelIcon'
 import { Input } from '../ui/input'
 import { Button } from '../ui/button'
+import { Badge } from '../ui/badge'
 
 export type LocalDirectory = {
   digest: string
@@ -38,15 +39,13 @@ const norm = (s:string) => s.normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{
 export function bankTitle(f:Trial,t:Translate) {
   const raw = f.name.replace(/ · default$/,'').replaceAll(' · ',' ')
   const info = bankNames[f.format_id]
-  if (!info) return {name:raw,detail:'',aliases:[f.name,f.locator],product:'' as const}
-  const [bank,region,kind,aliases] = info
-  const product: ManagedProduct | '' = /credit card/i.test(raw) ? 'credit_card'
-    : /savings|checking|current account/i.test(raw) ? 'deposit' : ''
+  if (!info) return {name:raw,detail:'',aliases:[f.name,f.locator],category:undefined,product:'' as const}
+  const [bank,region,kind,aliases,category,suggestedProduct] = info
   const code = raw.match(/^([A-Z]{2}) /)?.[1]
   const place = code ? new Intl.DisplayNames('en',{type:'region'}).of(code==='UK'?'GB':code) : ''
   const english = raw.replace(/^[A-Z]{2} /,'')
   const detail = [region,kind].filter(Boolean).join(' ')
-  return {name:t(bank,english),detail:t(detail,place??''),product,
+  return {name:t(bank,english),detail:t(detail,place??''),category,product:suggestedProduct??('' as const),
     aliases:[raw,f.locator,bank,detail,region+bank+kind,bank+region+kind,...aliases,...aliases.map(a=>a+kind)]}
 }
 
@@ -58,25 +57,6 @@ const categories = {
   investment: { label: ['投资与加密', 'Investments and crypto'], icon: ChartNoAxesCombined },
 } as const
 type Category = keyof typeof categories
-type InstitutionCategory = Exclude<Category, 'all'>
-
-// Display classification for known formats whose names do not specify the account type.
-const formatCategories = new Map<string, InstitutionCategory>([
-  ['trial-firefly-425277d6f1ea', 'card'], // DKB legacy credit card
-  ['trial-firefly-db0d3329633d', 'card'], // Barclaycard
-  ['trial-firefly-1219e6f922d5', 'card'], // American Express Canada
-  ['trial-bank2ynab-d628b06e74e1', 'card'], // American Express Netherlands
-  ['trial-bank2ynab-521e445366cd', 'card'], // KBC credit
-  ['trial-bank2ynab-0d4ffe9aed1a', 'card'], // Swisscard
-  ['trial-bank2ynab-9b886fa32a1d', 'card'], // Amazon Visa LBB
-  ['trial-bank2ynab-17fd88b017bc', 'card'], // John Lewis Partnership Card
-  ['trial-bank2ynab-084759e6aaef', 'card'], // John Lewis Partnership Card (legacy)
-  ['trial-bank2ynab-e584a170d0c4', 'investment'], // Crypto.com
-  ['trial-firefly-70e8894427f4', 'investment'], // Questrade
-  ['trial-firefly-a7c36c33e94c', 'investment'], // flatex
-  ['trial-firefly-196bc45026f6', 'wallet'], // Payoneer
-  ['trial-bank2ynab-0aec3eab7799', 'wallet'], // Neteller
-])
 
 export type BankPosition = { query:string; category?:Category; id?:string; offset?:number }
 export function AccountBanks({native,installed,catalog,position,choose,chooseLocal,chooseInstalled,manual}:{
@@ -100,23 +80,17 @@ export function AccountBanks({native,installed,catalog,position,choose,chooseLoc
       const c=item.channel
       const suffix=item.slot?c.slots?.find(s=>s.key===item.slot)?.name:''
       const name=t(item.name,(c.name_en||c.name)+(suffix?' ('+suffix+')':''))
-      const category: InstitutionCategory = c.group_en === 'Daily spending' ? 'wallet'
-        : c.group_en === 'Investments and crypto' ? 'investment' : 'bank'
+      const category = nativeAccountCategories[c.id]
       return {name,id:'native-'+item.key,aliases:[item.name,c.name_en||'',c.id,c.region],logo:c.id,category,
         detail:item.have?t('已有 '+item.have+' 个',item.have+' added'):'',open:()=>choose(item)}
     }),
     ...installed.map(item=>{
-      const category: InstitutionCategory = item.product==='credit_card'?'card':'bank'
+      const category: AccountCategory = item.product==='credit_card'?'card':'bank'
       return {name:t(item.name,item.name_en),id:'ext-'+item.provider,
         aliases:[item.name,item.name_en,item.region,...item.aliases],detail:t(item.export_name,item.export_name_en),
         logo:null,category,open:()=>chooseInstalled(item)}
     }),
-    ...catalog.formats.map(item=>{
-      const label=bankTitle(item,t)
-      const category = formatCategories.get(item.format_id)
-        ?? (/\bcredit[ _-]+card\b/i.test(item.name) ? 'card' : 'bank')
-      return {...label,id:item.format_id,logo:null,category,open:()=>chooseLocal(item)}
-    })
+    ...catalog.formats.map(item=>({...bankTitle(item,t),id:item.format_id,logo:null,open:()=>chooseLocal(item)}))
   ]
   const items=institutions.filter(item=>(category==='all'||category===item.category)
     && words.every(term=>[item.name,item.detail,...item.aliases].some(v=>norm(v).includes(term))))
@@ -152,8 +126,8 @@ export function AccountBanks({native,installed,catalog,position,choose,chooseLoc
       if(e.key==='ArrowUp')(li?.previousElementSibling?.querySelector('button')??input.current)?.focus()
       else li?.nextElementSibling?.querySelector('button')?.focus()
     }}>
-      {items.map(({id,name,detail,logo,category,open})=>{
-        const Icon=categories[category].icon
+      {items.map(({id,name,detail,logo,category:tag,open})=>{
+        const Icon=tag?categories[tag].icon:Landmark
         return <li key={id}>
           <button data-bank={id} type="button" onClick={()=>{
             Object.assign(position,{query,id,offset:box.current?.scrollTop});open()
@@ -162,6 +136,7 @@ export function AccountBanks({native,installed,catalog,position,choose,chooseLoc
               <span className="grid size-9 shrink-0 place-items-center rounded-input bg-chip-1 text-chip-1-ink"><Icon className="size-5" aria-hidden="true"/></span>}
             <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5 wrap-anywhere">
               <strong className="text-body">{name}</strong>{detail&&<span className="text-table text-ink-2">{detail}</span>}
+              {category==='all'&&tag&&<Badge variant="outline">{t(categories[tag].label[0],categories[tag].label[1])}</Badge>}
             </span>
             <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-ink-3"/>
           </button>
