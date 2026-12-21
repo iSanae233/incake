@@ -16,6 +16,7 @@ import { createRoot } from 'react-dom/client'
 import { AppearanceProvider } from '/src/i18n.tsx'
 
 import { AddAccount } from '/src/components/setup/AddAccount.tsx'
+import { SettingsMenu } from '/src/components/layout/SettingsMenu.tsx'
 const bundled=${JSON.stringify(JSON.parse(readFileSync(new URL('../core/adapters/csv_trials.json',import.meta.url),'utf8')).formats)}
 for(const row of bundled) row.can_import=row.template.columns.identity_check==null
 import { invalidateReads } from '/src/api/readCache.ts'
@@ -91,6 +92,18 @@ window.fetch=async(url,init={})=>{
  if(path==='/registration-confirm')return Response.json({...preview(data,!!data.channel),account_id:'acct-0005'},{status:201})
  throw Error('Unexpected path '+path)
 }
+const preference = label => find(label, '[role=menuitemradio]')
+window.openAppearanceSettings = async () => {
+  await render(null)
+  await render(<SettingsMenu appearanceOnly/>)
+  await click(document.querySelector('button[aria-label="设置"]'))
+  await until(() => preference('浅色'))
+  await act(async () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+}
+window.pickAppearance = label => click(preference(label))
+window.closeAppearanceSettings = async () => { await render(null) }
+window.appearanceIsChecked = label => preference(label)?.getAttribute('aria-checked') === 'true'
+
 window.runCases=async()=>{
  const cases=[]
  async function scenario(name,fn){
@@ -214,4 +227,58 @@ test('Account registration in an isolated browser', { timeout: 60000 }, async t 
     await new Promise(resolve => setTimeout(resolve, 100))
   }
   for (const row of await evaluate('window.runCases()')) await t.test(row.name, () => assert.equal(row.error, undefined, row.error))
+
+  await t.test('Follow system updates the theme and persists the preference', async () => {
+    const emulate = value => cdp.send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-color-scheme', value }],
+    }, sessionId)
+    const applied = () => evaluate('document.documentElement.dataset.theme')
+    const stored = () => evaluate('JSON.parse(localStorage.getItem("ledger.appearance")).theme')
+    const expectTheme = async expected => {
+      for (let i=0; i<50; i++) {
+        if (await applied() === expected) return
+        await new Promise(resolve => setTimeout(resolve, 20))
+      }
+      assert.equal(await applied(), expected)
+    }
+
+    await emulate('dark')
+    await evaluate('window.openAppearanceSettings()')
+    assert.equal(await applied(), 'light')
+    await evaluate('window.pickAppearance("跟随系统")')
+    assert.equal(await applied(), 'dark')
+    assert.equal(await stored(), 'system')
+    assert.equal(await evaluate('window.appearanceIsChecked("跟随系统")'), true)
+    await emulate('light')
+    await expectTheme('light')
+    assert.equal(await stored(), 'system')
+
+    await evaluate('window.openAppearanceSettings()')
+    assert.equal(await evaluate('window.appearanceIsChecked("跟随系统")'), true)
+    await emulate('dark')
+    await expectTheme('dark')
+    await evaluate('window.pickAppearance("深色")')
+    await emulate('light')
+    await evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
+    assert.equal(await applied(), 'dark')
+    assert.equal(await stored(), 'dark')
+    assert.equal(await evaluate('window.appearanceIsChecked("深色")'), true)
+  })
+
+  await t.test('Desktop bridge saves the system preference and restores the selection', async () => {
+    await evaluate(`
+      window.deviceAppearance = { locale: 'zh-CN', theme: 'light' }
+      window.pywebview = { api: { appearance_preferences: async value => {
+        if (value) window.deviceAppearance = value
+        return window.deviceAppearance
+      } } }
+      window.openAppearanceSettings()
+    `)
+    await evaluate('window.pickAppearance("跟随系统")')
+    assert.equal(await evaluate('window.deviceAppearance.theme'), 'system')
+    await evaluate('window.openAppearanceSettings()')
+    assert.equal(await evaluate('window.appearanceIsChecked("跟随系统")'), true)
+    assert.equal(await evaluate('document.documentElement.dataset.theme'), 'light')
+    await evaluate('window.closeAppearanceSettings()')
+  })
 })

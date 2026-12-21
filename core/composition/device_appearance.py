@@ -8,7 +8,7 @@ from core.adapters.json_files import atomic_json, read_json
 def _valid(value):
     return (isinstance(value, dict) and set(value) == {"locale", "theme"}
             and value["locale"] in ("zh-CN", "en")
-            and value["theme"] in ("light", "dark"))
+            and value["theme"] in ("light", "dark", "system"))
 
 
 class DeviceAppearance:
