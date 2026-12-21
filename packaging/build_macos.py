@@ -131,6 +131,7 @@ def build_standalone(output, runtime_dir, data_home, version, identifier):
     if any(overlaps(output, p) for p in protected):
         raise ValueError("独立候选必须在日常程序、账本和运行环境源目录之外。")
     check_home_location(data, output.resolve(), runtime_dir.resolve(),
+                        Path("/Applications/incake.app").resolve(),
                         (home / "Applications/incake.app").resolve(),
                         (home / "Applications/统一账本.app").resolve())
     output.parent.mkdir(parents=True, exist_ok=True)

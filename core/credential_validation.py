@@ -150,6 +150,7 @@ def verify(channel, values):
     except SourceError as exc:
         messages = {
             "authorization": "认证或所需只读权限未通过，请检查凭据及权限设置后重试。",
+            "profile_ambiguous": "Wise 返回多份账户资料，无法确定本账本对应的资料。请核对授权范围。",
             "deadline": "验证已达到等待时限，请稍后重试。",
             "timeout": "验证连接超时，请检查网络后重试。",
             "certificate": "安全证书校验未通过，请检查系统时间和证书信任。",

@@ -5,6 +5,7 @@ bank's cash and identity; proven same-CNY mirrors may retain the existing wallet
 primary identity. Distinct platforms and wallet accounts never become one wallet.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
@@ -182,6 +183,26 @@ def is_candidate(bank, wallet, window_days=PAYMENT_WINDOW_DAYS):
     return number == wallet.amount and currency == wallet.currency
 
 
+def _confirmed_edges(resolve, edges) -> list[tuple[int, int]]:
+    offered = set(edges)
+    choices = resolve(edges)
+    if not isinstance(choices, Mapping):
+        return []
+    try:
+        pairs = [(wi, bi) for wi, bi in choices.items()]
+    except (TypeError, ValueError, LookupError, RuntimeError):
+        return []
+
+    wallets, banks = set(), set()
+    for wi, bi in pairs:
+        if (type(wi) is not int or type(bi) is not int
+                or (wi, bi) not in offered or wi in wallets or bi in banks):
+            return []
+        wallets.add(wi)
+        banks.add(bi)
+    return pairs
+
+
 def match(bank_entries, evidence, window_days=PAYMENT_WINDOW_DAYS, *, resolve=None):
     """Match bank cash rows and wallet evidence only on exact, unique facts."""
     banks = list(bank_entries)
@@ -225,7 +246,7 @@ def match(bank_entries, evidence, window_days=PAYMENT_WINDOW_DAYS, *, resolve=No
     if resolve:
         edges = [(wi, bi) for bi, candidates in enumerate(bank_candidates) if bi not in consumed_banks
                  for wi in candidates if wi not in consumed_wallets]
-        for wi, bi in resolve(edges).items():
+        for wi, bi in _confirmed_edges(resolve, edges):
             matches.append({"bank_index": bi, "wallet_index": wi})
             consumed_banks.add(bi)
             consumed_wallets.add(wi)

@@ -20,6 +20,7 @@ class SourceError(RuntimeError):
         self.channel, self.phase, self.reason, self.status = channel, phase, reason, status
         details = {
             'incomplete': '必需来源资料不完整，请核对该渠道原始资料后重新识别',
+            'profile_ambiguous': '返回多份账户资料，无法确定本账本对应的资料，请核对授权范围',
             'protocol': '返回资料不完整或格式异常，请稍后重新识别',
             'authorization': '访问授权或权限未通过，请核对在线取数设置后重新识别',
             'certificate': '安全证书验证未通过，请核对本机时间和证书信任后重新识别',

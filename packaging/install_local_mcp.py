@@ -154,12 +154,12 @@ def start(bundle, access, check):
             Path(sys.executable) == res / RUNTIME == Path(binding["runtime"]) and
             sys.implementation.cache_tag == "cpython-312", "Desktop binding changed. Reinstall the matching MCP package.")
     manifest = validate(bundle)
+    require(manifest["version"] == conf["version"] == binding["version"],
+            "Install the matching MCP package after this upgrade.")
     contract = res / "mcp-compatibility.json"
     if contract.exists():
         require(json.loads(contract.read_bytes()) == dict(version=conf["version"], sdk=SDK, abi="cpython-312", format=2),
                 "MCP compatibility changed. Install the matching MCP package.")
-    else:
-        require(manifest["version"] == conf["version"], "Install the matching MCP package after this upgrade.")
     code = res / "app"
     server = code / "scripts" / "ledger_mcp.py"
     sdk = bundle / "sdk"

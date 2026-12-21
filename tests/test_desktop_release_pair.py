@@ -73,3 +73,44 @@ def test_mcp_native_checks_keep_binary_path_intact(tmp_path, monkeypatch):
         (["/usr/bin/lipo", binary, "-verify_arch", "arm64"], True),
         (["/usr/bin/codesign", "--verify", "--strict", binary], True),
     ]
+
+
+@pytest.mark.parametrize("check", [True, False])
+def test_matching_sdk_cannot_override_a_mismatched_desktop_version(tmp_path, monkeypatch, check):
+    from types import SimpleNamespace
+    from core.composition import desktop_upgrade
+
+    monkeypatch.syspath_prepend(str(pair.ROOT / "packaging"))
+    import install_local_mcp as bridge
+
+    res = tmp_path / "incake.app/Contents/Resources"
+    res.mkdir(parents=True)
+    bundle = tmp_path / "releases/1.0.0"
+    bundle.mkdir(parents=True)
+    (bundle / "manifest.json").write_text("{}")
+    conf = dict(version="1.0.1", data_home=str(tmp_path / "data"))
+    contract = dict(version=conf["version"], sdk=bridge.SDK, abi="cpython-312", format=2)
+    (res / "mcp-compatibility.json").write_text(json.dumps(contract))
+    binding = dict(format=2, version=bundle.name, manifest=bridge.digest(bundle / "manifest.json"),
+                   identifier="fixture", installation=str(res / "installation.json"),
+                   runtime=str(res / bridge.RUNTIME), data_home=conf["data_home"])
+    (tmp_path / "active.json").write_text(json.dumps(binding))
+    monkeypatch.setattr(bridge, "app_info", lambda app: (res, conf, "fixture"))
+    monkeypatch.setattr(bridge, "validate", lambda path: {"version": bundle.name})
+    monkeypatch.setattr(bridge, "sys", SimpleNamespace(executable=binding["runtime"], path=[],
+                                                      implementation=SimpleNamespace(cache_tag="cpython-312")))
+    monkeypatch.setattr(desktop_upgrade, "prepare", lambda *a, **kw: pytest.fail("opened data"))
+    with pytest.raises(ValueError, match="matching MCP package"):
+        bridge.start(bundle, "read", check)
+
+
+def test_standalone_rejects_data_inside_system_app_before_assembly(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(pair.ROOT / "packaging"))
+    import build_macos
+
+    monkeypatch.setattr(build_macos, "candidate_home", lambda path: Path("/Applications/incake.app/data"))
+    monkeypatch.setattr(build_macos, "assemble", lambda *a, **kw: pytest.fail("started assembly"))
+    output = tmp_path / "candidate/incake.app"
+    with pytest.raises(ValueError, match="数据位置无效"):
+        build_macos.build_standalone(output, tmp_path / "runtime", "~/data", "1.0.0", "fixture")
+    assert not output.parent.exists()
