@@ -1,4 +1,4 @@
-type DeviceAppearanceBridge = (value?: { locale: 'zh-CN' | 'en'; theme: 'light' | 'dark' }) => Promise<unknown>
+type DeviceAppearanceBridge = (value?: { locale: 'zh-CN' | 'en'; theme: 'light' | 'dark' | 'system' }) => Promise<unknown>
 export type UpdateAction = 'status' | 'auto' | 'enable' | 'disable' | 'check' | 'open'
 export type UpdateState = { version: string; latest?: string | null; automatic: boolean; failed: boolean }
 

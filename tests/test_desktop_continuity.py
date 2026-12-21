@@ -11,6 +11,7 @@ import pytest
 from core import workspaces, secretbox_macos as mac
 from core.composition import desktop_upgrade as upgrade
 from core.composition.desktop_selection import DesktopSelection
+from core.composition.device_appearance import DeviceAppearance
 from core.composition.app_updates import UpdateCheck, latest_version, version_key
 from scripts import api_ops
 
@@ -33,6 +34,18 @@ def choose(client, lid):
 
 def state(client):
     return client.get('/api/workspaces')
+
+
+@pytest.mark.parametrize("theme", ["light", "dark", "system"])
+def test_desktop_appearance_survives_restart(tmp_path, theme):
+    prefs = DeviceAppearance(tmp_path)
+    assert prefs.read() == {"locale": "zh-CN", "theme": "light"}
+    saved = {"locale": "en", "theme": theme}
+    assert prefs.save(saved) == saved
+    fresh = DeviceAppearance(tmp_path)
+    assert fresh.read() == saved
+    assert fresh.save({**saved, "theme": "unknown"}) is None
+    assert fresh.read() == saved
 
 
 def test_restart_rename_same_names_demo_and_two_users(books, data_home, tmp_path):

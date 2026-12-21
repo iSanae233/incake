@@ -80,6 +80,7 @@ export function SettingsMenu({ appearanceOnly = false }: { appearanceOnly?: bool
         </DropdownMenuGroup>
         <DropdownMenuGroup aria-label={t('外观', 'Appearance')}>
           <DropdownMenuLabel>{t('外观', 'Appearance')}</DropdownMenuLabel>
+          <PreferenceItem checked={theme === 'system'} onPick={() => { preferencePicked.current = true; setTheme('system') }}>{t('跟随系统', 'Follow system')}</PreferenceItem>
           <PreferenceItem checked={theme === 'light'} onPick={() => { preferencePicked.current = true; setTheme('light') }}>{t('浅色', 'Light')}</PreferenceItem>
           <PreferenceItem checked={theme === 'dark'} onPick={() => { preferencePicked.current = true; setTheme('dark') }}>{t('深色', 'Dark')}</PreferenceItem>
         </DropdownMenuGroup>

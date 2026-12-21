@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { appearanceBridge } from './lib/desktop'
 
 export type Locale = 'zh-CN' | 'en'
-export type Theme = 'light' | 'dark'
+export type Theme = 'light' | 'dark' | 'system'
 export type Appearance = { locale: Locale; theme: Theme }
 export type Message = readonly [zh: string, en: string]
 export type Translate = (zh: string, en: string) => string
@@ -44,7 +44,7 @@ export const useI18n = () => useContext(AppearanceContext)
 
 function isAppearance(value: unknown): value is Appearance {
   return Boolean(value && typeof value === 'object' && 'locale' in value && 'theme' in value
-    && (value.locale === 'zh-CN' || value.locale === 'en') && (value.theme === 'light' || value.theme === 'dark'))
+    && (value.locale === 'zh-CN' || value.locale === 'en') && (value.theme === 'light' || value.theme === 'dark' || value.theme === 'system'))
 }
 
 function browserAppearance() {
@@ -66,11 +66,17 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
 
   useLayoutEffect(() => {
     const root = document.documentElement
-    root.dataset.themeChanging = ''
-    root.dataset.theme = appearance.theme
+    const scheme = appearance.theme === 'system' ? window.matchMedia('(prefers-color-scheme: dark)') : null
+    const applyTheme = () => {
+      root.dataset.themeChanging = ''
+      root.dataset.theme = scheme ? (scheme.matches ? 'dark' : 'light') : appearance.theme
 
-    root.getBoundingClientRect()
-    delete root.dataset.themeChanging
+      root.getBoundingClientRect()
+      delete root.dataset.themeChanging
+    }
+    applyTheme()
+    scheme?.addEventListener('change', applyTheme)
+    return () => scheme?.removeEventListener('change', applyTheme)
   }, [appearance.theme])
 
   const persist = useCallback((next: Appearance, retry = false) => {
