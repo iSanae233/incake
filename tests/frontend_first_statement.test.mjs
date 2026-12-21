@@ -219,3 +219,5 @@ test('Account registration in an isolated browser', { timeout: 60000 }, async t 
 // CI scope fixture
 
 // CI scope fixture
+
+test("Fork gate fixture", () => assert.fail("expected failure"))
