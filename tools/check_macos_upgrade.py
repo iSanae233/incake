@@ -6,6 +6,7 @@ from pathlib import Path
 import platform
 import plistlib
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -24,20 +25,27 @@ def app_version(app):
     return json.loads((app / "Contents/Resources/installation.json").read_bytes())["version"]
 
 
-def app_fingerprint(app):
-    """Hash the same file, mode and link manifest as archive_macos.manifest."""
+def app_fingerprint(app, *, include_directories=False):
+    """Keep the published revision format unless comparing packaged bundles."""
     require(app.is_dir() and app.resolve() == app, "invalid app tree")
     entries = {}
+    directories = {}
     for file in app.rglob("*"):
         name = file.relative_to(app).as_posix()
         if file.is_symlink():
             entries[name] = dict(link=str(file.readlink()))
-        elif not file.is_dir():
+        elif file.is_dir():
+            if include_directories:
+                directories[name] = stat.S_IMODE(file.stat().st_mode)
+        else:
             require(file.is_file(), "unexpected application entry")
             with file.open('rb') as stream:
                 entries[name] = dict(mode=file.stat().st_mode & 0o777,
                                      sha256=hashlib.file_digest(stream, 'sha256').hexdigest())
     require(entries, "empty app tree")
+    if include_directories:
+        directories["."] = stat.S_IMODE(app.stat().st_mode)
+        entries.update(directories)
     return hashlib.sha256(json.dumps(entries, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
@@ -202,8 +210,14 @@ def _roundtrip(previous, candidate, previous_version, candidate_version, fingerp
 
 
 if __name__ == "__main__":
-    require(len(sys.argv) == 3, "expected two application paths")
-    if sys.argv[1] == "--replay":
+    if sys.argv[1:2] == ["--compare-bundles"]:
+        require(len(sys.argv) == 4, "expected two application paths")
+        original, packaged = (Path(arg).absolute() for arg in sys.argv[2:])
+        require(app_fingerprint(original, include_directories=True) ==
+                app_fingerprint(packaged, include_directories=True), "packaged app differs from original")
+    elif len(sys.argv) != 3:
+        raise SystemExit("expected two application paths")
+    elif sys.argv[1] == "--replay":
         replay(Path(sys.argv[2]))
     else:
         exercise(*(Path(arg).resolve() for arg in sys.argv[1:]))

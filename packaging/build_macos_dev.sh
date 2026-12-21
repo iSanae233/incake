@@ -50,10 +50,6 @@ app="$work/$name.app"
 
 cd "$assets"
 base="incake-$VERSION-dev-macos-arm64"
-verify_app() {
-    codesign --verify --strict --deep "$1"
-    diff -qr "$app" "$1"
-}
 
 broker="$app/Contents/Helpers/CSVBroker.app/Contents"
 reader="$broker/XPCServices/io.github.leslieeeth.incake.CSVBroker.Reader.xpc/Contents"
@@ -64,22 +60,13 @@ packages=()
 if [[ $format != dmg ]]; then
     ditto -c -k --keepParent --norsrc "$app" "$base.zip"
     ditto -x -k "$base.zip" "$work/unpacked"
-    verify_app "$work/unpacked/$name.app"
+    unpacked="$work/unpacked/$name.app"
+    codesign --verify --strict --deep "$unpacked"
+    "$py" -ISB "$work/src/tools/check_macos_upgrade.py" --compare-bundles "$app" "$unpacked"
     packages+=("$base.zip")
 fi
 if [[ $format != zip ]]; then
-    mkdir "$work/image"
-    ditto "$app" "$work/image/$name.app"
-    ln -s /Applications "$work/image/Applications"
-    hdiutil create -srcfolder "$work/image" -volname "$name" -format UDZO "$base.dmg"
-    hdiutil verify "$base.dmg"
-    mountpoint="$work/mounted"
-    hdiutil attach -readonly -nobrowse -mountpoint "$mountpoint" "$base.dmg"
-    trap 'hdiutil detach "$mountpoint"' EXIT
-    verify_app "$mountpoint/$name.app"
-    test "$(readlink "$mountpoint/Applications")" = /Applications
-    hdiutil detach "$mountpoint"
-    trap - EXIT
+    bash "$work/src/packaging/build_macos_dmg.sh" "$app" "$base.dmg" "$work"
     packages+=("$base.dmg")
 fi
 printf '%s\n' "$commit" > SOURCE_COMMIT
