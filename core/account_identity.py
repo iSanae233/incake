@@ -29,6 +29,12 @@ class RegistryError(Exception):
         self.field = field
 
 
+def clean_note(value):
+    if not isinstance(value, str) or (value and not value.isprintable()) or len(value.strip()) > 200:
+        raise RegistryError("账户备注须为单行文字，最多 200 个字符。", "note")
+    return value.strip()
+
+
 # ── 文件读写 ────────────────────────────────────────────────────
 
 def _clean_source(raw):
@@ -72,6 +78,7 @@ def _clean_row(raw):
         # 「这个名字是用户自己起的」——见 `rename()` 与 `generate_doc` 的
         # 说明：一旦为真，懒生成再也不拿 label / cn_l2 覆盖 name
         "renamed": bool(raw.get("renamed")),
+        **({"note": raw["note"]} if isinstance(raw.get("note"), str) else {}),
     }
 
 
@@ -301,6 +308,7 @@ def generate_doc(root, rows=None, *, next_id=0):
                        **({'funding_account_id':a.get('funding_account_id'),'funding_sub_account':a.get('funding_sub_account')}
                           if setup_mod.is_wallet_instance(a) and a['channel']=='alipayhk' else {})},
             "renamed": mine,
+            **({"note": prev["note"]} if prev and "note" in prev else {}),
         })
 
     # ② 勾选已不在的旧条目：冻结保留，只重算 status
@@ -333,6 +341,7 @@ def generate_doc(root, rows=None, *, next_id=0):
             "beancount_accounts": [acc],
             "source": {"kind": "manual"},
             "renamed": mine,
+            **({"note": prev["note"]} if prev and "note" in prev else {}),
         })
 
 
@@ -350,7 +359,7 @@ def generate_doc(root, rows=None, *, next_id=0):
     return {"accounts": out, "next_id": _watermark(out, minter.n)}
 
 
-def ensure(root, write=True):
+def ensure(root, write=True, *, initial_notes=None):
     """生成（必要时落盘）并返回全部条目。**读端点的入口。**
 
     只在内容真的变了才写盘：读端点每次请求都会调它，无谓重写会让
@@ -359,11 +368,21 @@ def ensure(root, write=True):
     落盘只是省一次计算，所以吞掉 OSError 照常返回。
     """
     doc = generate_doc(root)
+    if initial_notes:
+        for row in doc["accounts"]:
+            if "note" in row:
+                continue
+            source = row["source"]
+            key = (setup_mod.instance_key(source) if source["kind"] == "channel"
+                   else next(iter(row["beancount_accounts"]), None))
+            if key in initial_notes:
+                row["note"] = initial_notes[key]
     if write and doc != load_doc(root):
         try:
             save(root, doc["accounts"], doc["next_id"])
         except OSError:
-            pass
+            if initial_notes:
+                raise
     return doc["accounts"]
 
 

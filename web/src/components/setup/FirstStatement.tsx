@@ -18,8 +18,9 @@ import { bankTitle, type LocalDirectory } from './AccountBanks'
 import { TrialLayout, type Trial } from './TrialLayout'
 import { FirstRows, FirstTotals } from './FirstStatementRows'
 
-export function FirstStatement({item,native,withoutFile,catalog,options,busy,setBusy,back,saved}:{
+export function FirstStatement({item,native,withoutFile,manual,catalog,options,busy,setBusy,back,saved}:{
   item?:Trial; native?:Institution; withoutFile:()=>void; catalog:LocalDirectory; options:ManagedAccountOptions; busy:boolean
+  manual?:()=>void
   setBusy:(b:boolean)=>void;back:(clear:boolean)=>void;saved:()=>void
 }){
   const {t}=useI18n()
@@ -201,8 +202,10 @@ export function FirstStatement({item,native,withoutFile,catalog,options,busy,set
       </div>
     </div>
     <DialogFooter className="flex-row flex-wrap items-center justify-between gap-3 sm:justify-between">
-      {result?<FirstTotals result={result}/>:native&&!file?
-        <Button type="button" variant="link" size="sm" onClick={withoutFile}>{t('暂不选账单','Add without a statement')}</Button>:<span/>}
+      {result?<FirstTotals result={result}/>:native&&!file?<div className="flex flex-wrap gap-2">
+        <Button type="button" variant="link" size="sm" onClick={withoutFile}>{t('暂不选账单','Add without a statement')}</Button>
+        {manual && <Button type="button" variant="link" size="sm" onClick={manual}>{t('手动记账','Record manually')}</Button>}
+      </div>:<span/>}
       {file?<Button className="ml-auto" disabled={!canSave} type="button" loading={busy} onClick={()=>void save()}>{t('添加账户并导入','Add account and import')}</Button>:button}
     </DialogFooter>
   </>

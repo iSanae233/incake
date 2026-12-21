@@ -23,6 +23,7 @@ import {
 } from './ui/dialog'
 import { Input } from './ui/input'
 import { Field } from './Field'
+import { AccountNoteField } from './AccountNoteField'
 import { DateInput } from './DateInput'
 import { Skeleton } from './ui/skeleton'
 import { toast } from '../lib/notifications'
@@ -136,18 +137,25 @@ function RenameDialog({ a, onClose, onDone }: {
 }) {
   const { t: uiText } = useI18n()
   const [v, setV] = useState(a.name)
+  const [note, setNote] = useState(a.note ?? '')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
-  const bad = nameProblem(v, uiText)
-  const nameLabel = uiText(isManageableSubject(a) ? '科目名称' : '账户名称', 'Account name')
+  const nameChanged = v.trim() !== a.name
+  const bad = nameChanged ? nameProblem(v, uiText) : null
+  const unchanged = !nameChanged && note.trim() === (a.note ?? '')
+  const subject = isManageableSubject(a)
+  const nameLabel = uiText(subject ? '科目名称' : '账户名称', 'Account name')
   const submit = () => {
     setBusy(true)
     setErr(null)
-    accountsApi.accountRename(a.id, v)
+    accountsApi.updateAccountProfile(a.id, {
+      name: nameChanged ? v : undefined,
+      note: note.trim() === (a.note ?? '') ? undefined : note,
+    })
       .then((r) => {
         toast.add({
-          type: 'success', title: uiText(`${nameLabel}已更新`, 'Account name updated'), description: r.name,
+          type: 'success', title: uiText('账户资料已更新', 'Account details updated'), description: r.name,
         })
         onDone()
       })
@@ -159,10 +167,10 @@ function RenameDialog({ a, onClose, onDone }: {
     <Dialog open onOpenChange={(x) => { if (!x && !busy) onClose() }}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="wrap-anywhere pr-6">{uiText(`修改「${a.name}」`, `Rename “${a.name}”`)}</DialogTitle>
+          <DialogTitle className="wrap-anywhere pr-6">{uiText(`编辑「${a.name}」`, `Edit “${a.name}”`)}</DialogTitle>
         </DialogHeader>
 
-        <form {...enterSubmits(submit, busy || !!bad || v === a.name)}
+        <form {...enterSubmits(submit, busy || !!bad || unchanged)}
               className="contents">
 
         {err && <Alert tone="bad">{err}</Alert>}
@@ -172,9 +180,10 @@ function RenameDialog({ a, onClose, onDone }: {
                  onChange={(e) => setV(e.target.value)} />
         </Field>
 
+        {!subject && <AccountNoteField value={note} onChange={setNote} disabled={busy}/>}
         <DialogFooter>
           <Button variant="outline" disabled={busy} onClick={onClose}>{uiText("取消", "Cancel")}</Button>
-          <Button type="submit" disabled={!!bad || v === a.name} loading={busy}>
+          <Button type="submit" disabled={!!bad || unchanged} loading={busy}>
             {uiText("保存", "Save")}
           </Button>
         </DialogFooter>

@@ -1673,6 +1673,7 @@ export interface RegistryAccount {
   account_product?: 'credit_card'
   id: string
   name: string
+  note?: string
   type: AccountType
 
   directory?: AccountDirectory
@@ -1758,6 +1759,7 @@ export interface SetupSaved {
 export interface CreateSetupAssetInput {
   channel: string
   label?: string
+  note?: string
   opened_on?: string
   revision: string
   idempotency_key: string
@@ -2318,6 +2320,7 @@ export interface AccountRenameResult {
   id: string
 
   name: string
+  note?: string
 
   renamed: boolean
 

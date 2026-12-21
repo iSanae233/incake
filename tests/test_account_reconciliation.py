@@ -44,6 +44,51 @@ def write(client, body, expected=200):
     return result.json
 
 
+def test_managed_account_note_survives_retry_and_can_be_cleared(tmp_path, monkeypatch):
+    from core import account_identity
+
+    client = client_for(tmp_path)
+    settings = client.get('/api/setup?view=accounts').json['managed_accounts']
+    request = dict(rev=settings['rev'], request_id='salary-card', name='Same bank',
+                   product='credit_card', currency='CNY', start_date=MONTH+'-01',
+                   note='Monthly payroll')
+    save = account_identity.save
+
+    def interrupt_note_save(root, rows, next_id):
+        if any(row.get('note') for row in rows):
+            raise OSError('interrupted registry write')
+        return save(root, rows, next_id)
+
+    with monkeypatch.context() as scoped:
+        scoped.setattr(account_identity, 'save', interrupt_note_save)
+        with pytest.raises(OSError, match='interrupted registry write'):
+            client.post(SETUP, json=request)
+
+    recovered = client.post(SETUP, json=request)
+    assert recovered.status_code == 201, recovered.json
+    account_id = recovered.json['account_id']
+    path = f'/api/accounts/id/{account_id}'
+
+    def profile():
+        accounts = client.get('/api/setup?view=accounts').json['accounts']
+        return next(row for row in accounts if row['id'] == account_id)
+
+    initial = profile()
+    assert initial['note'] == 'Monthly payroll'
+    assert initial['beancount_accounts'][0].startswith('Liabilities:Managed:')
+    for invalid in (None, 123, 'first\nsecond', 'a' * 201):
+        invalid_response = client.patch(path, json={'note': invalid})
+        assert invalid_response.status_code == 400 and invalid_response.json['field'] == 'note'
+    assert client.patch(path, json={'note': 'Family spending'}).status_code == 200
+    assert profile()['note'] == 'Family spending'
+    assert client.patch(path, json={'name': 'Family credit card', 'note': ''}).status_code == 200
+    assert client.post(SETUP, json=request).json['account_id'] == account_id
+    updated = profile()
+    assert updated['name'] == 'Family credit card' and updated['note'] == ''
+    assert updated['beancount_accounts'] == initial['beancount_accounts']
+    assert 'Monthly payroll' not in (tmp_path/'accounts.bean').read_text()
+
+
 def post(root, method, day, amount, other='Expenses:Food'):
     with (root/'main.bean').open('a') as out:
         out.write(f'\n{MONTH}-{day} * "Synthetic"\n  {method} {amount} CNY\n  {other} {-amount} CNY\n')

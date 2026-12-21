@@ -24,6 +24,7 @@ export interface ManagedAccountOptions {
   accounts: ManagedAccount[]
 }
 export type AccountRegistration = Omit<ManagedAccountDraft, 'draft_id'> & {
+  note?: string
   rev: string
   request_id: string
 }

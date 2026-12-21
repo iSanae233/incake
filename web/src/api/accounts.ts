@@ -33,9 +33,9 @@ export const accountsApi = {
     requestJson<BalancesResp>('/api/balances'
       + (month ? `?month=${encodeURIComponent(month)}` : '')),
 
-  accountRename: (accountId: string, name: string) =>
+  updateAccountProfile: (accountId: string, fields: { name?: string; note?: string }) =>
     writeJson<AccountRenameResult>(`/api/accounts/id/${encodeURIComponent(accountId)}`,
-      { method: 'PATCH', body: JSON.stringify({ name }) }, 'all'),
+      { method: 'PATCH', body: JSON.stringify(fields) }, 'all'),
 
   accountClose: (accountId: string, date?: string) =>
     writeJson<AccountCloseResult>(

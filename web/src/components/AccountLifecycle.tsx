@@ -287,6 +287,7 @@ function Row({ a, members, tree, bal, balanceNotice, open, targetRef, onToggle, 
   const icon = channel ? <ChannelLogo id={channel} label={a.name} size={38} /> : <NeutralMark text={a.name} size={38}/>
   const description = sub && <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
     {duplicate && <span>{a.id}</span>}
+    {duplicate && a.note && <span className="wrap-anywhere">{a.note}</span>}
     {tail && <span>{uiText('尾号', 'Ending in')} {tail}</span>}
     {showUnits && <span className="flex flex-wrap gap-x-2">{units.map(code => <span key={code}>{code}</span>)}</span>}
     {caption && <span className={meta ? 'group-has-[[data-wallet-funding][data-account-dirty]]/account:hidden' : undefined}>{caption}</span>}
@@ -410,6 +411,7 @@ function Detail({ a, nodes, flat, balance, bal, balanceNotice, onAct, statementS
           <DialogHeader><DialogTitle>{a.name}</DialogTitle></DialogHeader>
           <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3">
             <KV k={uiText('账户编号', 'Account ID')}><span className="tnum wrap-anywhere">{a.id}</span></KV>
+            {a.note && <KV k={uiText('备注', 'Note')}>{a.note}</KV>}
             {!!units.length && <KV k={uiText('币种', 'Currencies')}>{units.join(' ')}</KV>}
             {a.source.tail && !a.name.endsWith(a.source.tail) && <KV k={uiText('尾号', 'Ending in')}>{a.source.tail}</KV>}
             {bal && <KV k={uiText('余额日期', 'Balance date')}><span className="tnum">{bal.as_of}</span></KV>}
@@ -426,6 +428,8 @@ function Detail({ a, nodes, flat, balance, bal, balanceNotice, onAct, statementS
             {flat.map(n => <Acct key={n} name={n}/>)}
           </div>}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Button size="sm" variant="outline" disabled={!a.capabilities.can_rename}
+              onClick={() => { setInfo(false); onAct('rename') }}>{uiText('编辑账户', 'Edit account')}</Button>
             <Button size="sm" variant="danger" onClick={() => { setInfo(false); onAct('erase') }}>{uiText("彻底抹除…", "Permanently delete…")}</Button>
             <span className="text-min text-ink-3">{uiText("移除历史分录与报表归档。", "Remove past entries and report archives.")}</span>
           </div>

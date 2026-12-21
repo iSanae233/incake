@@ -10,6 +10,7 @@ import { setupAccountsCn } from '../../api/labels'
 import type { CatalogChannel, CreateSetupAssetInput, SetupState } from '../../api/types'
 
 import { AccountSelect } from '../AccountSelect'
+import { AccountNoteField } from '../AccountNoteField'
 
 import { Button } from '../ui/button'
 import {
@@ -33,6 +34,8 @@ import { BASE, navigate } from '../../router'
 import { localDate } from '../../lib/datePeriod'
 
 import {payloadOf,instanceNeeds,validFunding,fieldLabel} from './instanceModel'
+
+const nativeBanks = ['n26', 'boc', 'hsbc', 'za']
 
 type AddAccountProps = {
   cat: CatalogChannel[]; st: Pick<SetupState, 'assets' | 'revision' | 'funding_accounts' | 'managed_accounts'>; onAdded: () => void
@@ -79,6 +82,10 @@ function AddDialog({cat,st,onAdded}:AddAccountProps) {
   })
   const saving = busy || registration.busy
   const canRegister = capability?.rev && capability.currencies.length && capability.products.length
+  const manualBank = canRegister && chosen && chosen.channel.kind === 'file' && nativeBanks.includes(chosen.channel.id)
+    ? () => other.choose(fields.label?.trim() || uiText(chosen.name, chosen.channel.name_en || chosen.name),
+      { key: chosen.key, start_date: fields.opened_on || localDate(), note: fields.note })
+    : undefined
   const directory=useLocalDirectory(!!(mounted&&canRegister))
   const unified=!!(mounted&&canRegister&&!directory.failed&&(!directory.catalog||directory.catalog.formats.length))
   const banks=unified&&!chosen&&!manual&&!trial
@@ -98,11 +105,12 @@ function AddDialog({cat,st,onAdded}:AddAccountProps) {
       return
     }
     if (!chosen) return
+    const note = (fields.note ?? '').trim()
     setBusy(true)
     setErr(null)
     if (chosen.channel.instance_mode === 'multiple') {
       const label = (fields.label ?? '').trim()
-      const intent = { channel: chosen.channel.id, opened_on: fields.opened_on!, ...(label ? { label } : {}),
+      const intent = { channel: chosen.channel.id, opened_on: fields.opened_on!, ...(label ? { label } : {}), ...(note ? { note } : {}),
         ...(acceptsFunding && fields.funding_account_id ? { funding_account_id: fields.funding_account_id,
           ...(fields.funding_sub_account ? { funding_sub_account: fields.funding_sub_account } : {}) } : {}) }
       const key = JSON.stringify(intent)
@@ -133,6 +141,7 @@ function AddDialog({cat,st,onAdded}:AddAccountProps) {
     }
     const label = (fields.label ?? '').trim()
     if (label) one.label = label
+    if (note) one.account_note = note
 
     accountsApi.putSetup([...st.assets.map(payloadOf), one],
                  { createAccounts: true, openedOn: fields.opened_on! })
@@ -178,8 +187,8 @@ function AddDialog({cat,st,onAdded}:AddAccountProps) {
         <DialogContent showCloseButton={!saving} aria-describedby={undefined}
           className={'max-h-[calc(100%-2rem)] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] '+(canRegister
             ? 'h-[min(36rem,calc(100%-2rem))] sm:h-[min(33rem,calc(100%-2rem))] sm:max-w-2xl lg:max-w-3xl sm:p-6':'sm:max-w-md')}>
-          {(trial || (chosen && pdf)) && capability && directory.catalog ? <FirstStatement key={trial?.format_id??chosen?.key}
-            native={pdf?chosen:undefined} withoutFile={()=>setPdf(false)} item={trial} catalog={directory.catalog}
+          {!manual && (trial || (chosen && pdf)) && capability && directory.catalog ? <FirstStatement key={trial?.format_id??chosen?.key}
+            native={pdf?chosen:undefined} withoutFile={()=>setPdf(false)} manual={manualBank} item={trial} catalog={directory.catalog}
             options={capability} busy={saving} setBusy={setBusy}
             back={clear=>{if(clear)position.current={query:''};setTrial(undefined);setPdf(false);setPick('')}}
             saved={()=>{
@@ -189,7 +198,7 @@ function AddDialog({cat,st,onAdded}:AddAccountProps) {
             <DialogHeader className="pr-9"><DialogTitle>{uiText('添加账户','Add account')}</DialogTitle></DialogHeader>
             {directory.catalog?<AccountBanks position={position.current} native={options} installed={capability?.institutions??[]}
               catalog={directory.catalog} chooseLocal={setTrial} chooseInstalled={other.chooseFormat} manual={other.choose}
-              choose={item=>{setPick(item.key);setPdf(['n26','boc','hsbc','za'].includes(item.channel.id)&&item.channel.kind==='file');setFields({opened_on:localDate()});setErr(null)}}/>
+              choose={item=>{other.reset();setPick(item.key);setPdf(nativeBanks.includes(item.channel.id)&&item.channel.kind==='file');setFields({opened_on:localDate()});setErr(null)}}/>
               :<p role="status">{uiText('正在读取…','Loading…')}</p>}
             <div><Button type="button" variant="link" size="sm" className="h-auto px-1 text-left whitespace-normal"
               onClick={()=>{close();navigate(BASE+'/booking')}}>{uiText('登记现金、借款或固定资产','Register cash, loans or fixed assets')}</Button></div>
@@ -202,9 +211,11 @@ function AddDialog({cat,st,onAdded}:AddAccountProps) {
           <form {...enterSubmits(submit, blocked)} className="contents">
           <div className="min-h-0 min-w-0 overflow-y-auto overscroll-contain px-1 py-1 scrollbar-thin" data-add-account-body>
           {manual && capability ? <div className="grid gap-3">
-            <ManagedAccountFields value={manual} options={other.picked ? { ...capability, institutions: [other.picked] } : capability} opening
+            <ManagedAccountFields value={manual} options={other.picked ? { ...capability, institutions: [other.picked] } : capability} opening hideFormat={!!other.bankKey}
               disabled={saving || registration.uncertain}
               onChange={value => { setManual(value); registration.clearError() }}/>
+            <AccountNoteField value={manual.note ?? ''} disabled={saving || registration.uncertain}
+              onChange={note => { setManual({ ...manual, note }); registration.clearError() }}/>
             {registration.error && <Alert tone="bad">{registration.error}</Alert>}
           </div> : <>
             <div className="flex flex-col gap-3">
@@ -219,6 +230,7 @@ function AddDialog({cat,st,onAdded}:AddAccountProps) {
               </div>}
               <InstitutionPicker choices={options} selected={chosen} disabled={busy}
                 onSelect={item => {
+                  if ((item?.key ?? '') !== pick) other.reset()
                   setPick(item?.key ?? '')
                   setFields(f => ({ opened_on: f.opened_on ?? localDate() }))
                   setErr(null)
@@ -247,16 +259,20 @@ function AddDialog({cat,st,onAdded}:AddAccountProps) {
                 </label>
               ))}
 
-              {chosen && (
+              {chosen && <>
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-min text-ink-3">{uiText("叫什么名字（选填）", "Display name (optional)")}</span>
+                  <span className="text-min text-ink-3">{uiText("账户名称（选填）", "Account name (optional)")}</span>
                   <Input autoComplete="off" disabled={busy}
                          placeholder={chosen.name}
                          value={fields.label ?? ''}
                          onChange={(e) => setFields(
                            (f) => ({ ...f, label: e.target.value }))} />
                 </label>
-              )}
+                <AccountNoteField value={fields.note ?? ''} disabled={busy}
+                  onChange={note => setFields(f => ({ ...f, note }))}/>
+                {manualBank && <Button type="button" variant="link" size="sm" className="w-fit px-0"
+                  disabled={busy} onClick={manualBank}>{uiText('手动记账', 'Record manually')}</Button>}
+              </>}
 
               {err && <Alert tone="bad">{err}</Alert>}
             </div>
@@ -268,7 +284,10 @@ function AddDialog({cat,st,onAdded}:AddAccountProps) {
           </div>
           <DialogFooter className="flex-row flex-wrap justify-end">
             {manual && !registration.uncertain && <Button type="button" variant="link" disabled={saving}
-              onClick={() => { other.back(); registration.clearError() }}>{uiText('返回', 'Back')}</Button>}
+              onClick={() => {
+                if (other.bankKey) setFields(f => ({ ...f, label: manual.name, opened_on: manual.start_date, note: manual.note ?? '' }))
+                other.back(); registration.clearError()
+              }}>{uiText('返回', 'Back')}</Button>}
             <Button type="button" variant="outline" disabled={saving} onClick={close}>
               {registration.uncertain ? uiText("关闭", "Close") : uiText("取消", "Cancel")}
             </Button>

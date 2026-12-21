@@ -30,7 +30,7 @@ from core.journal.parser import parser
 
 PRODUCTS = ('deposit', CREDIT_CARD)
 _REQUIRED = {'product', 'name', 'currency', 'start_date'}
-_OPTIONAL = {'opened_on', 'opening_balance', 'statement_format'}
+_OPTIONAL = {'opened_on', 'opening_balance', 'statement_format', 'note'}
 _AMOUNT = re.compile(r'-?(?:0|[1-9][0-9]{0,12})(?:\.[0-9]{1,2})?\Z')
 
 
@@ -356,8 +356,8 @@ def _append(root, lines):
     writer.replace(writer.path, writer.previous + extra)
 
 
-def _register(root):
-    rows = account_identity.ensure(root)
+def _register(root, *, initial_notes=None):
+    rows = account_identity.ensure(root, initial_notes=initial_notes)
     if rows != account_identity.load(root):
         raise WalletError('账户已经登记，身份回执尚未写完。请重试原请求。', 'request_id', 409)
     return rows
@@ -401,6 +401,10 @@ def _submit(root, body, opening, queries, *, statement_units=None):
     required = required | {'request_id', 'rev'}
     if not isinstance(body, dict) or not required <= body.keys() <= (required if opening else required | _OPTIONAL):
         raise WalletError('请核对账户资料。', 'account_id')
+    try:
+        note = account_identity.clean_note(body.get('note', ''))
+    except account_identity.RegistryError as exc:
+        raise WalletError(str(exc), exc.field) from None
     rid = body['request_id']
     if not isinstance(rid, str) or not rid.strip() or len(rid) > 200:
         raise WalletError('请核对本次请求标识。', 'request_id')
@@ -415,7 +419,7 @@ def _submit(root, body, opening, queries, *, statement_units=None):
             previous, physical = requests[key]
             if previous != intent:
                 raise WalletError('同一次账户操作的内容已变化。', 'request_id', 409)
-            _register(root)
+            _register(root, initial_notes={physical: note} if note else None)
             row = next(row for row in existing if row['account'] == physical)
             return _opening_view(row, body) if opening else row
         current = settings(root, queries=queries)
@@ -448,7 +452,7 @@ def _submit(root, body, opening, queries, *, statement_units=None):
         _append(root, lines)
         queries.invalidate(root)
         with request_memo.fresh():
-            _register(root)
+            _register(root, initial_notes={item['account']: note} if note else None)
             row = next(row for row in records(root) if row['account'] == item['account'])
             return _opening_view(row, body) if opening else row
 

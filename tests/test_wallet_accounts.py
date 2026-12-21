@@ -38,7 +38,7 @@ def hashes(root):
 def test_create_many_zero_balance_instances_and_replay(root,channel):
     ids=[]
     for n in range(3):
-        request=body(root,channel,key=str(n),label='同名 {钱包}')
+        request=body(root,channel,key=str(n),label='同名 {钱包}',note=f'Wallet {n}')
         result,created=wa.create(root,request, queries=queries)
         assert created and result['created'] and result['revision']==wa.revision(root)
         ids.append(result['asset']['account_id'])
@@ -52,6 +52,7 @@ def test_create_many_zero_balance_instances_and_replay(root,channel):
                for x in assets for a in setup.asset_accounts(x))
     rows=registry.generate(root)
     assert {r['id'] for r in rows}==set(ids)
+    assert {r['id']:r['note'] for r in rows} == {account_id:f'Wallet {n}' for n,account_id in enumerate(ids)}
     assert all(r['status']=='active' and r['name']=='同名 {钱包}' for r in rows)
     assert not (root/'opening.bean').exists()
     clean,_=setup.prepare(root,[setup.instance_view(a,root) for a in assets])
@@ -408,6 +409,27 @@ def test_legacy_get_setup_account_ids_roundtrip_to_the_same_paths(root,monkeypat
     after=client.get('/api/setup').json
     assert {a['account_id']:a['accounts'] for a in after['assets']}==paths
     assert not any(':Wallets:' in a for values in paths.values() for a in values)
+    new_asset = dict(channel='boc', tail='8964', label='Salary', account_note='Monthly payroll')
+    response = client.put('/api/setup', json=dict(assets=[*selected, new_asset], create_accounts=True,
+                                                   opened_on='2020-01-01'))
+    assert response.status_code == 200, response.json
+    boc = next(a for a in response.json['assets'] if a['channel'] == 'boc')
+    account = next(r for r in registry.load(root) if r['id'] == boc['account_id'])
+    assert account['note'] == 'Monthly payroll'
+    assert account['beancount_accounts'] == ['Assets:CN:BOC:8964']
+    assert 'Monthly payroll' not in (root/'config/setup.yaml').read_text()
+    submitted_boc = {k:v for k,v in boc.items() if k in ('channel','tail','label','account_id')}
+    for creating in (True, False):
+        attempt = client.put('/api/setup', json=dict(assets=[*selected, {**submitted_boc, 'account_note':'Bad write'}],
+                                                     create_accounts=creating, opened_on='2020-01-01'))
+        assert attempt.status_code == 400 and attempt.json['field'] == 'note'
+    assert 'Bad write' not in (root/'config/setup.yaml').read_text()
+    assert next(r for r in registry.load(root) if r['id'] == boc['account_id'])['note'] == 'Monthly payroll'
+    assert client.put('/api/setup', json={'assets': selected}).status_code == 200
+    retained = client.put('/api/setup', json=dict(assets=[*selected, {**new_asset, 'account_note':'Replacement note'}],
+                                                 create_accounts=True, opened_on='2020-01-01'))
+    assert retained.status_code == 400 and retained.json['field'] == 'note'
+    assert next(r for r in registry.load(root) if r['id'] == boc['account_id'])['note'] == 'Monthly payroll'
     bad=[dict(x) for x in selected];bad[0]['account_id']=selected[1]['account_id']
     assert client.put('/api/setup',json=dict(assets=bad)).status_code==400
 

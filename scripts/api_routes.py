@@ -1737,6 +1737,23 @@ def _put_setup(root):
     except setup_mod.SetupError as e:
         return jsonify(error="Bad Request", detail=str(e), field=e.field,
                        **({'options':e.options} if e.options is not None else {})), 400
+    initial_notes = {}
+    try:
+        for submitted, asset in zip(raw, prepared[0], strict=True):
+            asset.pop("account_note", None)
+            if "account_note" not in submitted:
+                continue
+            if not body.get("create_accounts"):
+                raise accounts_registry.RegistryError("请在账户详情中修改备注。", "note")
+            note = accounts_registry.clean_note(submitted["account_note"])
+            if note:
+                initial_notes[setup_mod.instance_key(asset)] = note
+        if initial_notes:
+            registered = accounts_registry.index_by_instance(accounts_registry.generate(root))
+            if initial_notes.keys() & registered.keys():
+                raise accounts_registry.RegistryError("请在账户详情中修改已有账户的备注。", "note")
+    except accounts_registry.RegistryError as e:
+        return jsonify(error="Bad Request", detail=str(e), field=e.field), 400
 
     plan = None
     if body.get("create_accounts"):
@@ -1777,7 +1794,12 @@ def _put_setup(root):
                 field=e.field, saved=True), 400
     # 响应只走 instance_view：密码类字段只回「加密库里配没配」的布尔，
     # 永不回值（坑 87 同一条纪律，写端点也要守）
-    return jsonify(assets=_assets_with_identity(root,accounts_registry.accounts(root)),
+    try:
+        registry = accounts_registry.ensure(root, initial_notes=initial_notes)
+    except OSError:
+        return jsonify(error="Bad Request", detail="账户已添加，备注未保存。请在账户详情中重试。",
+                       field="note", saved=True), 400
+    return jsonify(assets=_assets_with_identity(root,registry),
                    accounts=accounts)
 
 
@@ -2320,10 +2342,11 @@ def patch_account(account_id):
 
 
 
-    body = request.get_json(silent=True) or {}
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        abort(400, "请提供账户资料。")
     root = _root()
-    return _account_cmd(
-        lambda: accounts_registry.rename(root, account_id, body.get("name")))
+    return _account_cmd(lambda: accounts_registry.update_profile(root, account_id, body))
 
 
 @bp.post("/accounts/id/<account_id>/close")

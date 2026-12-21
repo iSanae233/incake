@@ -14,27 +14,33 @@ import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 
 type Capabilities = Pick<ManagedAccountOptions, 'products' | 'currencies' | 'institutions'>
-export type ManagedValues = Omit<ManagedAccountDraft, 'product' | 'draft_id'> & { product: ManagedProduct | '' }
+export type ManagedValues = Omit<ManagedAccountDraft, 'product' | 'draft_id'> & { product: ManagedProduct | ''; note?: string }
 export function useOtherAccount(start: string) {
   const [manual, setManual] = useState<ManagedValues | null>(null)
   const [picked, setPicked] = useState<ManagedInstitution>()
   const { t } = useI18n()
+  const bankKey = useRef<string | undefined>(undefined)
   const chooseFormat = (format: ManagedInstitution) => {
+    bankKey.current = undefined
     setPicked(format)
     setManual({ product: format.product, name: t(format.name, format.name_en),
       currency: '', start_date: start, opening_balance: null, statement_format: choiceOf(format) })
   }
-  const previous = useRef<ManagedValues | null>(null)
-  const choose = (name: string) => {
+  const previous = useRef<{ values: ManagedValues; bankKey?: string } | null>(null)
+  const choose = (name: string, bank?: Pick<ManagedValues, 'start_date' | 'note'> & { key: string }) => {
     const saved = previous.current
+    const resume = bank ? bank.key === saved?.bankKey
+      : !saved?.bankKey && (!name || name === saved?.values.name.trim())
+    const defaults = { name, start_date: bank?.start_date ?? start, note: bank?.note }
+    bankKey.current = bank?.key
     setPicked(undefined)
-    setManual(saved && (!name || name === saved.name.trim()) ? { ...saved, statement_format: null } :
-      { product: '', name, currency: '', start_date: start, opening_balance: null })
+    setManual(saved && resume ? { ...saved.values, ...(bank ? defaults : {}), statement_format: null } :
+      { ...defaults, product: '', currency: '', opening_balance: null })
   }
   return {
-    manual, setManual, choose, chooseFormat, picked,
-    back: () => { previous.current = manual; setManual(null) },
-    reset: () => { previous.current = null; setManual(null); setPicked(undefined) },
+    manual, setManual, choose, chooseFormat, picked, bankKey: bankKey.current,
+    back: () => { previous.current = manual && { values: manual, bankKey: bankKey.current }; setManual(null) },
+    reset: () => { previous.current = null; bankKey.current = undefined; setManual(null); setPicked(undefined) },
   }
 }
 

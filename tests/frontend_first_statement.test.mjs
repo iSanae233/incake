@@ -16,6 +16,7 @@ import { createRoot } from 'react-dom/client'
 import { AppearanceProvider } from '/src/i18n.tsx'
 
 import { AddAccount } from '/src/components/setup/AddAccount.tsx'
+import { AccountLifecycle } from '/src/components/AccountLifecycle.tsx'
 import { SettingsMenu } from '/src/components/layout/SettingsMenu.tsx'
 const bundled=${JSON.stringify(JSON.parse(readFileSync(new URL('../core/adapters/csv_trials.json',import.meta.url),'utf8')).formats)}
 for(const row of bundled) row.can_import=row.template.columns.identity_check==null
@@ -37,6 +38,7 @@ async function until(test) {
 
 const dialog = () => document.querySelector('[role=dialog][data-open]')
 const field = label => dialog()?.querySelector('[aria-label="'+label+'"]')
+const labeledInput = label => find(label,'label',dialog())?.querySelector('input')
 async function type(input,value) {
   check(input, 'Missing input')
   await act(async () => {
@@ -83,7 +85,8 @@ function preview(data,many=false){
 const confirmations=()=>calls.filter(c=>c.path==='/registration-confirm')
 window.fetch=async(url,init={})=>{
  const path=url.replace('/api/statement-formats','')
- const data=init.body instanceof FormData?Object.fromEntries(init.body):{}
+ const data=init.body instanceof FormData?Object.fromEntries(init.body)
+   :typeof init.body==='string'?JSON.parse(init.body):{}
  calls.push({path,data})
  const custom=intercept(path,data)
  if(custom)return custom
@@ -106,13 +109,14 @@ window.appearanceIsChecked = label => preference(label)?.getAttribute('aria-chec
 
 window.runCases=async()=>{
  const cases=[]
- async function scenario(name,fn){
+ const storedAppearance=localStorage.getItem('ledger.appearance')
+ async function scenario(name,fn,locale='zh-CN'){
   await render(null);await act(async()=>invalidateReads(true))
   calls.length=0;saves=0;intercept=()=>undefined
-  localStorage.setItem('ledger.appearance',JSON.stringify({locale:'zh-CN',theme:'light'}))
+  localStorage.setItem('ledger.appearance',JSON.stringify({locale,theme:'light'}))
   try{
    await render(<AddAccount st={{assets:[],managed_accounts:options}} cat={[native]} onAdded={()=>saves++}/>)
-   await click(find('添加账户'));await until(()=>list().length===179)
+   await click(find(locale==='en'?'Add account':'添加账户'));await until(()=>list().length===179)
    await fn()
    cases.push({name})
   }catch(e){cases.push({name,error:String(e.stack||e).slice(0,1200)})}
@@ -179,6 +183,78 @@ window.runCases=async()=>{
   await back();await choose('sg-hsbc-card')
   check(!button()&&!has('test.csv')&&!field('币种')&&!confirmations().length,'File reused across accounts')
  })
+ await scenario('A known bank can be added manually with a note and no suffix',async()=>{
+  const path='/api/setup/managed-accounts'
+  intercept=(url,data)=>url===path?Response.json({...data,account_id:'acct-0007'},{status:201}):undefined
+  await choose('native-boc')
+  await click(find('Add without a statement'))
+  await click(field('Start date'))
+  await until(()=>document.querySelector('button[aria-label="Previous month"]'))
+  await click(document.querySelector('button[aria-label="Previous month"]'))
+  const day=[...document.querySelectorAll('[data-calendar-cell]')].find(cell=>cell.textContent==='15')
+  const startDate=day?.getAttribute('aria-label')
+  await click(day)
+  await type(labeledInput('Note (optional)'),'Family spending')
+  await click(find('Record manually'))
+  check(labeledInput('Account name')?.value==='Bank of China','The bank name was not prefilled')
+  check(document.activeElement===field('Account type'),'The manual form did not focus the account type')
+  check(dialog().scrollWidth<=dialog().clientWidth,'The manual account form overflows the dialog')
+  check(!input()&&!labeledInput('Card last four digits'),'Manual entry requires statement details')
+  check(field('Start date')?.textContent.trim()===startDate&&labeledInput('Note (optional)')?.value==='Family spending',
+    'Switching to manual entry lost the start date or note')
+  await select('Account type','Credit card')
+  await select('Currency','CNY')
+  await type(labeledInput('Account name'),'Bank of China - family card')
+  await click(find('Back','button',dialog()))
+  await type(labeledInput('Note (optional)'),'Household spending')
+  await click(find('Record manually'))
+  check(labeledInput('Account name')?.value==='Bank of China - family card','Returning to manual entry lost its draft')
+  await click(find('Add','button',dialog()))
+  await until(()=>saves===1)
+  const saved=calls.find(call=>call.path===path)?.data
+  check(saved?.name==='Bank of China - family card'&&saved.note==='Household spending'
+    &&saved.product==='credit_card'&&saved.start_date===startDate&&!('tail' in saved),'Manual account details were not submitted correctly')
+ },'en')
+ await scenario('Selecting a bank again starts a new manual draft',async()=>{
+  await choose('native-boc')
+  await click(find('Record manually'))
+  await select('Account type','Deposit account')
+  await select('Currency','CNY')
+  await type(labeledInput('Opening balance CNY'),'125')
+  await click(find('Back','button',dialog()))
+  await click(find('Back to banks','button',dialog()))
+  await until(()=>list().length>0)
+  await choose('native-boc')
+  await click(find('Record manually'))
+  check(has('Choose account type')&&!labeledInput('Opening balance CNY')&&find('Add','button',dialog())?.disabled,
+    'A newly selected bank retained the old manual draft')
+ },'en')
+ await scenario('Account details display the note and let the user clear it',async()=>{
+  const account={id:'acct-0007',name:'Family card with an existing name that exceeds the current sixty character rename limit',
+   note:'Family spending',type:'credit',currency:'CNY',
+   status:'active',beancount_accounts:['Liabilities:Managed:M123'],source:{kind:'manual'},
+   capabilities:{can_rename:true},directory:{kind:'product',group:'credit'}}
+  const path='/api/accounts/id/'+account.id
+  intercept=(url,data)=>url===path?Response.json({...account,...data}):undefined
+  const second={...account,id:'acct-0008',note:'Travel spending',beancount_accounts:['Liabilities:Managed:M456']}
+  await render(<AccountLifecycle accounts={[account,second]} onChanged={()=>saves++}/>)
+  const row=id=>document.querySelector('[data-account-row="'+id+'"]')
+  check(row(account.id)?.textContent.includes(account.note)&&row(second.id)?.textContent.includes(second.note),
+    'Accounts with the same name did not show their own notes')
+  await click(row(account.id)?.querySelector('button[aria-label="More actions for '+account.name+'"]'))
+  await until(()=>find('Account details','[role=menuitem]'))
+  await click(find('Account details','[role=menuitem]'))
+  await until(()=>dialog()?.textContent.includes(account.note))
+  await click(find('Edit account','button',dialog()))
+  await until(()=>labeledInput('Note (optional)')?.value===account.note)
+  await type(labeledInput('Note (optional)'),'')
+  await click(find('Save','button',dialog()))
+  await until(()=>saves===1)
+  const fields=calls.find(call=>call.path===path)?.data
+  check(fields?.note===''&&!('name' in fields),'Clearing the note also updated the name')
+ },'en')
+ if(storedAppearance===null)localStorage.removeItem('ledger.appearance')
+ else localStorage.setItem('ledger.appearance',storedAppearance)
  return cases
 }
 `

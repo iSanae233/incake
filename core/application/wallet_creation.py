@@ -4,6 +4,7 @@ import hashlib
 import json
 
 from core import accounts_registry as registry
+from core.account_identity import clean_note
 from core.application import account_setup as setup
 from core.application import account_booking as booking
 from core.contracts.errors import WalletError
@@ -19,9 +20,13 @@ def _fingerprint(body):
 
 def create(files, body, *, lock, active_run, supported_channels, channel_name, queries, write_block, read_setup, write_setup, secret_configured):
     root = files.root
-    allowed={'channel','label','opened_on','revision','idempotency_key','funding_account_id','funding_sub_account'}
+    allowed={'channel','label','note','opened_on','revision','idempotency_key','funding_account_id','funding_sub_account'}
     if not isinstance(body,dict) or set(body)-allowed:
         raise WalletError('添加账户的信息不完整或格式不正确', 'channel')
+    try:
+        note = clean_note(body.get('note', ''))
+    except registry.RegistryError as e:
+        raise WalletError(str(e), e.field) from None
     key=body.get('idempotency_key')
     if not isinstance(key,str) or not 1<=len(key)<=200:
         raise WalletError('请重新发起添加账户', 'idempotency_key')
@@ -91,6 +96,8 @@ def create(files, body, *, lock, active_run, supported_channels, channel_name, q
             seeded=doc['accounts']+[dict(id=rid,name=asset['label'],type='cash',currency='HKD' if cid=='alipayhk' else 'CNY',
                 status='active',beancount_accounts=setup.asset_accounts(asset),
                 source=dict(kind='channel',**{k:asset[k] for k in ('channel','account_id','instance_version')},slot=None,tail=None),renamed=False)]
+            if note:
+                seeded[-1]['note'] = note
             generated=registry.generate_doc(stage,rows=seeded,next_id=minter.n)
             registry.save(stage,generated['accounts'],generated['next_id'])
             targets=files.collect(stage)

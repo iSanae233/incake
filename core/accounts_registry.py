@@ -64,7 +64,7 @@ from core.application.account_availability import (
 )
 from core.domain.account_retirement import DeleteError, covered_accounts, journal_view, require_not_deleted
 from core.account_identity import (
-    RegistryError, registry_path, _clean_source, _clean_row, load_doc,
+    RegistryError, registry_path, _clean_source, _clean_row, clean_note, load_doc,
     load, save, _id_num, _watermark, _Minter,
     _type_floor, _type_of, type_of, _refresh_frozen_type, _manual_name,
     _status_of, _sort_key, generate, generate_doc, ensure,
@@ -260,6 +260,10 @@ def _clean_name(name):
 
 
 def rename(root, account_id, name):
+    return update_profile(root, account_id, {"name": name})
+
+
+def update_profile(root, account_id, fields):
     ""
 
 
@@ -273,17 +277,23 @@ def rename(root, account_id, name):
 
     rows, row = find(root, account_id)
     guard(root, row, "rename")
-    clean = _clean_name(name)
+    changes = {}
+    if "name" in fields:
+        changes.update(name=_clean_name(fields["name"]), renamed=True)
+    if "note" in fields:
+        changes["note"] = clean_note(fields["note"])
+    if not changes:
+        raise RegistryError("请提供要修改的账户资料。", "name")
     nxt = load_doc(root)["next_id"]
-    out = [{**r, "name": clean, "renamed": True} if r["id"] == row["id"] else r
+    out = [{**r, **changes} if r["id"] == row["id"] else r
            for r in rows]
     try:
         save(root, out, nxt)
     except OSError as e:
         # 改名与懒生成不同：算不出来的东西才允许「写不进去也没关系」，
         # 用户起的名字写不进去就是**没改成**，不许假装成功
-        raise RegistryError(f"改名写不进注册表文件：{e}", "name")
-    return {"id": row["id"], "name": clean, "renamed": True,
+        raise RegistryError(f"账户资料写不进注册表文件：{e}", "name" if "name" in changes else "note")
+    return {"id": row["id"], "name": row["name"], "renamed": row["renamed"], **changes,
             "previous_name": row["name"]}
 
 
