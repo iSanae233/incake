@@ -77,6 +77,34 @@ A logged-in desktop session is required to exercise the signed XPC service.
 
 Each Mac release must include a matching optional MCP companion. Follow the [paired release checklist](release-pair.md). Both packages must pass the same release gate before publication.
 
+## Continuous integration
+
+On every pull request, push to `main` and manual run, **CI** checks tracked files
+against `packaging/mac-source-sha256.json`. Update the affected entries when
+changing tracked files.
+
+Pull requests run the union of the checks selected by changed paths, including
+both sides of renames. The manifest is ignored for selection only.
+
+| Changes | Checks in addition to source integrity |
+| --- | --- |
+| `README.md`, `SECURITY.md`, Markdown under `docs/` and PNGs in `docs/screenshots/` | Markdown lint |
+| `web/` or `tests/frontend_*.mjs` | Web build and Chrome tests |
+| Ordinary Python tests and Python files in `tests/fixtures/` or `core/engines/` | Two Linux pytest shards with synthetic PDFs |
+| Other core code, packaging, XPC, importers, MCP, integration tests and their helpers | Linux and Apple Silicon tests |
+| Shared API routes, contracts and `core/adapters/csv_trials.json` | Web, Linux and Apple Silicon tests |
+
+The Linux shards split tracked `test_*.py` and `*_test.py` files recursively under `tests/`.
+The MCP installation guide also selects Linux and Apple Silicon because it
+can ship in the MCP package. The macOS job checks the signed CSV service,
+desktop recovery, statement imports and MCP binding. See
+[`tools/ci_checks.py`](../tools/ci_checks.py) for the exact rules.
+Unclassified paths, manifest-only changes, pushes to `main` and manual runs
+select all checks.
+
+Run `verify.yml` separately for the upstream CSV trials,
+Intel reader checks and full upgrade and rollback matrix.
+
 ## Synthetic checks
 
 In a separate clean source copy, set up a Python 3.12 environment and run
