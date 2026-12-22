@@ -1,3 +1,4 @@
+import { bankCaption } from '../lib/accountDirectory'
 import { useI18n } from "../i18n"
 import type { EntryOption, FundingAccount, RegistryAccount } from '../api/types'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from './ui/select'
@@ -28,8 +29,8 @@ export function AccountSelect({ accounts, fundingAccounts, value, onChange, plac
 }) {
   const { t: uiText } = useI18n()
   const funding = fundingAccounts !== undefined
-  const parents = funding ? fundingAccounts.map(a => ({ id: a.account_id, name: a.name, currency: '', disabled: false }))
-    : accounts.map(a => ({ id: a.id, name: a.name, currency: a.currency, disabled: a.capabilities.can_book === false }))
+  const parents = funding ? fundingAccounts.map(a => ({ id: a.account_id, name: a.name, identity: bankCaption(a, uiText), currency: '', disabled: false }))
+    : accounts.map(a => ({ id: a.id, name: a.name, identity: bankCaption(a, uiText, a.source?.tail), currency: a.currency, disabled: a.capabilities.can_book === false }))
   const currentParent = fundingAccounts?.find(account => account.account_id === value)
   const currentChild = currentParent?.sub_accounts.find(account => account.account === subAccount)
   const children = funding ? currentParent?.sub_accounts : options
@@ -37,9 +38,9 @@ export function AccountSelect({ accounts, fundingAccounts, value, onChange, plac
   const historicalParent = funding && Boolean(value) && !currentParent
   const unknownParent = Boolean(value) && !parents.some(parent => parent.id === value)
   const historicalChild = funding && Boolean(subAccount) && !currentChild
-  const items = [...(clearable ? [{ label: placeholder, value: '' }] : []), ...parents.map((a) => ({ label: a.name, value: a.id }))]
+  const items = [...(clearable ? [{ label: placeholder, value: '' }] : []), ...parents.map((a) => ({ label: [a.name, a.identity].filter(Boolean).join('　'), value: a.id }))]
   return (
-    <><Select items={items} value={unknownParent ? null : value || null} disabled={disabled}
+    <><Select wrapLabels items={items} value={unknownParent ? null : value || null} disabled={disabled}
             onValueChange={(v) => onChange(typeof v === 'string' ? v : '')}>
       <SelectTrigger className="w-full" disabled={disabled} {...fieldProps}>
         <SelectValue placeholder={placeholder}>{unknownParent ? selectedName || (funding ? uiText("原资金账户不可选", "Original funding account unavailable") : uiText("原账户（名称未提供）", "Original account (name unavailable)")) : undefined}</SelectValue>
@@ -48,7 +49,9 @@ export function AccountSelect({ accounts, fundingAccounts, value, onChange, plac
         {clearable && <SelectItem value="">{placeholder}</SelectItem>}
         {parents.map((a) => (
           <SelectItem key={a.id} value={a.id} disabled={a.disabled}>
-            {a.name}
+            <span className="min-w-0 wrap-anywhere">{a.name}
+              {a.identity && <span className="block text-min text-ink-3">{a.identity}</span>}
+            </span>
             {a.currency && <span className="text-tiny text-ink-3">{a.currency}</span>}
           </SelectItem>
         ))}

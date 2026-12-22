@@ -1668,7 +1668,14 @@ export interface StatementSourceProvider {
   binding: N26StatementBinding | CommunityStatementBinding | null; upload_href: string | null
 }
 
+export interface BankIdentity {
+  name: string
+  name_en?: string | null
+  tail: string
+}
+
 export interface RegistryAccount {
+  bank?: BankIdentity
   registration_channel?: string
   account_product?: 'credit_card'
   id: string
@@ -1782,12 +1789,13 @@ export type WalletFunding = {
   name_en?: string | null
   mode: 'card' | 'settlement' | 'screenshot' | 'topup'
   selected: FundingTarget[]
-  options: (FundingTarget & { name: string })[]
+  options: (FundingTarget & { name: string; bank?: BankIdentity })[]
   automatic: boolean
   can_auto?: boolean
 }
 
 export interface FundingAccount {
+  bank?: BankIdentity
   account_id: string
   name: string
   channel: string
@@ -2568,6 +2576,7 @@ interface UploadPresentation {
 }
 
 export interface UploadChannelRow {
+  bank?: BankIdentity
   registration_channel?: string
   currencies?: string[]
   can_upload?: boolean

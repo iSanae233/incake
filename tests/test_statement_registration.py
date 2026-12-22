@@ -78,6 +78,26 @@ def test_register_and_following_month(tmp_path):
     assert send(view['preview_token']).status_code == 201
 
 
+@pytest.mark.parametrize('product,root', [('deposit', 'Assets'), ('credit_card', 'Liabilities')])
+def test_td_shared_layout_requires_the_chosen_product(tmp_path, product, root):
+    client = book(tmp_path)
+    data = b'08/17/2026,Lunch,15.00,,220.00\n08/18/2026,Refund,,3.25,223.25\n'
+    key = 'trial-bank2ynab-38c259ab1fea'
+    assert request(client, data, key=key, product='').status_code == 400
+    preview = request(client, data, key=key, product=product)
+    assert preview.status_code == 200, preview.json
+    assert preview.json['product'] == product
+    assert not preview.json.get('format_conflicts')
+    token = preview.json['preview_token']
+    other = 'credit_card' if product == 'deposit' else 'deposit'
+    assert request(client, data, token, key=key, product=other).status_code == 409
+    saved = request(client, data, token, key=key, product=product)
+    assert saved.status_code == 201, saved.json
+    row, = [r for r in client.get('/api/setup?view=accounts').json['accounts']
+            if r['id'] == saved.json['account_id']]
+    assert row['beancount_accounts'][0].startswith(root + ':Managed:')
+
+
 def test_native(tmp_path):
     client = book(tmp_path)
     data = Path(__file__).with_name('fixtures').joinpath('hsbc_sample.pdf').read_bytes()
@@ -93,8 +113,14 @@ def test_native(tmp_path):
     owner = saved.json['account_id']
     row, = [r for r in client.get('/api/setup?view=accounts').json['accounts'] if r['id']==owner]
     assert set(row['directory']['currencies']) == {'HKD', 'USD'} and row['registration_channel']=='hsbc'
+    assert client.patch('/api/accounts/id/'+owner, json={'name': 'Salary'}).status_code == 200
+    setup = client.get('/api/setup?view=accounts').json
+    renamed = next(a for a in setup['accounts'] if a['id'] == owner)
+    assert renamed['name'] == 'Salary' and renamed['beancount_accounts'] == row['beancount_accounts']
+    assert renamed['bank'] == dict(name='汇丰香港', name_en='HSBC Hong Kong', tail='1234')
     monthly = client.get('/api/uploads/2026-09').json['channels']
-    assert any(row.get('registration_channel') == 'hsbc' and row['account_id'] == owner for row in monthly)
+    upload = next(r for r in monthly if r.get('registration_channel') == 'hsbc' and r['account_id'] == owner)
+    assert upload['bank'] == renamed['bank'] and upload['name'] == 'Salary'
     fields = dict(channel='hsbc', account_id=owner)
     assert request(client, data, **fields, month='2026-08').status_code == 409
     assert request(client, data, **fields, month='2026-09').status_code >= 400

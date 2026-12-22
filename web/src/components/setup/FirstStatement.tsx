@@ -33,8 +33,11 @@ export function FirstStatement({item,native,withoutFile,catalog,options,busy,set
   const available=!!native||catalog.ready
   const ext=native?'.pdf':'.csv'
   const max=native?8:4
-  const [name,setName]=useState([label.name,label.detail].filter(Boolean).join(' '))
   const [product,setProduct]=useState<ManagedProduct|''>(label.product)
+  const [customName,setCustomName]=useState<string>()
+  const sharedBank='sharedBank' in label ? label.sharedBank : undefined
+  const productName=product==='credit_card'?t('信用卡','Credit card'):product==='deposit'?t('存款账户','Deposit account'):''
+  const name=customName ?? (sharedBank ? [sharedBank,productName] : [label.name,label.detail]).filter(Boolean).join(' ')
   const [currency,setCurrency]=useState('')
   const [month,setMonth]=useState('')
   const [file,setFile]=useState<File>()
@@ -63,6 +66,7 @@ export function FirstStatement({item,native,withoutFile,catalog,options,busy,set
       return
     }
     setError('');setMonth('');setPreview(undefined);setFile(next);confirm(false);setAck(false);example(false)
+    if (file && sharedBank) setProduct('')
     retry(n=>n+1)
   }
   useLayoutEffect(()=>{heading.current?.focus({preventScroll:true})},[showExample])
@@ -157,7 +161,7 @@ export function FirstStatement({item,native,withoutFile,catalog,options,busy,set
         {file&&<>
           <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(8rem,100%),1fr))] items-end gap-3">
             <Field label={t('账户名称','Account name')}><Input aria-label={t('账户名称','Account name')} value={name} disabled={disabled}
-              onChange={e=>setName(e.target.value)}/></Field>
+              onChange={e=>setCustomName(e.target.value)}/></Field>
             {!label.product&&<Field label={t('账户类型','Account type')}><FilterSelect size="default" label={t('账户类型','Account type')}
               value={product} disabled={disabled} className="w-full" placeholder={t('选择类型','Choose type')}
               items={options.products.map(value=>({value,label:value==='credit_card'?t('信用卡','Credit card'):t('存款账户','Deposit account')}))}

@@ -212,7 +212,7 @@ def classify(root, rows, *, policy_files, binding=None):
         product = {}
         if len(selected) == 1 and credit_card(declared.get(selected[0], {})):
             product["account_product"] = CREDIT_CARD
-        directory.append({**row, **product, "directory": view})
+        directory.append({**row, **product, **channel_catalogue.bank_identity(source), "directory": view})
     products = {r["id"]: r["directory"] for r in directory if r["directory"]["kind"] == "product"}
     for member in directory:
         role = member["directory"]

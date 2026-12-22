@@ -28,7 +28,9 @@ export function useLocalDirectory(enabled: boolean) {
     requestJson<LocalDirectory>(directoryPath+'/trials',{signal:controller.signal}).then(result => {
       if (controller.signal.aborted) return
       if (!result?.digest || !Array.isArray(result.formats) || typeof result.ready !== 'boolean') throw Error()
-      setCatalog({...result,formats:result.formats.filter(canImport)})
+      const available=result.formats.filter(canImport)
+      const ids=new Set(available.map(item=>item.format_id))
+      setCatalog({...result,formats:available.filter(item=>!item.alias_of||!ids.has(item.alias_of))})
     }).catch(() => { if (!controller.signal.aborted) setFailed(true) })
     return () => controller.abort()
   },[enabled,attempt])
@@ -41,13 +43,16 @@ export function bankTitle(f:Trial,t:Translate) {
   const raw = f.name.replace(/ · default$/,'').replaceAll(' · ',' ')
   const info = bankNames[f.format_id]
   if (!info) return {name:raw,detail:'',aliases:[f.name,f.locator],category:undefined,product:'' as const}
-  const [bank,region,kind,aliases,category,suggestedProduct] = info
+  const [bank,region,description,aliases,category,suggestedProduct] = info
+  const [kind,kindEn] = Array.isArray(description) ? description : [description, '']
   const code = raw.match(/^([A-Z]{2}) /)?.[1]
   const place = code ? englishRegionNames.of(code==='UK'?'GB':code) : ''
-  const english = raw.replace(/^[A-Z]{2} /,'')
+  const english = kindEn ? bank : raw.replace(/^[A-Z]{2} /,'')
   const detail = [region,kind].filter(Boolean).join(' ')
-  return {name:t(bank,english),detail:t(detail,place??''),category,product:suggestedProduct??('' as const),
-    aliases:[raw,f.locator,bank,detail,region+bank+kind,bank+region+kind,...aliases,...aliases.map(a=>a+kind)]}
+  const detailEn = [place && !english.includes(place) ? place : '',kindEn].filter(Boolean).join(' ')
+  return {name:t(bank,english),detail:t(detail,detailEn),category,product:suggestedProduct??('' as const),
+    sharedBank:Array.isArray(category)?bank:undefined,
+    aliases:[raw,f.locator,bank,detail,detailEn,region+bank+kind,bank+region+kind,...aliases,...aliases.map(a=>a+kind)]}
 }
 
 const categories = {
@@ -82,7 +87,7 @@ export function AccountBanks({native,installed,catalog,position,choose,chooseLoc
       const suffix=item.slot?c.slots?.find(s=>s.key===item.slot)?.name:''
       const name=t(item.name,(c.name_en||c.name)+(suffix?' ('+suffix+')':''))
       const category = nativeAccountCategories[c.id]
-      return {name,id:'native-'+item.key,aliases:[item.name,c.name_en||'',c.id,c.region],logo:c.id,category,
+      return {name,id:'native-'+item.key,aliases:[item.name,c.name_en||'',c.id,c.region,...(c.id==='wise'?['TransferWise']:[])],logo:c.id,category,
         detail:item.have?t('已有 '+item.have+' 个',item.have+' added'):'',open:()=>choose(item)}
     }),
     ...installed.map(item=>{
@@ -92,7 +97,8 @@ export function AccountBanks({native,installed,catalog,position,choose,chooseLoc
         logo:null,category,open:()=>chooseInstalled(item)}
     }),
     ...catalog.formats.map(item=>({...bankTitle(item,t),id:item.format_id,logo:null,open:()=>chooseLocal(item)}))
-  ].filter(item=>(category==='all'||category===item.category)
+  ].filter(item=>(category==='all'||(Array.isArray(item.category)
+      ? item.category.some(tag=>tag===category) : category===item.category))
     && words.every(term=>[item.name,item.detail,...item.aliases].some(v=>norm(v).includes(term))))
   return <div className="flex min-h-0 min-w-0 flex-col gap-3">
     <div className="relative mx-1 mt-1">
@@ -127,7 +133,10 @@ export function AccountBanks({native,installed,catalog,position,choose,chooseLoc
       else li?.nextElementSibling?.querySelector('button')?.focus()
     }}>
       {items.map(({id,name,detail,logo,category:tag,open})=>{
-        const {icon:Icon,label} = categories[tag ?? 'bank']
+        const shared = Array.isArray(tag)
+        const {icon:Icon,label} = categories[shared ? (category==='card'?'card':'bank') : tag ?? 'bank']
+        const badge = category==='all' && tag && !shared ? t(label[0],label[1]) : ''
+        const showBadge = badge && !norm(name+detail).includes(norm(badge)) && !(tag==='card' && /credit card/i.test(name+' '+detail))
         return <li key={id}>
           <button data-bank={id} type="button" onClick={()=>{
             Object.assign(position,{query,id,offset:box.current?.scrollTop});open()
@@ -136,7 +145,7 @@ export function AccountBanks({native,installed,catalog,position,choose,chooseLoc
               <span className="grid size-9 shrink-0 place-items-center rounded-input bg-chip-1 text-chip-1-ink"><Icon className="size-5" aria-hidden="true"/></span>}
             <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5 wrap-anywhere">
               <strong className="text-body">{name}</strong>{detail&&<span className="text-table text-ink-2">{detail}</span>}
-              {category==='all'&&tag&&<Badge variant="outline">{t(label[0],label[1])}</Badge>}
+              {showBadge && <Badge variant="outline">{badge}</Badge>}
             </span>
             <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-ink-3"/>
           </button>

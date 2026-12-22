@@ -85,7 +85,14 @@ export function useSetupData() {
           return
         }
       }
-      setSt(response)
+      const banks = new Map(response.accounts.map(row => [row.id, row.bank]))
+      const withBank = <T extends { account_id: string }>(item: T) =>
+        ({ ...item, bank: banks.get(item.account_id) })
+      setSt({
+        ...response,
+        funding_accounts: response.funding_accounts?.map(withBank),
+        wallet_funding: response.wallet_funding?.map(wallet => ({ ...wallet, options: wallet.options.map(withBank) })),
+      })
       setSetupError(null)
     }).catch(error => {
       if (current()) setSetupError(publicErrorMessage(error, '无法读取账户，请重试。'))

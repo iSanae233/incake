@@ -5,6 +5,7 @@ import { Button } from '../ui/button'
 export type Trial = {
   format_id: string
   can_import: boolean
+  alias_of?: string
   name: string
   source: string
   locator: string

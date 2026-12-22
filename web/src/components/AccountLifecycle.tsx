@@ -13,7 +13,7 @@ import {
   Acct, AccountActionDialogs, ACT_OF, KV,
   type Act, type ActiveAct,
 } from './AccountActions'
-import { isDirectoryProduct } from '../lib/accountDirectory'
+import { bankCaption, isDirectoryProduct } from '../lib/accountDirectory'
 import { focusNavigationAnchor } from '../lib/scroll'
 import { StatementSourceBinding, usableSources } from './setup/StatementSourceBinding'
 import { BalanceAmount, CcyBreakdown } from './BalanceAmount'
@@ -229,7 +229,8 @@ function AccountGroup({ group, label, rows, members, tree, bal, balanceNotice, o
       {pageRows.map(account => (
         <Row key={account.id} a={account} members={members.get(account.id) ?? []} tree={tree} bal={bal}
           balanceNotice={balanceNotice} open={open.has(account.id)} meta={accountMeta?.(account)}
-          duplicate={rows.some(other => other.id !== account.id && other.name === account.name)}
+          duplicate={rows.some(other => other.id !== account.id && other.name === account.name &&
+            bankCaption(other, uiText, other.source.tail) === bankCaption(account, uiText, account.source.tail))}
           targetRef={account.id === targetId ? target : undefined}
           statementSource={statementSource(account)} sourceActions={sourceActions?.(account)}
           onToggle={() => toggle([account.id], !open.has(account.id))}
@@ -279,22 +280,22 @@ function Row({ a, members, tree, bal, balanceNotice, open, targetRef, onToggle, 
   const units = accountUnits(a)
   const currency = units.length === 1 ? units[0] : undefined
   const showUnits = units.length > 1 || (units.length === 1 && !(balance && bal))
-  const tail = a.source.tail && !a.name.endsWith(a.source.tail) ? a.source.tail : null
+  const identity = bankCaption(a, uiText, a.source.tail)
   const channel = a.source.channel
   const caption = a.deleting ? <Badge variant="warn">{uiText("待完成删除", "Pending deletion")}</Badge>
     : meta || (a.measurement === 'snapshot' && uiText("月末登记净值", "Record month-end value"))
-  const sub = duplicate || caption || showUnits || tail
+  const sub = duplicate || caption || showUnits || identity
   const icon = channel ? <ChannelLogo id={channel} label={a.name} size={38} /> : <NeutralMark text={a.name} size={38}/>
   const description = sub && <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
     {duplicate && <span>{a.id}</span>}
-    {tail && <span>{uiText('尾号', 'Ending in')} {tail}</span>}
+    {identity && <span>{identity}</span>}
     {showUnits && <span className="flex flex-wrap gap-x-2">{units.map(code => <span key={code}>{code}</span>)}</span>}
     {caption && <span className={meta ? 'group-has-[[data-wallet-funding][data-account-dirty]]/account:hidden' : undefined}>{caption}</span>}
   </span>
   const amount = balance?.account && bal && <span title={uiText('账面余额', 'Book balance')}>
     <BalanceAmount account={balance.account} root={balance.root} bal={bal} emptyCurrency={currency}/>
   </span>
-  const detail = { a, nodes:linked.nodes, flat:linked.flat, balance, bal, balanceNotice, onAct, statementSource, sourceActions }
+  const detail = { a, identity, nodes:linked.nodes, flat:linked.flat, balance, bal, balanceNotice, onAct, statementSource, sourceActions }
   if (!sourceActions && !statementSource) return <div data-account-row={a.id}
     className="flex min-h-16 min-w-0 flex-wrap items-center gap-3 px-2 py-2.5">
     <span aria-hidden="true" className="shrink-0">{icon}</span>
@@ -359,11 +360,11 @@ function Branch({ n, bal, parent }: { n: TreeNode; bal: BalancesResp | null; par
   )
 }
 
-function Detail({ a, nodes, flat, balance, bal, balanceNotice, onAct, statementSource, sourceActions, compact, targetRef, onInspect }: {
+function Detail({ a, identity, nodes, flat, balance, bal, balanceNotice, onAct, statementSource, sourceActions, compact, targetRef, onInspect }: {
   compact?: boolean
   targetRef?: React.Ref<HTMLButtonElement>
   onInspect?: () => void
-  a: RegistryAccount; nodes: TreeNode[]; flat: string[]; balance: TreeNode | null; bal: BalancesResp | null
+  a: RegistryAccount; identity: string; nodes: TreeNode[]; flat: string[]; balance: TreeNode | null; bal: BalancesResp | null
   balanceNotice?: React.ReactNode
   statementSource: ReactNode
   sourceActions?: ReactNode
@@ -411,7 +412,7 @@ function Detail({ a, nodes, flat, balance, bal, balanceNotice, onAct, statementS
           <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3">
             <KV k={uiText('账户编号', 'Account ID')}><span className="tnum wrap-anywhere">{a.id}</span></KV>
             {!!units.length && <KV k={uiText('币种', 'Currencies')}>{units.join(' ')}</KV>}
-            {a.source.tail && !a.name.endsWith(a.source.tail) && <KV k={uiText('尾号', 'Ending in')}>{a.source.tail}</KV>}
+            {identity && <KV k={a.bank ? uiText('银行账户', 'Bank account') : uiText('账户信息', 'Account details')}>{identity}</KV>}
             {bal && <KV k={uiText('余额日期', 'Balance date')}><span className="tnum">{bal.as_of}</span></KV>}
             {balance?.account && bal && <KV k={uiText('账面余额', 'Book balance')}>
               <BalanceAmount account={balance.account} root={balance.root} bal={bal} emptyCurrency={units.length === 1 ? units[0] : undefined}/>

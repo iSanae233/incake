@@ -41,7 +41,7 @@ For your own ledger, choose CNY, HKD, USD or EUR as the functional currency. Thi
 
 | Account or source | File or connection |
 | --- | --- |
-| HSBC Singapore, Chase, N26 Germany and others | [Find your bank among 178 community CSV layouts](https://github.com/leslieeeth/incake-connectors#directory). These layouts work offline |
+| HSBC Singapore, Chase, N26 Germany and others | [Find your bank among 177 community CSV layouts](https://github.com/leslieeeth/incake-connectors#directory). These layouts work offline |
 | Bank of China | Debit card transaction PDF requested through mobile banking |
 | HSBC Hong Kong | HSBC One monthly PDF |
 | ZA Bank | Consolidated monthly PDF for a bank account or the separate investment account monthly PDF |

@@ -16,10 +16,13 @@ import { createRoot } from 'react-dom/client'
 import { AppearanceProvider } from '/src/i18n.tsx'
 
 import { AddAccount } from '/src/components/setup/AddAccount.tsx'
+import { AccountLifecycle } from '/src/components/AccountLifecycle.tsx'
+import { AccountSelect } from '/src/components/AccountSelect.tsx'
 import { bankTitle } from '/src/components/setup/AccountBanks.tsx'
 import { SettingsMenu } from '/src/components/layout/SettingsMenu.tsx'
 const bundled=${JSON.stringify(JSON.parse(readFileSync(new URL('../core/adapters/csv_trials.json',import.meta.url),'utf8')).formats)}
-for(const row of bundled) row.can_import=row.template.columns.identity_check==null
+for(const row of bundled) row.can_import=row.template.columns.identity_check==null&&row.format_id!=='wise-timestamp'
+bundled.find(row=>row.format_id==='trial-firefly-5a9e3861287f').alias_of='trial-bank2ynab-38c259ab1fea'
 import { invalidateReads } from '/src/api/readCache.ts'
 import '/src/styles/theme.css'
 window.IS_REACT_ACT_ENVIRONMENT = true
@@ -113,7 +116,7 @@ window.runCases=async()=>{
   localStorage.setItem('ledger.appearance',JSON.stringify({locale:'zh-CN',theme:'light'}))
   try{
    await render(<AddAccount st={{assets:[],managed_accounts:options}} cat={cat} onAdded={()=>saves++}/>)
-   await click(find('添加账户'));await until(()=>list().length===178+cat.length)
+   await click(find('添加账户'));await until(()=>list().length===176+cat.length)
    await fn()
    cases.push({name})
   }catch(e){cases.push({name,error:String(e.stack||e).slice(0,1200)})}
@@ -186,6 +189,59 @@ window.runCases=async()=>{
  },[native,
     {...native,id:'alipay_cn',name:'支付宝',name_en:'Alipay'},
     {...native,id:'kraken',name:'Kraken',kind:'api'}])
+ await scenario('Wise and TransferWise show only the native channel',async()=>{
+  for(const term of ['Wise','TransferWise']){
+   await type(field('银行或机构'),term)
+   check(list().length===1&&list()[0].dataset.bank==='native-wise','Duplicate or missing Wise')
+  }
+ },[native,{...native,id:'wise',name:'Wise',name_en:'Wise',kind:'api',instance_mode:'singleton'}])
+ await scenario('Shared layouts appear once in both filters and require a product',async()=>{
+  const filter=label=>click(find(label,'button[aria-pressed]',dialog()))
+  const td='trial-bank2ynab-38c259ab1fea'
+  const shared=[td,'trial-firefly-26b826207b5d','trial-firefly-0fe51bf8c9ce','trial-bank2ynab-8b60d4b6bcbf']
+  await type(field('银行或机构'),'TD Canada Trust')
+  check(list().length===1&&list()[0].dataset.bank===td,'Duplicate TD choices')
+  await type(field('银行或机构'),'')
+  for(const label of ['全部','银行与机构','信用卡']){
+   await filter(label)
+   for(const id of shared)check([...list()].filter(el=>el.dataset.bank===id).length===1,'Missing or duplicated '+id)
+  }
+  await type(field('银行或机构'),'TD Visa')
+  check(list().length===1,'TD not found in credit cards')
+  await choose(td);await file();await select('币种','CNY')
+  check(button().disabled&&field('账户类型')&&!calls.some(c=>c.path==='/registration-preview'),'Filter decided the product')
+  await select('账户类型','存款账户')
+  await until(()=>!button().disabled)
+  check(field('账户名称').value==='TD Canada Trust 存款账户','Ambiguous deposit name')
+  await file('second.csv')
+  check(button().disabled&&field('账户类型').textContent.includes('选择类型'),'Reused previous product')
+  await type(field('账户名称'),'旅行卡')
+  await select('账户类型','信用卡')
+  await until(()=>!button().disabled)
+  await click(button());await until(()=>saves===1)
+  const sent=confirmations()[0].data
+  check(sent.product==='credit_card'&&sent.name==='旅行卡'&&sent.format_id===td,'Wrong product or overwritten nickname')
+ })
+ await scenario('Bank names and suffixes survive renaming without repeating the title',async()=>{
+  const bank={name:'中国银行',name_en:'Bank of China',tail:'1234'}
+  const account={id:'acct-0001',type:'bank',currency:'CNY',bank,name:'工资卡',status:'active',
+    source:{kind:'channel',channel:'boc',tail:bank.tail},directory:{kind:'product',group:'bank'},
+    capabilities:{can_book:true,can_rename:true},beancount_accounts:[]}
+  const show=async name=>{
+   await render(<AccountLifecycle accounts={[{...account,name}]} onChanged={()=>{}}/>)
+   return document.querySelector('[data-account-row]').innerText.replace(/\s+/g,' ')
+  }
+  const text=await show(account.name)
+  check(text.includes('工资卡 中国银行 尾号 1234'),'Missing bank identity')
+  for(const title of ['中国银行 1234','Bank of China 1234','中国银行工资卡 1234']){
+   const row=await show(title)
+   check(!row.includes('尾号')&&row.split('中国银行').length<3&&!row.includes('1234 中国银行'),'Duplicate bank information')
+  }
+  check((await show('工资卡 1234')).includes('1234 中国银行'),'Missing bank with existing tail')
+  check((await show('中国银行工资卡')).includes('尾号 1234'),'Missing suffix')
+  await render(<AccountSelect accounts={[account]} value={account.id} onChange={()=>{}} placeholder="账户"/>)
+  check(document.body.innerText.replace(/\s+/g,' ').includes('工资卡 中国银行 尾号 1234'),'Selector lost bank identity')
+ })
  await scenario('Currency selection, fresh preview and explicit one-step create',async()=>{
   await choose('sg-hsbc-savings');await file()
   check(button()?.disabled&&field('币种')&&!field('目标账户'),'Single currency not required')

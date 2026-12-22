@@ -5,6 +5,7 @@ import { readContext } from '../../api/readCache'
 import { useViewState } from '../../api/useRead'
 import type { FundingTarget, WalletFunding } from '../../api/types'
 import { useI18n, type Translate } from '../../i18n'
+import { bankCaption } from '../../lib/accountDirectory'
 import { focusNavigationAnchor } from '../../lib/scroll'
 import { NeutralMark } from '../ChannelIcon'
 import { DisclosureRow } from '../Collapse'
@@ -118,12 +119,15 @@ export function FundingRow({ wallet, revision, refresh, target, disabled, inline
             {value === 'link' && mode === 'link' && <div className="ml-7">
               {wallet.options.map(option => {
                 const key = identity(option)
+                const caption = bankCaption(option, t)
                 const same = wallet.options.filter(item => item.name === option.name)
                 const disambiguate = same.some(item => item.account_id === option.account_id && item.account !== option.account)
                 return <label key={key} className={choice}>
                   <input type="checkbox" className="size-4 shrink-0 accent-forest" checked={selected.includes(key)}
                     onChange={e => update('link', e.target.checked ? [...selected, key] : selected.filter(id => id !== key))}/>
-                  <span>{option.name}{same.length > 1 && <span className="ml-2 text-sm text-ink-3">{option.account_id}{disambiguate && ' ' + option.account}</span>}</span>
+                  <span className="min-w-0 wrap-anywhere">{option.name}
+                    {caption && <span className="ml-2 text-sm text-ink-3">{caption}</span>}
+                    {same.length > 1 && <span className="ml-2 text-sm text-ink-3">{option.account_id}{disambiguate && ' ' + option.account}</span>}</span>
                 </label>
               })}
               {!wallet.options.length && <p className="m-0 text-sm text-ink-3">{t('请先添加可用的付款账户。', 'Add an eligible funding account first.')}</p>}

@@ -41,7 +41,7 @@ Beta 4.2 r1 适用于 Apple 芯片 Mac。安装前请核对 [SHA-256](https://gi
 
 | 账户或来源 | 文件或连接方式 |
 | --- | --- |
-| 汇丰新加坡、Chase、德国 N26 等 | [查询 178 种社区 CSV 格式](https://github.com/leslieeeth/incake-connectors#directory)，可在添加账户时离线读取 |
+| 汇丰新加坡、Chase、德国 N26 等 | [查询 177 种社区 CSV 格式](https://github.com/leslieeeth/incake-connectors#directory)，可在添加账户时离线读取 |
 | 中国银行 | 手机银行申请的借记卡交易流水 PDF |
 | 汇丰香港 | HSBC One 月结单 PDF |
 | 众安银行（ZA Bank） | 银行账户用综合月结单 PDF，投资账户用投资月结单 PDF |

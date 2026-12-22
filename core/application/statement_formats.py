@@ -21,6 +21,13 @@ from core.domain.transfer_bridges import unique_owners
 _KEY = secrets.token_bytes(32)
 _SELECTION = {'format_id', 'revision', 'mapping_sha256'}
 _LIMIT = 4 * 1024 * 1024
+# Keep the original rule available for replay of existing links. New Wise
+# accounts use the native channel, which also handles multi-currency statements.
+_NATIVE_WISE = 'wise-timestamp'
+# The two Canadian TD exports share the same five columns and date/sign rules.
+# Keep both IDs valid for existing accounts but offer one choice for a new account.
+_TD_ALIAS = 'trial-firefly-5a9e3861287f'
+_TD_SHARED = 'trial-bank2ynab-38c259ab1fea'
 _STALE = '账户或账单格式已变化，请重新预览。'
 
 
@@ -29,15 +36,23 @@ def trial_directory():
         catalog = csv_trials.directory()
     except ValueError:
         raise WalletError('账单格式目录缺失或损坏。', status=409) from None
-    for entry in catalog['formats']:
-        entry.update(rule_sha256=csv_trials.rule_digest(entry), can_import=csv_trials.importable(entry))
+    entries = {item['format_id']: item for item in catalog['formats']}
+    for entry in entries.values():
+        allowed = entry['format_id'] != _NATIVE_WISE and csv_trials.importable(entry)
+        entry.update(rule_sha256=csv_trials.rule_digest(entry), can_import=allowed)
+    if _TD_ALIAS in entries and entries.get(_TD_SHARED, {}).get('can_import'):
+        entries[_TD_ALIAS]['alias_of'] = _TD_SHARED
     return dict(catalog, ready=csv_trials.available())
 
 
 def _read_export(form, data, *, inspect=False, registration=False):
+    if inspect and form.get('format_id') == _NATIVE_WISE:
+        raise WalletError('请在添加账户中选择 Wise，使用原生账单导入。', 'format_id')
     conflicts = []
     try:
         result = csv_trials.read(form, data, inspect=inspect, conflicts=conflicts, registration=registration)
+        if form.get('format_id') == _TD_SHARED:
+            conflicts = [c for c in conflicts if c['format_id'] != _TD_ALIAS or c['fields']]
         return result, {'format_conflicts': conflicts} if conflicts else {}
     except ValueError as exc:
         code, _, position = str(exc).partition(' ')

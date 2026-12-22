@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { bankCaption } from '../../lib/accountDirectory'
 import { monthApi } from '../../api/months'
 import { readContext } from '../../api/readCache'
 import { StatementSummaryView } from '../StatementSummaryView'
@@ -38,6 +39,7 @@ export function ChannelRow({ month, ch, ident, pickers, onChanged, disabled }: {
   const { t, locale } = useI18n()
   const input = useRef<HTMLInputElement>(null)
   const rowEl = useRef<HTMLDivElement>(null)
+  const identity = bankCaption(ch, t)
   const original = ch.file ?? ch.existing_file ?? null
   const fileName = original?.name
   const [selection, setSelection] = useState<PreviewSelection | null>(null)
@@ -163,6 +165,7 @@ export function ChannelRow({ month, ch, ident, pickers, onChanged, disabled }: {
           <div className="min-w-0 basis-full space-y-1 sm:basis-64">
             <div data-upload-name className="text-body font-bold text-ink [overflow-wrap:anywhere]">{ch.name}</div>
             <div className="text-min text-ink-3 [overflow-wrap:anywhere]">
+              {identity && <span className="mr-3">{identity}</span>}
               {original?.name ?? [ch.currencies?.join(' ') || ch.currency, fileFormats(formats)].filter(Boolean).join('  ')}
             </div>
           </div>

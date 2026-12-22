@@ -60,6 +60,27 @@ def test_inventory_and_integrity(tmp_path, monkeypatch):
         csv_trials.directory()
 
 
+def test_directory_keeps_td_links_and_routes_new_wise_accounts_to_native(tmp_path, reader, data_home):
+    client = client_for(tmp_path)
+    rows = client.get(PATH+'/trials').json['formats']
+    by_id = {f['format_id']: f for f in rows}
+    assert sum(f['can_import'] for f in rows) == 177
+    alias, = [f for f in rows if f.get('alias_of')]
+    shared = by_id[alias['alias_of']]
+    assert alias['can_import'] and shared['can_import']
+    def rules(item):
+        return (item['has_header'], item['assumptions'], item['needs_currency'], item['protocol'],
+                {k:v for k,v in item['template'].items() if k != 'id'})
+    assert rules(alias) == rules(shared)
+    wise = by_id['wise-timestamp']
+    assert not wise['can_import'] and csv_trials.importable(wise)
+    assert any(c['id'] == 'wise' for c in client.get('/api/catalog').json['channels'])
+    fields = dict(form(wise), name='Wise', file=(BytesIO(b'test'), 'statement.csv'))
+    preview = client.post(PATH+'/registration-preview', data=fields)
+    assert preview.status_code == 400 and 'Wise' in preview.json['detail']
+    assert not community_statements.stored(tmp_path)
+
+
 def test_read_only_http(tmp_path, reader, data_home):
     client = client_for(tmp_path)
     listing = client.get(PATH+'/trials').json
@@ -171,7 +192,7 @@ def test_trial_and_closing(item, tmp_path, monkeypatch):
 
     preview = send('preview')
     assert not community_statements.stored(tmp_path)
-    if 'identity_check' in columns:
+    if 'identity_check' in columns or item['format_id'] == 'wise-timestamp':
         assert not chosen['can_import']
         assert preview.status_code == 400 and 'preview_token' not in preview.json
         assert send('confirm', preview_token='0' * 64).status_code == 400

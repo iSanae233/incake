@@ -98,6 +98,8 @@ def check(book, assets, output, scenario):
             expect(dialog).not_to_be_visible()
             page.reload(wait_until='networkidle')
             expect(page.locator('[data-account-row]').filter(has_text=name).first).to_be_visible()
+            if pdf:
+                expect(page.locator('[data-account-row]').filter(has_text=name)).to_contain_text('汇丰香港 尾号 1234')
             page.screenshot(path=output/f'{key}-saved.png')
             row,=[a for a in client.get('/api/setup?view=accounts').json['accounts'] if a['id']==saved['account_id']]
             assert set(row['directory']['currencies'])>=set(units)
@@ -136,6 +138,8 @@ def check_month(page, client, host, book, output, scenario, saved, document, t):
     def visit(month):
         page.goto(host+'/app/month/'+month+'?step=1', wait_until='networkidle')
         expect(target).to_have_count(1)
+        if pdf:
+            expect(target).to_contain_text('汇丰香港 尾号 1234')
         assert not page.get_by_role('button', name=t('导入 CSV','Import CSV'), exact=True).count()
         assert not item.get_by_role('searchbox').count()
 

@@ -119,6 +119,7 @@ def _state(root, month, *, reads):
         rows.append({
             "id": m["channel"], "slot": m.get("slot"),
             "name": acct['name'] if acct else m['name'],
+            **channels_mod.bank_identity(m),
             **({'account_id':acct['id']} if acct else {}),
             "kind": "file", "source": m.get("source"), "ext": m["ext"],
             "target": name,

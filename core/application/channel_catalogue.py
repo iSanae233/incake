@@ -32,6 +32,16 @@ def api_channels():
     return [row for row in document.get("channels") or [] if row.get("kind") == "api"]
 
 
+def bank_identity(source):
+    """Display-only bank details from the account source, independent of its user label."""
+    if not source.get("tail") or not source.get("channel"):
+        return {}
+    bank = select_channel(_read_channel_file(), source["channel"])
+    if not bank or not bank.get("account_statement"):
+        return {}
+    return {"bank": {"name": bank["name"], "name_en": bank.get("name_en"), "tail": source["tail"]}}
+
+
 def existing_account_channels():
     """Bundled statement providers that may attach to an existing account."""
     return [row for row in read_channel_definitions().get("channels") or []

@@ -1,5 +1,3 @@
-import type { ManagedProduct } from '../../api/accountRegistration'
-
 export type AccountCategory = 'wallet' | 'bank' | 'card' | 'investment'
 
 export const nativeAccountCategories: Partial<Record<string, AccountCategory>> = {
@@ -15,20 +13,26 @@ export const nativeAccountCategories: Partial<Record<string, AccountCategory>> =
   kraken: 'investment',
 }
 
-type BankListing = [
-  name: string, region: string, detail: string, aliases: string[],
-  category: AccountCategory, suggestedProduct?: ManagedProduct,
+type ListingLabel = [
+  name: string, region: string, detail: string | [string, string], aliases: string[],
 ]
+type BankListing =
+  | [...ListingLabel, category: AccountCategory]
+  | [...ListingLabel, category: 'bank', product: 'deposit']
+  | [...ListingLabel, category: 'card', product: 'credit_card']
+  | [...ListingLabel, categories: ['bank', 'card']]
+
+const tdCanada: BankListing = ["TD Canada Trust", "加拿大", ["支票账户或 Visa", "Checking or Visa"], ["CA", "Canada", "TD", "CA td", "道明银行", "加拿大道明银行", "checking", "current account", "活期账户", "支票账户", "往来账户", "Visa", "信用卡", "credit card"], ["bank", "card"]]
 
 // The bundled catalogue owns parsing and import capability. This table supplies
-// display labels, explicit filter tags and existing account-type suggestions.
+// display labels and filter tags. A shared layout always needs a product choice.
 export const bankNames: Partial<Record<string, BankListing>> = {
   "trial-firefly-21d525cd26f5": ["Banco Nación Argentina", "阿根廷", "", ["AR", "Argentina", "AR BancoNacionArgentina", "BancoNacionArgentina", "Banco Nación", "Banco Nacion", "Banco de la Nación Argentina", "阿根廷国家银行", "阿根廷国民银行", "BNA", "Banco Nacion Argentina"], "bank"],
   "trial-firefly-b896ac401739": ["easybank", "奥地利", "", ["AT", "Austria", "AT easybank"], "bank"],
   "trial-firefly-9b3356c3f090": ["Erste Bank", "奥地利", "", ["AT", "Austria", "AT erstebank"], "bank"],
   "trial-firefly-dc8e1bd60497": ["Raiffeisenbank", "奥地利", "", ["AT", "Austria", "AT raiffeisenbank", "Raiffeisen Bank"], "bank"],
   "trial-firefly-a22d843c0fd0": ["Raiffeisenbank", "奥地利", "解析版", ["AT", "Austria", "AT raiffeisenbank parsed", "Raiffeisen Bank"], "bank"],
-  "trial-firefly-26b826207b5d": ["ANZ", "澳大利亚", "8 列版", ["AU", "Australia", "澳洲", "AU anz", "澳新银行", "澳新"], "bank"],
+  "trial-firefly-26b826207b5d": ["ANZ", "澳大利亚", ["8 列版", "8 columns"], ["AU", "Australia", "澳洲", "AU anz", "澳新银行", "澳新"], ["bank", "card"]],
   "trial-firefly-ae6a728afb61": ["Commonwealth Bank", "澳大利亚", "", ["AU", "Australia", "澳洲", "AU commonwealth-bank", "澳大利亚联邦银行", "澳洲联邦银行", "CommBank", "CBA"], "bank"],
   "trial-firefly-6548d102b402": ["ING", "澳大利亚", "", ["AU", "Australia", "澳洲", "AU ing", "荷兰国际集团", "荷兰国际银行"], "bank"],
   "trial-firefly-1a8002377981": ["Macquarie", "澳大利亚", "", ["AU", "Australia", "澳洲", "AU macquarie", "麦格理", "麦格理银行"], "bank"],
@@ -50,19 +54,19 @@ export const bankNames: Partial<Record<string, BankListing>> = {
   "trial-firefly-71ce468c2944": ["Scotiabank", "加拿大", "信用卡", ["CA", "Canada", "CA scotiabank credit card", "丰业银行", "加拿大丰业银行", "credit card", "信用卡账单", "貸記卡", "贷记卡"], "card", "credit_card"],
   "trial-firefly-e5e3f4072389": ["Simplii", "加拿大", "", ["CA", "Canada", "CA simplii"], "bank"],
   "trial-firefly-a2321cfe6bfb": ["Tangerine", "加拿大", "", ["CA", "Canada", "CA tangerine"], "bank"],
-  "trial-firefly-5a9e3861287f": ["TD", "加拿大", "", ["CA", "Canada", "CA td", "道明银行", "加拿大道明银行", "TD Canada Trust"], "bank"],
+  "trial-firefly-5a9e3861287f": tdCanada,
   "trial-firefly-df88dc61aa57": ["Wealthsimple", "加拿大", "", ["CA", "Canada", "CA wealthsimple"], "bank"],
   "trial-firefly-786cea4b32ec": ["Credit Suisse", "瑞士", "", ["CH", "Switzerland", "CH creditsuisse", "瑞士信贷", "瑞信"], "bank"],
   "trial-firefly-9ff4088252db": ["Raiffeisen", "瑞士", "", ["CH", "Switzerland", "CH raiffeisen"], "bank"],
   "trial-firefly-2aec88830100": ["Air Bank", "捷克", "", ["CZ", "Czechia", "Czech Republic", "CZ airbank"], "bank"],
   "trial-firefly-ba14da930722": ["Poštovní spořitelna", "捷克", "", ["CZ", "Czechia", "Czech Republic", "CZ postovnisporitelna", "Postovni sporitelna"], "bank"],
   "trial-firefly-be116950283d": ["Barclays", "德国", "", ["DE", "Germany", "Deutschland", "DE barclays barclays", "巴克莱银行", "巴克莱"], "bank"],
-  "trial-firefly-425277d6f1ea": ["DKB", "德国", "旧版信用卡", ["DE", "Germany", "Deutschland", "DE dkb csv-credit-legacy", "Deutsche Kreditbank", "德国信贷银行", "credit card", "信用卡账单", "貸記卡", "贷记卡"], "card"],
-  "trial-firefly-71193c996ae0": ["DKB", "德国", "旧版往来账户", ["DE", "Germany", "Deutschland", "DE dkb csv-giro-legacy", "Deutsche Kreditbank", "德国信贷银行", "checking", "current account", "活期账户", "支票账户", "往来账户"], "bank"],
-  "trial-firefly-318d4721bf16": ["DKB", "德国", "往来账户", ["DE", "Germany", "Deutschland", "DE dkb csv-giro", "Deutsche Kreditbank", "德国信贷银行", "checking", "current account", "活期账户", "支票账户"], "bank"],
+  "trial-firefly-425277d6f1ea": ["DKB", "德国", "旧版信用卡", ["DE", "Germany", "Deutschland", "DE dkb csv-credit-legacy", "Deutsche Kreditbank", "德国信贷银行", "credit card", "信用卡账单", "貸記卡", "贷记卡"], "card", "credit_card"],
+  "trial-firefly-71193c996ae0": ["DKB", "德国", "旧版往来账户", ["DE", "Germany", "Deutschland", "DE dkb csv-giro-legacy", "Deutsche Kreditbank", "德国信贷银行", "checking", "current account", "活期账户", "支票账户", "往来账户"], "bank", "deposit"],
+  "trial-firefly-318d4721bf16": ["DKB", "德国", "往来账户", ["DE", "Germany", "Deutschland", "DE dkb csv-giro", "Deutsche Kreditbank", "德国信贷银行", "checking", "current account", "活期账户", "支票账户"], "bank", "deposit"],
   "trial-firefly-a7c36c33e94c": ["flatex", "德国", "", ["DE", "Germany", "Deutschland", "DE flatex import"], "investment"],
-  "trial-firefly-2860eea4604a": ["ING", "德国", "往来账户", ["DE", "Germany", "Deutschland", "DE ing csv-giro", "荷兰国际集团", "荷兰国际银行", "checking", "current account", "活期账户", "支票账户"], "bank"],
-  "trial-firefly-d3fe3b2360db": ["Raiffeisenbank Bonn-Rhein-Sieg", "德国", "往来账户", ["DE", "Germany", "Deutschland", "DE raiffeisenbank bonn-rhein-sieg csv-giro", "checking", "current account", "活期账户", "支票账户"], "bank"],
+  "trial-firefly-2860eea4604a": ["ING", "德国", "往来账户", ["DE", "Germany", "Deutschland", "DE ing csv-giro", "荷兰国际集团", "荷兰国际银行", "checking", "current account", "活期账户", "支票账户"], "bank", "deposit"],
+  "trial-firefly-d3fe3b2360db": ["Raiffeisenbank Bonn-Rhein-Sieg", "德国", "往来账户", ["DE", "Germany", "Deutschland", "DE raiffeisenbank bonn-rhein-sieg csv-giro", "checking", "current account", "活期账户", "支票账户"], "bank", "deposit"],
   "trial-firefly-9b55730e4866": ["Sparkasse Neubrandenburg-Demmin", "德国", "MT940 导出", ["DE", "Germany", "Deutschland", "DE sparkasse neubrandenburg-demmin csv-mt940"], "bank"],
   "trial-firefly-9e42c725d57a": ["Tomorrow", "德国", "", ["DE", "Germany", "Deutschland", "DE tomorrow csv-import"], "bank"],
   "trial-firefly-9bda8cf90a71": ["Volksbank Stuttgart", "德国", "", ["DE", "Germany", "Deutschland", "DE volksbank stuttgart import"], "bank"],
@@ -71,14 +75,14 @@ export const bankNames: Partial<Record<string, BankListing>> = {
   "trial-firefly-ccb83ff460ca": ["N26", "西班牙", "", ["ES", "Spain", "España", "ES n26"], "bank"],
   "trial-firefly-a195b89f91e4": ["Boursorama", "法国", "", ["FR", "France", "FR boursorama"], "bank"],
   "trial-firefly-3cf4ed45d36c": ["Fortuneo", "法国", "", ["FR", "France", "FR fortuneo"], "bank"],
-  "trial-firefly-db0d3329633d": ["Barclaycard", "英国", "", ["GB", "United Kingdom", "UK", "Great Britain", "GB barclaycard", "巴克莱信用卡", "巴克莱", "Barclays"], "card"],
+  "trial-firefly-db0d3329633d": ["Barclaycard", "英国", "", ["GB", "United Kingdom", "UK", "Great Britain", "GB barclaycard", "巴克莱信用卡", "巴克莱", "Barclays"], "card", "credit_card"],
   "trial-firefly-6b7464c2c039": ["Barclays", "英国", "", ["GB", "United Kingdom", "UK", "Great Britain", "GB barclays", "巴克莱银行", "巴克莱"], "bank"],
   "trial-firefly-039e88cc00ad": ["Halifax", "英国", "", ["GB", "United Kingdom", "UK", "Great Britain", "GB halifax"], "bank"],
   "trial-firefly-d186d1db4e78": ["Lloyds", "英国", "", ["GB", "United Kingdom", "UK", "Great Britain", "GB lloyds", "劳埃德银行"], "bank"],
   "trial-firefly-a9b8bd0c8d47": ["Monzo", "英国", "", ["GB", "United Kingdom", "UK", "Great Britain", "GB monzo"], "bank"],
   "trial-firefly-2505493357ec": ["Revolut", "英国", "", ["GB", "United Kingdom", "UK", "Great Britain", "GB revolut"], "bank"],
   "trial-firefly-04e7d2478ab5": ["Starling", "英国", "", ["GB", "United Kingdom", "UK", "Great Britain", "GB starling"], "bank"],
-  "trial-firefly-0fe51bf8c9ce": ["Alpha", "希腊", "银行卡", ["GR", "Greece", "GR alpha cards"], "bank"],
+  "trial-firefly-0fe51bf8c9ce": ["Alpha", "希腊", ["银行卡", "Cards"], ["GR", "Greece", "GR alpha cards", "Alpha Bank"], ["bank", "card"]],
   "trial-firefly-e0260578d9cb": ["OTP", "匈牙利", "14 列版", ["HU", "Hungary", "HU otp"], "bank"],
   "trial-firefly-d2cb5b6768f8": ["AIB", "爱尔兰", "7 列版", ["IE", "Ireland", "IE aib aib", "Allied Irish Banks", "爱尔兰联合银行"], "bank"],
   "trial-firefly-9efd7402e9e1": ["AIB", "爱尔兰", "信用卡", ["IE", "Ireland", "IE aib credit card", "Allied Irish Banks", "爱尔兰联合银行", "credit card", "信用卡账单", "貸記卡", "贷记卡"], "card", "credit_card"],
@@ -87,11 +91,11 @@ export const bankNames: Partial<Record<string, BankListing>> = {
   "trial-firefly-a21366938a78": ["ICICI", "印度", "", ["IN", "India", "IN icici"], "bank"],
   "trial-firefly-f51a9a9960ad": ["BPER", "意大利", "", ["IT", "Italy", "IT bper"], "bank"],
   "trial-firefly-7e4ab40a88c4": ["Fineco", "意大利", "", ["IT", "Italy", "IT fineco"], "bank"],
-  "trial-firefly-78adf47acacc": ["HSBC", "墨西哥", "", ["MX", "Mexico", "MX hsbc", "汇丰", "汇丰银行", "滙豐", "滙豐銀行", "匯豐", "匯豐銀行"], "bank"],
+  "trial-firefly-78adf47acacc": ["HSBC", "墨西哥", ["借记账户", "Debit account"], ["MX", "Mexico", "MX hsbc", "汇丰", "汇丰银行", "滙豐", "滙豐銀行", "匯豐", "匯豐銀行"], "bank", "deposit"],
   "trial-firefly-136bb4e94600": ["ABN AMRO", "荷兰", "", ["NL", "Netherlands", "NL abnamro", "荷兰银行"], "bank"],
   "trial-firefly-77c52c39b4e6": ["ASN Bank", "荷兰", "", ["NL", "Netherlands", "NL asnbank"], "bank"],
   "trial-firefly-58c608d65571": ["bunq", "荷兰", "", ["NL", "Netherlands", "NL bunq"], "bank"],
-  "trial-firefly-29446c93b385": ["NIBC", "荷兰", "", ["NL", "Netherlands", "NL nibc"], "bank"],
+  "trial-firefly-29446c93b385": ["NIBC", "荷兰", ["储蓄账户", "Savings account"], ["NL", "Netherlands", "NL nibc"], "bank", "deposit"],
   "trial-firefly-f24023e3eb72": ["SNS", "荷兰", "", ["NL", "Netherlands", "NL sns"], "bank"],
   "trial-firefly-5582196020e6": ["DNB", "挪威", "Firefly III 版", ["NO", "Norway", "NO dnb"], "bank"],
   "trial-firefly-b18ad30c8eae": ["Kiwibank", "新西兰", "", ["NZ", "New Zealand", "NZ Kiwibank"], "bank"],
@@ -112,14 +116,14 @@ export const bankNames: Partial<Record<string, BankListing>> = {
   "trial-bank2ynab-d153ca24c67a": ["Raiffeisenbank", "奥地利", "往来账户 2019 年版", ["AT", "Austria", "Raiffeisen Bank", "checking", "current account", "活期账户", "支票账户", "往来账户"], "bank", "deposit"],
   "trial-bank2ynab-19ed68059e10": ["Raiffeisenbank", "奥地利", "往来账户 2021 年版", ["AT", "Austria", "Raiffeisen Bank", "checking", "current account", "活期账户", "支票账户", "往来账户"], "bank", "deposit"],
   "trial-bank2ynab-63e3a308f445": ["easybank", "奥地利", "信用卡", ["AT", "Austria", "credit card", "信用卡账单", "貸記卡", "贷记卡"], "card", "credit_card"],
-  "trial-bank2ynab-011e5345a853": ["ANZ", "澳大利亚", "3 列版", ["AU", "Australia", "澳洲", "澳新银行", "澳新"], "bank"],
+  "trial-bank2ynab-011e5345a853": ["ANZ", "澳大利亚", ["3 列版", "3 columns"], ["AU", "Australia", "澳洲", "澳新银行", "澳新"], "bank"],
   "trial-bank2ynab-ff506faf8344": ["National Australia Bank", "澳大利亚", "", ["AU", "Australia", "澳洲", "澳大利亚国民银行", "澳洲国民银行", "NAB"], "bank"],
   "trial-bank2ynab-31c69c34d546": ["BNP Paribas Fortis", "比利时", "13 列版", ["BE", "Belgium", "法国巴黎银行富通", "法国巴黎银行", "法巴富通", "法巴"], "bank"],
   "trial-bank2ynab-e65ac8050fc2": ["BNP Paribas Fortis", "比利时", "旧版", ["BE", "Belgium", "法国巴黎银行富通", "法国巴黎银行", "法巴富通", "法巴"], "bank"],
-  "trial-bank2ynab-521e445366cd": ["KBC", "比利时", "信用账户", ["BE", "Belgium"], "card"],
+  "trial-bank2ynab-521e445366cd": ["KBC", "比利时", ["信用卡", "Credit card"], ["BE", "Belgium"], "card", "credit_card"],
   "trial-bank2ynab-4643959b8f23": ["Keytrade Bank", "比利时", "", ["BE", "Belgium"], "bank"],
   "trial-bank2ynab-308e24f92df0": ["Banco do Brasil", "巴西", "往来账户", ["BR", "Brazil", "Brasil", "巴西银行", "checking", "current account", "活期账户", "支票账户"], "bank", "deposit"],
-  "trial-bank2ynab-38c259ab1fea": ["TD Canada Trust", "加拿大", "支票账户及 Visa", ["CA", "Canada", "TD", "道明银行", "加拿大道明银行", "checking", "current account", "活期账户", "支票账户", "往来账户"], "bank", "deposit"],
+  "trial-bank2ynab-38c259ab1fea": tdCanada,
   "trial-bank2ynab-db86609fcf3b": ["Neon", "瑞士", "月结单", ["CH", "Switzerland"], "bank"],
   "trial-bank2ynab-1b69daa7ca15": ["Neon", "瑞士", "年结单", ["CH", "Switzerland"], "bank"],
   "trial-bank2ynab-0d4ffe9aed1a": ["Swisscard", "瑞士", "", ["CH", "Switzerland"], "card"],
@@ -168,7 +172,7 @@ export const bankNames: Partial<Record<string, BankListing>> = {
   "trial-bank2ynab-107f335bebf3": ["bunqDesktop", "荷兰", "6 列版", ["NL", "Netherlands"], "bank"],
   "trial-bank2ynab-836aecdb7a71": ["bunqDesktop", "荷兰", "第 2 版", ["NL", "Netherlands"], "bank"],
   "trial-bank2ynab-d0d5ef484aca": ["DNB", "挪威", "bank2ynab 版", ["NO", "Norway"], "bank"],
-  "trial-bank2ynab-8b60d4b6bcbf": ["SpareBank 1", "挪威", "Visa 卡", ["NO", "Norway"], "bank"],
+  "trial-bank2ynab-8b60d4b6bcbf": ["SpareBank 1", "挪威", ["Visa 卡", "Visa"], ["NO", "Norway"], ["bank", "card"]],
   "trial-bank2ynab-79487f6eb72d": ["Alior Bank", "波兰", "", ["PL", "Poland"], "bank"],
   "trial-bank2ynab-07ed72d82253": ["Bank Pekao", "波兰", "", ["PL", "Poland"], "bank"],
   "trial-bank2ynab-c5aa7ab6c291": ["PKO BP", "波兰", "", ["PL", "Poland"], "bank"],
@@ -200,5 +204,4 @@ export const bankNames: Partial<Record<string, BankListing>> = {
   "trial-bank2ynab-b9fd5dacd659": ["Schwab", "美国", "储蓄账户", ["US", "United States", "USA", "United States of America", "Charles Schwab", "嘉信", "嘉信理财", "savings account", "存款账户", "储蓄卡", "储蓄", "储蓄户口", "儲蓄賬戶"], "bank", "deposit"],
   "trial-bank2ynab-c7f8bccf151b": ["TB Bank", "美国", "", ["US", "United States", "USA", "United States of America"], "bank"],
   "trial-bank2ynab-5bf376eb0f6f": ["USAA", "美国", "", ["US", "United States", "USA", "United States of America"], "bank"],
-  "wise-timestamp": ["Wise", "", "", ["TransferWise"], "bank"],
 }
