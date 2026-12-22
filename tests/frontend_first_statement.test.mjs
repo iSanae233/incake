@@ -16,6 +16,7 @@ import { createRoot } from 'react-dom/client'
 import { AppearanceProvider } from '/src/i18n.tsx'
 
 import { AddAccount } from '/src/components/setup/AddAccount.tsx'
+import { bankTitle } from '/src/components/setup/AccountBanks.tsx'
 import { SettingsMenu } from '/src/components/layout/SettingsMenu.tsx'
 const bundled=${JSON.stringify(JSON.parse(readFileSync(new URL('../core/adapters/csv_trials.json',import.meta.url),'utf8')).formats)}
 for(const row of bundled) row.can_import=row.template.columns.identity_check==null
@@ -106,13 +107,13 @@ window.appearanceIsChecked = label => preference(label)?.getAttribute('aria-chec
 
 window.runCases=async()=>{
  const cases=[]
- async function scenario(name,fn){
+ async function scenario(name,fn,cat=[native]){
   await render(null);await act(async()=>invalidateReads(true))
   calls.length=0;saves=0;intercept=()=>undefined
   localStorage.setItem('ledger.appearance',JSON.stringify({locale:'zh-CN',theme:'light'}))
   try{
-   await render(<AddAccount st={{assets:[],managed_accounts:options}} cat={[native]} onAdded={()=>saves++}/>)
-   await click(find('添加账户'));await until(()=>list().length===179)
+   await render(<AddAccount st={{assets:[],managed_accounts:options}} cat={cat} onAdded={()=>saves++}/>)
+   await click(find('添加账户'));await until(()=>list().length===178+cat.length)
    await fn()
    cases.push({name})
   }catch(e){cases.push({name,error:String(e.stack||e).slice(0,1200)})}
@@ -133,6 +134,58 @@ window.runCases=async()=>{
   check(!has('bad.pdf')&&!has('移除文件')&&!button()&&input().accept.includes('.pdf'),'File crossed banks')
   check(calls.every(c=>c.path==='/trials'),'Read or wrote unexpectedly')
  })
+ await scenario('Account type filters keep the search, focus and institution icons',async()=>{
+  const category = label => find(label,'button[aria-pressed]',dialog())
+  const filter = async label => {
+   await click(category(label))
+   check(category(label).getAttribute('aria-pressed')==='true','Filter is not selected')
+  }
+  const row = id => [...list()].find(item => item.dataset.bank===id)
+  const english = (_zh, en) => en
+  for(const format of bundled.filter(item=>item.can_import)){
+   check(Boolean(bankTitle(format,english).category),'Missing category for '+format.format_id)
+  }
+  const hsbc = bundled.find(format=>format.format_id==='sg-hsbc-card')
+  const renamed = bankTitle({...hsbc,name:'SG statement export'},english)
+  check(renamed.category==='card'&&renamed.product==='credit_card','Renaming the format changed its classification')
+  const unknown = bankTitle({...hsbc,format_id:'future-format',name:'New credit card'},english)
+  check(!unknown.category&&!unknown.product,'An untagged format was categorized from its name')
+  check(row('trial-firefly-7e52bda489dd')?.querySelector('[data-slot="badge"]'),'Missing Capital One category badge')
+  await filter('支付钱包')
+  check(row('native-alipay_cn')?.querySelector('.lucide-wallet')&&!row('native-boc'),'Wallet filter or icon is incorrect')
+  check(row('trial-bank2ynab-0aec3eab7799')?.querySelector('.lucide-wallet'),'NETELLER is missing from payment wallets')
+  await filter('投资与加密')
+  check(row('native-kraken')?.querySelector('.lucide-coins')&&!row('native-boc'),'Crypto filter or icon is incorrect')
+  for(const id of ['trial-bank2ynab-e584a170d0c4','trial-firefly-70e8894427f4']){
+   check(row(id)?.querySelector('.lucide-chart-no-axes-combined'),'Known investment format is missing from its filter')
+  }
+  await filter('信用卡')
+  check(row('trial-firefly-425277d6f1ea')?.querySelector('.lucide-credit-card'),'DKB legacy credit card was misclassified')
+  check(!row('trial-firefly-71193c996ae0'),'DKB checking was classified as a credit card')
+  const search = field('银行或机构')
+  await type(search,'Capital One')
+  check(row('trial-firefly-7e52bda489dd')?.querySelector('.lucide-credit-card'),'Capital One Canada is missing from credit cards')
+  await type(search,'')
+  await filter('投资与加密')
+  await type(search,'新加坡 汇丰')
+  check(has('没有匹配的机构')&&find('添加其他银行或机构'),'No-match state removed the manual entry')
+  await filter('信用卡')
+  check(list().length===1&&list()[0].dataset.bank==='sg-hsbc-card','Credit card search included deposits')
+  check(list()[0].querySelector('.lucide-credit-card'),'Credit card icon is missing')
+  await act(async()=>field('银行或机构').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true})))
+  check(document.activeElement===list()[0],'ArrowDown did not focus the filtered result')
+  await choose('sg-hsbc-card')
+  await back()
+  check(category('信用卡').getAttribute('aria-pressed')==='true'&&field('银行或机构').value==='新加坡 汇丰'
+    &&document.activeElement===list()[0],'Returning from a format lost the filter, search or focus')
+  await filter('银行与机构')
+  check(list().length===1&&list()[0].dataset.bank==='sg-hsbc-savings','Bank filter included credit cards')
+  await filter('全部')
+  check(list().length===2,'All did not restore both matches')
+  check(calls.every(c=>c.path==='/trials'),'Browsing triggered an unexpected request')
+ },[native,
+    {...native,id:'alipay_cn',name:'支付宝',name_en:'Alipay'},
+    {...native,id:'kraken',name:'Kraken',kind:'api'}])
  await scenario('Currency selection, fresh preview and explicit one-step create',async()=>{
   await choose('sg-hsbc-savings');await file()
   check(button()?.disabled&&field('币种')&&!field('目标账户'),'Single currency not required')

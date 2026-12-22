@@ -181,7 +181,7 @@ function AddDialog({cat,st,onAdded}:AddAccountProps) {
           {(trial || (chosen && pdf)) && capability && directory.catalog ? <FirstStatement key={trial?.format_id??chosen?.key}
             native={pdf?chosen:undefined} withoutFile={()=>setPdf(false)} item={trial} catalog={directory.catalog}
             options={capability} busy={saving} setBusy={setBusy}
-            back={clear=>{if(clear)position.current={query:''};setTrial(undefined);setPdf(false);setPick('')}}
+            back={clear=>{if(clear)position.current={query:'',category:position.current.category};setTrial(undefined);setPdf(false);setPick('')}}
             saved={()=>{
               toast.add({type:'success',timeout:TOAST_SHORT,title:uiText('已添加账户并导入账单','Account added and statement imported')})
               setOpen(false);onAdded()
