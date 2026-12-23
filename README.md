@@ -4,9 +4,9 @@
 
 incake 是一款在 Mac 上本地运行的开源个人财务软件。按原币核对不同账户，用一种货币看清净资产。每个月，你都可以分开查看日常收支、投资盈亏和汇率变动的影响。
 
-[**下载 Mac 版**](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-r1-macos-arm64.zip)　[安装指南](docs/install.md)　[快速上手](#快速上手)　[支持的账单](#imports)　[English](docs/README.en.md)
+[**下载 Mac 版**](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.3/incake-0.1.0-beta.4.3-macos-arm64.zip)　[安装指南](docs/install.md)　[快速上手](#快速上手)　[支持的账单](#imports)　[English](docs/README.en.md)
 
-Beta 4.2 r1 适用于 Apple 芯片 Mac。安装前请核对 [SHA-256](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-r1-SHA256SUMS)。应用采用本地临时签名，未经 Apple 公证。
+Beta 4.3 适用于 Apple 芯片 Mac。安装前请核对 [SHA-256](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.3/SHA256SUMS)。应用采用本地临时签名，未经 Apple 公证。
 
 ![演示账本的七月总览，显示账面净资产、每日估值和实际收付](docs/screenshots/overview-zh.png)
 
@@ -58,7 +58,7 @@ Beta 4.2 r1 适用于 Apple 芯片 Mac。安装前请核对 [SHA-256](https://gi
 
 ## 用 AI 查询账本
 
-[下载配套 MCP 包](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-r1-mcp-macos-arm64.zip)　[安装与权限](docs/interfaces/local-mcp.md)
+[下载配套 MCP 包](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.3/incake-0.1.0-beta.4.3-mcp-macos-arm64.zip)　[安装与权限](docs/interfaces/local-mcp.md)
 
 本地 MCP 默认只读主账本。切换桌面账本时，AI 查询的仍是主账本。使用云端模型时，查询结果可能发送给模型服务商。
 

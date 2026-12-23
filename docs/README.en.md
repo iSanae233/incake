@@ -4,9 +4,9 @@
 
 incake is an open-source personal finance app that runs on your Mac. Reconcile each account in its own currency, see your net worth in one currency and separate spending from investment returns and exchange rate changes.
 
-[**Download for Mac**](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-r1-macos-arm64.zip)　[Installation](install.md#english)　[Quick start](#quick-start)　[Supported statements](#imports)　[中文](../README.md)
+[**Download for Mac**](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.3/incake-0.1.0-beta.4.3-macos-arm64.zip)　[Installation](install.md#english)　[Quick start](#quick-start)　[Supported statements](#imports)　[中文](../README.md)
 
-Beta 4.2 r1 requires an Apple Silicon Mac. Check the [SHA-256 digest](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-r1-SHA256SUMS) before installing. The app is ad hoc signed and has not been notarized by Apple.
+Beta 4.3 requires an Apple Silicon Mac. Check the [SHA-256 digest](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.3/SHA256SUMS) before installing. The app is ad hoc signed and has not been notarized by Apple.
 
 ![July overview in the demo ledger showing book net worth, daily valuations and cash activity](screenshots/overview-en.png)
 
@@ -58,7 +58,7 @@ For your own ledger, choose CNY, HKD, USD or EUR as the functional currency. Thi
 
 ## Query your ledger with AI
 
-[Download the optional MCP companion](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.2/incake-0.1.0-beta.4.2-r1-mcp-macos-arm64.zip)　[Setup and access](interfaces/local-mcp.md#english)
+[Download the optional MCP companion](https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.3/incake-0.1.0-beta.4.3-mcp-macos-arm64.zip)　[Setup and access](interfaces/local-mcp.md#english)
 
 The local MCP server defaults to read-only access to your main ledger. It stays on that ledger when you switch ledgers in the desktop app. A remote model may receive query results.
 
