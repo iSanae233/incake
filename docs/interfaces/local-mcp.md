@@ -4,7 +4,9 @@
 
 ## 安装
 
-1. 在 [incake 发行页](https://github.com/leslieeeth/incake/releases) 下载**同一版本**的 Mac 应用和可选 MCP 包。核对两个 ZIP 的 SHA-256。主程序不会自动开放 AI 访问。
+如果正式版应用的 `Contents/Resources` 中有 `incake-版本号-mcp-macos-arm64.zip`，可直接解压这份随应用签名的配套包，按下文第 2 步安装。仅安装桌面应用不会启用 MCP。开发版不支持绑定正式版入口。
+
+1. 如果应用未内置配套包，在 [incake 发行页](https://github.com/leslieeeth/incake/releases) 下载**同一版本**的 Mac 应用和可选 MCP 包。核对两个 ZIP 的 SHA-256。主程序不会自动开放 AI 访问。
 2. 将应用安装到 `/Applications/incake.app`，打开应用完成建账或使用已有主账本，再退出应用。解压 MCP 包，在终端进入 LedgerMCP 文件夹，运行下方命令。
 3. 安装器会检查应用签名、版本及 SDK。只安装到当前用户目录，不会写账、读取应用密码或修改 AI 客户端配置。
 
@@ -25,7 +27,9 @@ codex mcp add ledger-local -- "$HOME/Library/Application Support/LedgerMCP/ledge
 
 ## English
 
-Download the Apple Silicon app and optional MCP package from the same [release](https://github.com/leslieeeth/incake/releases). Verify both checksums. Open incake once to set up the main ledger, quit, then run the two installation commands above from the extracted LedgerMCP folder. Use the actual path of your app. The installer is offline and uses the embedded Python runtime.
+If the release app contains `Contents/Resources/incake-<version>-mcp-macos-arm64.zip`, extract that ZIP to install MCP offline. Installing the desktop app alone does not enable MCP. The installer requires a release app.
+
+Otherwise, download the Apple Silicon app and optional MCP package from the same [release](https://github.com/leslieeeth/incake/releases). Verify both checksums. Open incake once to set up the main ledger, quit, then run the two installation commands above from the extracted LedgerMCP folder. Use the actual path of your app. The installer is offline and uses the embedded Python runtime.
 
 Register the stdio command shown above in your client only if you want to enable access. The default, read, is read-only. The daily and monthly modes add operations and require separate authorization. Review entries before confirming. The connection stays on the registered main ledger even when the desktop changes ledgers. A remote model may receive tool results. Do not share credentials.
 
