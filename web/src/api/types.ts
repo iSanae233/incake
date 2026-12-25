@@ -2727,6 +2727,7 @@ export interface PricesRefreshResult {
 }
 
 export interface Rule {
+  enabled?: boolean
   starter?: boolean
 
   index: number

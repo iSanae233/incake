@@ -67,7 +67,7 @@ class FileMonthPostingFiles:
         # 旧费用决定可能已学过规则。转为划转后只撤回同月、同来源学得的
         # 规则，手写规则与其他交易学得的规则保留。
         for index, rule in reversed(list(enumerate(self.rules.load_rules(
-                path=self.rules.rules_path(root))))):
+                path=self.rules.rules_path(root), include_generic=True, include_disabled=True)))):
             if (rule.get("learned_from") in transfer_ids
                     and rule.get("effective_from") == month):
                 self.rules.delete_rule(root, index, writer=writer)

@@ -252,3 +252,44 @@ def test_opening_checked_again_before_issue_and_never_posted_as_a_transaction(tm
     (root / 'opening.bean').write_text(original)
     run(client, 'close')
     assert close_archive.replay_statements(root / 'archives' / MONTH / 'v1')['bs']['a_cny'] == 75
+
+
+def test_manage_category_rules(tmp_path):
+    from textwrap import indent
+
+    import yaml
+    from config import rules
+    from core.domain.merchant_rules import starter_rules
+    from core.adapters.import_rule_files import rules_for
+
+    client = client_for(tmp_path)
+    path = rules.rules_path(tmp_path)
+    starter = starter_rules()[:1]
+    path.write_text("# retain me\nrules:\n" + indent(yaml.safe_dump(starter, sort_keys=False), "  "))
+    url = '/api/rules'
+    initial = client.get(url).json
+    draft = dict(keyword=r'Book "A"\B', account='Expenses:Books', effective_from=MONTH, rev=initial['rev'])
+    for invalid in [dict(keyword=' '), dict(keyword='refund'), dict(account=BANK), dict(effective_from='2026-13')]:
+        assert client.post(url, json={**draft, **invalid}).status_code == 400
+    added = client.post(url, json=draft)
+    assert added.status_code == 200, added.json
+    rev = added.json['rev']
+    assert client.post(url, json={**draft, 'rev': rev}).status_code == 400
+    assert client.patch(url+'/0', json=dict(rev=initial['rev'], enabled=False)).status_code == 409
+    assert client.patch(url+'/0', json=dict(rev=rev, enabled='false')).status_code == 400
+    result = client.patch(url+'/0', json=dict(rev=rev, enabled=False))
+    assert result.status_code == 200, result.json
+    listed = client.get(url).json
+    assert listed['rules'][0]['enabled'] is False
+    assert not rules_for(tmp_path, '2026-07')
+    active = rules_for(tmp_path, MONTH)
+    assert active == rules.load_rules(path, month=MONTH)
+    assert [r['keywords'] for r in active] == [[draft['keyword']]]
+    assert active[0]['direction'] == 'out'
+    deleted = client.delete(url+'/1', query_string=dict(rev=listed['rev'])).json
+    assert deleted['deleted']['account'] == 'Expenses:Books'
+    assert not rules.load_rules(path)
+    assert client.patch(url+'/0', json=dict(rev=deleted['rev'], enabled=True)).status_code == 200
+    assert client.get(url).json['rules'] == initial['rules']
+    assert rules_for(tmp_path, MONTH)[0]['starter']
+    assert '# retain me' in path.read_text()
