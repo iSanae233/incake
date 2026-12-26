@@ -22,6 +22,7 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           persist-credentials: false
+          fetch-depth: 3
       - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
         with:
           python-version: '3.12'
@@ -34,10 +35,31 @@ jobs:
         env:
           FORMAT: ${{ inputs.format }}
           VERSION: ${{ inputs.version }}
-        run: bash packaging/build_macos_dev.sh
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: incake-dev-arm64-${{ github.sha }}
-          path: ${{ steps.package.outputs.artifacts }}
-          if-no-files-found: error
-          retention-days: 7
+        run: |
+          set -euo pipefail
+          sw_vers
+          for ref in 6ab5a5e1774f40d36331a5d769eda2223f028d3c 77baff6ad5e158ca1cbfbbe6e8f1fd021dd462e6; do
+            root="$RUNNER_TEMP/$ref"
+            git worktree add --detach "$root" "$ref"
+            (
+              cd "$root"
+              GITHUB_OUTPUT="$root/outputs" bash packaging/build_macos_dev.sh
+              dir=$(sed -n 's/^artifacts=//p' outputs)
+              test "$(cat "$dir/SOURCE_COMMIT")" = "$ref"
+              stat -f "MEASURE $ref %z %N" "$dir"/*.zip "$dir"/*.dmg
+              hdiutil imageinfo "$dir"/*.dmg | grep -E 'Format:|Apple_APFS|Apple_HFS' || true
+              work=$(dirname "$dir")
+              hdiutil create -srcfolder "$work/image" -fs HFS+ -volname "incake Development" -format UDZO "$root/hfs.dmg"
+              hdiutil verify "$root/hfs.dmg"
+              stat -f "MEASURE $ref %z %N" "$root/hfs.dmg"
+            )
+          done
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o old.zip https://github.com/leslieeeth/incake/releases/download/v0.1.0-beta.4.3/incake-0.1.0-beta.4.3-macos-arm64.zip
+          echo "825b440fa0fb0b5be9a0359e6255620518507603be6d1c82e32a7e5b70bbbc1a  old.zip" | shasum -a 256 -c -
+          ditto -x -k old.zip old
+          mkdir repack
+          bash "$GITHUB_WORKSPACE/packaging/build_macos_dmg.sh" "$RUNNER_TEMP/old/incake.app" "$RUNNER_TEMP/old.dmg" "$RUNNER_TEMP/repack"
+          stat -f "MEASURE beta4.3 %z %N" old.dmg
+          hdiutil create -srcfolder repack/image -fs HFS+ -volname incake -format UDZO old-hfs.dmg
+          stat -f "MEASURE beta4.3 %z %N" old-hfs.dmg
