@@ -72,6 +72,9 @@ class FileMonthPostingFiles:
                     and rule.get("effective_from") == month):
                 self.rules.delete_rule(root, index, writer=writer)
         if new_rules:
+            # A rule may have been disabled after review. Never audit it as learned.
+            disabled = self.rules.disabled_rule_keys(root)
+            new_rules = [r for r in new_rules if (tuple(r["keywords"]), r["account"]) not in disabled]
             # 文本追加的实现搬进 `config/rules.append_rule`（B1 断点②）：
             # 改判路径（`core/queue_api.set_override` 的 `add_rule`）要学的是
             # 同一件事，两处各写一遍必然分叉——去重口径、`rules:` 空文档升级、

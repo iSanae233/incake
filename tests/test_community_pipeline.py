@@ -293,3 +293,55 @@ def test_manage_category_rules(tmp_path):
     assert client.get(url).json['rules'] == initial['rules']
     assert rules_for(tmp_path, MONTH)[0]['starter']
     assert '# retain me' in path.read_text()
+
+
+@pytest.mark.parametrize('disabled_before_save', [True, False])
+def test_disabled_rule_learning(tmp_path, disabled_before_save):
+    from config import rules
+    from core.adapters.import_rule_files import rules_for
+    from core.application.saved_review import saved_queue
+
+    client = client_for(tmp_path)
+    submit(client, bind(client, NORTH), NORTH, NORTH_CSV)
+    url = '/api/rules'
+    account = 'Expenses:Books'
+
+    def add_disabled_rule():
+        added = client.post(url, json=dict(keyword='Bistro', account=account, effective_from=MONTH,
+                                           rev=client.get(url).json['rev'])).json
+        return client.patch(url+'/0', json=dict(rev=added['rev'], enabled=False)).json['rev']
+
+    if disabled_before_save:
+        rev = add_disabled_rule()
+    assert not client.post(f'/api/uploads/{MONTH}/identify').json['blocking']
+    run(client, 'extract')
+    queue = f'/api/queue/{MONTH}'
+    first, second = [g['id'] for g in client.get(queue).json['groups']]
+
+    def categorize(gid, keywords):
+        decision = dict(account=account, add_rule=keywords)
+        return client.patch(queue, json=dict(rev=client.get(queue).json['rev'], decisions={gid: decision}))
+
+    preview = client.post(queue+'/rule-preview', json=dict(
+        keywords=['Bistro'], account=account, exclude_id=first)).json
+    if disabled_before_save:
+        assert preview['duplicate_rule'] and preview['disabled_duplicate']
+        assert preview['effective'] == 0 and not preview['samples']
+        assert categorize(first, ['Bistro']).status_code == 400
+        assert categorize(first, []).status_code == 200
+    else:
+        assert not preview['duplicate_rule'] and preview['effective'] == 1
+        assert categorize(first, ['Bistro']).status_code == 200
+        rev = add_disabled_rule()
+
+    blocked = client.post('/api/runs', json=dict(month=MONTH, stage='apply'))
+    assert blocked.json['code'] == 'entries_unconfirmed'
+    assert categorize(second, []).status_code == 200
+    for _ in range(2):
+        run(client, 'apply')
+        posted(tmp_path, account)
+        assert not saved_queue(tmp_path, MONTH).get('learned_rules')
+
+    assert not rules_for(tmp_path, '2026-09')
+    assert client.patch(url+'/0', json=dict(rev=rev, enabled=True)).status_code == 200
+    assert rules.match('Bistro', '', rules_for(tmp_path, '2026-09'), direction='out') == account

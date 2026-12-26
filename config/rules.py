@@ -111,6 +111,19 @@ def load_rules(path=None, month=None, *, include_generic=False, fresh=False, inc
     return [clean for r in rules if (clean := safe_rule(r))["keywords"]]
 
 
+def disabled_rule_keys(root):
+    # Append checks the entire file, including rules effective in a later month.
+    return {(tuple(r["keywords"]), r["account"])
+            for r in load_rules(rules_path(root), include_disabled=True, include_generic=True)
+            if r.get("enabled") is False and r["direction"] in ("in", "out")}
+
+
+def guard_review_learning(root, keywords, *, account, direction):
+    guard_learning(keywords, account=account, direction=direction)
+    if keywords and (tuple(keywords), account) in disabled_rule_keys(root):
+        raise RuleError("相同规则已停用。请移除关键词，仅分类本笔，或在分类规则中重新启用。", "keywords")
+
+
 def match(narration, payee, rules=None, month=None, *, direction=None):
     """返回命中的科目，无命中返回 None。
 
