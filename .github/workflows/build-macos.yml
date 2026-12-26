@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           persist-credentials: false
-          fetch-depth: 3
+          fetch-depth: 7
       - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
         with:
           python-version: '3.12'
@@ -38,7 +38,7 @@ jobs:
         run: |
           set -euo pipefail
           sw_vers
-          for ref in 6ab5a5e1774f40d36331a5d769eda2223f028d3c 77baff6ad5e158ca1cbfbbe6e8f1fd021dd462e6; do
+          for ref in 6ab5a5e1774f40d36331a5d769eda2223f028d3c b90b2d144611a63c3d499c5b59533f82a07f09b4; do
             root="$RUNNER_TEMP/$ref"
             git worktree add --detach "$root" "$ref"
             (
